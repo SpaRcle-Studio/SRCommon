@@ -24,11 +24,13 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool IsConsumed() const noexcept { return m_consumed; }
         void RequestFocus(UIComponent& component);
         void Invalidate(bool targetsDirty = false);
+        void InvalidateObject(const SceneObject& object, bool targetsDirty);
         SR_NODISCARD uint64_t GetTargetsRevision() const noexcept { return m_targetsRevision; }
         SR_NODISCARD uint64_t GetRevision() const noexcept { return m_revision; }
 
     private:
         void Collect(SceneObject& object);
+        void CollectTargetPaths();
         bool Contains(const SR_HTYPES_NS::SharedPtr<UIComponent>& pComponent) const;
         bool IsEnabled(const SR_HTYPES_NS::SharedPtr<UIComponent>& pComponent) const;
         bool IsObjectEnabled(const SceneObject& object) const;
@@ -62,6 +64,7 @@ namespace SR_UTILS_NS {
         Vector<TargetOrder> m_targetOrder;
         Vector<uint8_t> m_targetStates;
         SR_HTYPES_NS::FlatHashSet<const UIComponent*> m_targetMembership;
+        SR_HTYPES_NS::FlatHashSet<const SceneObject*> m_targetPathObjects;
         Vector<PointerState> m_pointers;
         SR_HTYPES_NS::SharedPtr<UIComponent> m_focus;
         SR_HTYPES_NS::SharedPtr<UIComponent> m_requestedFocus;

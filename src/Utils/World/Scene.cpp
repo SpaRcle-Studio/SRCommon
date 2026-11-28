@@ -301,6 +301,7 @@ namespace SR_WORLD_NS {
             root.insert(root.begin() + index, pSO);
         }
         SetDirty(true);
+        m_sceneUpdater->InvalidateUIInput(*pSO, true);
         return true;
     }
 
@@ -316,9 +317,7 @@ namespace SR_WORLD_NS {
 
     void Scene::OnChanged() {
         m_isHierarchyChanged = true;
-        if (m_sceneUpdater) {
-            m_sceneUpdater->InvalidateUIInput(true);
-        }
+        ++m_hierarchyRevision;
     }
 
     bool Scene::SaveScene() {

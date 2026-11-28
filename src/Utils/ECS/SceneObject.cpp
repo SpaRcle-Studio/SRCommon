@@ -458,7 +458,7 @@ namespace SR_UTILS_NS {
             }
             else if (m_scene) {
                 /// дошли до верха иерархии, сообщаем о необходимости обновления дерева сцены
-                m_scene->GetSceneUpdater()->SetDirty(targetsDirty);
+                m_scene->GetSceneUpdater()->SetDirty();
             }
 
             return true;
@@ -480,7 +480,8 @@ namespace SR_UTILS_NS {
     void SceneObject::MarkChildrenDirty(bool targetsDirty) {
         /// Без остановки на уже помеченном предке: во время Build флаг предка ещё не пересчитан (UpdateHasDirtyChildren),
         /// и без SetDirty сцены новый грязный объект ждал бы следующего изменения
-        LayoutRebuilder::MarkDirty(*this, false, targetsDirty);
+        /// UI-ввод уведомляет сам изменённый объект, а не его предки
+        LayoutRebuilder::MarkDirty(*this, false, targetsDirty, false);
 
         m_hasDirtyChildren = true;
 
@@ -488,7 +489,7 @@ namespace SR_UTILS_NS {
             m_parent->MarkChildrenDirty(targetsDirty);
         }
         else if (m_scene) {
-            m_scene->GetSceneUpdater()->SetDirty(targetsDirty);
+            m_scene->GetSceneUpdater()->SetDirty();
         }
     }
 

@@ -16,6 +16,14 @@ namespace SR_UTILS_NS {
         }
     }
 
+    void UIInputRouter::InvalidateObject(const SceneObject& object, bool targetsDirty) {
+        // Only objects between a target and the scene root affect target order, activity and hit-testing;
+        // added or removed UI components invalidate through Register/Unregister.
+        if (m_targetsDirty || m_targetPathObjects.contains(&object)) {
+            Invalidate(targetsDirty);
+        }
+    }
+
     void UIInputRouter::RequestFocus(UIComponent& component) {
         m_requestedFocus = &component;
     }
@@ -75,7 +83,24 @@ namespace SR_UTILS_NS {
             }
         }
         for (auto&& pChild : object.GetChildrenRef()) {
-            Collect(*pChild);
+            if (m_targetPathObjects.contains(pChild.Get())) {
+                Collect(*pChild);
+            }
+        }
+    }
+
+    void UIInputRouter::CollectTargetPaths() {
+        SR_TRACY_ZONE;
+        m_targetPathObjects.clear();
+        for (auto&& pUI : m_components) {
+            if (!pUI || !pUI->IsComponentValid() || !pUI->GetUIInputTarget()) {
+                continue;
+            }
+            for (const SceneObject* pObject = pUI->GetSceneObject().Get(); pObject; pObject = pObject->GetParent().Get()) {
+                if (!m_targetPathObjects.insert(pObject).second) {
+                    break;
+                }
+            }
         }
     }
 
@@ -423,6 +448,21 @@ namespace SR_UTILS_NS {
             m_consumed = m_modal.Valid();
             return;
         }
+
+        // Without registered UI components there is nothing to collect; a full pass is still needed once
+        // to cancel captures and clear targets left by components that were just unregistered.
+        if (m_components.empty() && m_targets.empty()) {
+            m_targetsDirty = false;
+            m_requiresPolling = false;
+            m_targetPathObjects.clear();
+            m_requestedFocus = nullptr;
+            m_modal = nullptr;
+            m_consumed = false;
+            m_windowFocused = navigation.focused;
+            m_processedRevision = m_revision;
+            return;
+        }
+
         const uint64_t revision = m_revision;
         m_windowFocused = navigation.focused;
         m_modal = nullptr;
@@ -436,8 +476,14 @@ namespace SR_UTILS_NS {
             m_requiresPolling = false;
             m_targets.clear();
             m_targetMembership.clear();
-            for (auto&& pRoot : scene.GetRootSceneObjects()) {
-                Collect(*pRoot);
+            CollectTargetPaths();
+            if (!m_targetPathObjects.empty()) {
+                // Traversal keeps hierarchy order (hit-test and focus order), but descends only into UI branches.
+                for (auto&& pRoot : scene.GetRootSceneObjects()) {
+                    if (m_targetPathObjects.contains(pRoot.Get())) {
+                        Collect(*pRoot);
+                    }
+                }
             }
         }
 

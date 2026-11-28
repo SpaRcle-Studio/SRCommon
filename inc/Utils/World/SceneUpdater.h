@@ -31,9 +31,11 @@ namespace SR_WORLD_NS {
         void FixedUpdate(bool isPaused);
         void LateUpdate(bool isPaused, bool updateLogic = true);
 
-        /// targetsDirty = false - изменение не меняет состав и порядок UI-целей (Collect в UIInputRouter обходит всю сцену)
-        void SetDirty(bool targetsDirty = true);
-        void MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, bool fromTransform = false, bool targetsDirty = true);
+        /// Помечает дерево сцены для Build. UI-ввод не инвалидирует: он реагирует только на объекты своих веток (MarkLayoutDirty)
+        void SetDirty();
+        /// targetsDirty = false - изменение не меняет состав и порядок UI-целей (Collect в UIInputRouter обходит ветки сцены с UI)
+        /// notifyUIInput = false - объект помечается из-за изменения потомка, сам UI-цели не затрагивает
+        void MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, bool fromTransform = false, bool targetsDirty = true, bool notifyUIInput = true);
         void RebuildDirtyLayouts();
         SR_NODISCARD uint64_t GetLayoutRebuildCount() const noexcept { return m_layoutRebuildCount; }
 
@@ -46,6 +48,7 @@ namespace SR_WORLD_NS {
         SR_NODISCARD bool IsUIInputConsumed() const noexcept { return m_uiInputRouter.IsConsumed(); }
         void RequestUIFocus(SR_UTILS_NS::UIComponent& component) { m_uiInputRouter.RequestFocus(component); }
         void InvalidateUIInput(bool targetsDirty = false) { m_uiInputRouter.Invalidate(targetsDirty); }
+        void InvalidateUIInput(const SR_UTILS_NS::SceneObject& object, bool targetsDirty) { m_uiInputRouter.InvalidateObject(object, targetsDirty); }
         SR_NODISCARD uint64_t GetUIInputTargetsRevision() const noexcept { return m_uiInputRouter.GetTargetsRevision(); }
         SR_NODISCARD uint64_t GetUIInputRevision() const noexcept { return m_uiInputRouter.GetRevision(); }
 

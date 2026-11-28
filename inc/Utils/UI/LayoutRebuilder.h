@@ -29,7 +29,7 @@ namespace SR_UTILS_NS {
             Vector<ILayoutController*> controllers;
         };
 
-        SR_COMMON_DLL_API void MarkDirty(SceneObject& object, bool fromTransform = false, bool targetsDirty = true);
+        SR_COMMON_DLL_API void MarkDirty(SceneObject& object, bool fromTransform = false, bool targetsDirty = true, bool notifyUIInput = true);
         SR_COMMON_DLL_API void Rebuild(SceneObject& root);
         SR_COMMON_DLL_API void Rebuild(SceneObject& root, Context& context);
     }

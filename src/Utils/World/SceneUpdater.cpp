@@ -135,10 +135,12 @@ namespace SR_WORLD_NS {
         m_uiInputRouter.AfterLayout(isPaused);
     }
 
-    void SceneUpdater::MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, const bool fromTransform, const bool targetsDirty) {
+    void SceneUpdater::MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, const bool fromTransform, const bool targetsDirty, const bool notifyUIInput) {
         SR_TRACY_ZONE;
-        // Non-transform dirtiness can also change component or sibling traversal order.
-        m_uiInputRouter.Invalidate(!fromTransform && targetsDirty);
+        if (notifyUIInput) {
+            // Non-transform dirtiness can also change component or sibling traversal order.
+            m_uiInputRouter.InvalidateObject(object, !fromTransform && targetsDirty);
+        }
         if ((fromTransform && m_rebuildingLayout) || object.IsDestroyed()
             || object.GetMeta() != SR_UTILS_NS::GameObject::GetMetaStatic()) {
             return;
@@ -200,9 +202,8 @@ namespace SR_WORLD_NS {
         m_layoutRootsToRebuild.clear();
     }
 
-    void SceneUpdater::SetDirty(bool targetsDirty) {
+    void SceneUpdater::SetDirty() {
         m_dirty = true;
-        m_uiInputRouter.Invalidate(targetsDirty);
     }
 
     void SceneUpdater::RegisterComponent(SR_UTILS_NS::Component* pComponent) {
@@ -211,7 +212,7 @@ namespace SR_WORLD_NS {
         if (pComponent->GetLayoutElement() || pComponent->GetLayoutController() || pComponent->GetLayoutIgnorer()) {
             pComponent->SetLayoutDirty();
         }
-        SetDirty(false);
+        SetDirty();
 
         SRAssert2(pComponent->GetIndexInSceneUpdater() == SR_ID_INVALID, "Double component registration!");
 
@@ -233,7 +234,7 @@ namespace SR_WORLD_NS {
         if (pComponent->GetLayoutElement() || pComponent->GetLayoutController() || pComponent->GetLayoutIgnorer()) {
             pComponent->SetLayoutDirty();
         }
-        SetDirty(false);
+        SetDirty();
 
         auto&& index = pComponent->GetIndexInSceneUpdater();
 

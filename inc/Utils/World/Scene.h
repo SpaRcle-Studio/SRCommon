@@ -137,6 +137,7 @@ namespace SR_WORLD_NS {
         void Remove(const SR_HTYPES_NS::SharedPtr<Component>& pComponent);
 
         void OnChanged();
+        SR_NODISCARD uint64_t GetHierarchyRevision() const noexcept { return m_hierarchyRevision; }
 
         bool Reload();
 
@@ -161,6 +162,7 @@ namespace SR_WORLD_NS {
         bool m_isDestroyed = false;
 
         std::atomic<bool> m_isHierarchyChanged = false;
+        std::atomic<uint64_t> m_hierarchyRevision = 0;
 
         std::list<uint64_t> m_freeObjIndices;
         std::list<SceneObjectPtr> m_newQueue;
