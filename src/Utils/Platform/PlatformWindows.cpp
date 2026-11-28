@@ -1008,4 +1008,90 @@ namespace SR_UTILS_NS::Platform {
                 break;
         }
     }
+
+    bool SetExecutableIcon(const SR_UTILS_NS::Path& executable, SR_UTILS_NS::StringView icon) {
+        SR_TRACY_ZONE;
+
+        static constexpr SizeType directorySize = 6;
+        static constexpr SizeType fileEntrySize = 16;
+        static constexpr SizeType groupEntrySize = 14;
+        static constexpr WORD iconResourceType = 3;
+        static constexpr WORD groupIconResourceType = 14;
+        static constexpr WORD groupIconId = 1;
+
+        uint16_t reserved = 0;
+        uint16_t type = 0;
+        uint16_t count = 0;
+        if (icon.size() >= directorySize) {
+            memcpy(&reserved, icon.data(), sizeof(reserved));
+            memcpy(&type, icon.data() + 2, sizeof(type));
+            memcpy(&count, icon.data() + 4, sizeof(count));
+        }
+        if (reserved != 0 || type != 1 || count == 0 || icon.size() < directorySize + count * fileEntrySize) {
+            SR_ERROR("Platform::SetExecutableIcon() : invalid icon data.");
+            return false;
+        }
+
+        const String physicalPath(executable.ToStringView());
+        const int32_t size = MultiByteToWideChar(CP_UTF8, 0, physicalPath.c_str(), -1, nullptr, 0);
+        if (size <= 0) {
+            return false;
+        }
+        Vector<wchar_t> widePath(size);
+        if (!MultiByteToWideChar(CP_UTF8, 0, physicalPath.c_str(), -1, widePath.data(), size)) {
+            return false;
+        }
+
+        HANDLE hUpdate = BeginUpdateResourceW(widePath.data(), FALSE);
+        if (!hUpdate) {
+            SR_ERROR("Platform::SetExecutableIcon() : failed to open executable resources!\n\tPath: {}\n\tError code: {}", physicalPath, GetLastError());
+            return false;
+        }
+
+        const WORD language = MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL);
+        String group;
+        group.resize(directorySize + count * groupEntrySize, '\0');
+        memcpy(group.data(), icon.data(), directorySize);
+
+        for (uint16_t i = 0; i < count; ++i) {
+            const char* pEntry = icon.data() + directorySize + i * fileEntrySize;
+            uint32_t imageSize = 0;
+            uint32_t imageOffset = 0;
+            memcpy(&imageSize, pEntry + 8, sizeof(imageSize));
+            memcpy(&imageOffset, pEntry + 12, sizeof(imageOffset));
+            if (imageOffset > icon.size() || imageSize > icon.size() - imageOffset) {
+                EndUpdateResourceW(hUpdate, TRUE);
+                SR_ERROR("Platform::SetExecutableIcon() : icon image {} is out of bounds.", i);
+                return false;
+            }
+
+            const WORD id = static_cast<WORD>(i + 1);
+            if (!UpdateResourceW(hUpdate, MAKEINTRESOURCEW(iconResourceType), MAKEINTRESOURCEW(id), language,
+                const_cast<char*>(icon.data() + imageOffset), imageSize))
+            {
+                EndUpdateResourceW(hUpdate, TRUE);
+                SR_ERROR("Platform::SetExecutableIcon() : failed to write icon image!\n\tError code: {}", GetLastError());
+                return false;
+            }
+
+            char* pGroupEntry = group.data() + directorySize + i * groupEntrySize;
+            memcpy(pGroupEntry, pEntry, 12);
+            memcpy(pGroupEntry + 12, &id, sizeof(id));
+        }
+
+        if (!UpdateResourceW(hUpdate, MAKEINTRESOURCEW(groupIconResourceType), MAKEINTRESOURCEW(groupIconId), language,
+            group.data(), static_cast<DWORD>(group.size())))
+        {
+            EndUpdateResourceW(hUpdate, TRUE);
+            SR_ERROR("Platform::SetExecutableIcon() : failed to write icon group!\n\tError code: {}", GetLastError());
+            return false;
+        }
+
+        if (!EndUpdateResourceW(hUpdate, FALSE)) {
+            SR_ERROR("Platform::SetExecutableIcon() : failed to save executable resources!\n\tError code: {}", GetLastError());
+            return false;
+        }
+
+        return true;
+    }
 }

@@ -171,6 +171,13 @@ namespace SR_PLATFORM_NS {
 #endif
 #endif
 
+#ifndef SR_WIN32
+    bool SetExecutableIcon(const Path& executable, StringView icon) {
+        SR_WARN("Platform::SetExecutableIcon() : executable icons can only be written on Windows.");
+        return false;
+    }
+#endif
+
     bool CreateDirectories(StringView path) {
         if (path.empty()) {
             return false;
