@@ -25,7 +25,12 @@ namespace SR_WORLD_NS {
         SR_TRACY_ZONE;
         SR_LOCK_GUARD;
 
-        if (!m_dirty) {
+        /// Компоненты без ExecuteInEditMode на паузе (в т.ч. без фокуса окна) не получают Awake, а их объект после Build
+        /// чистый и сам больше не обрабатывается - при снятии паузы нужен полный проход
+        const bool isUnpaused = m_isBuildPaused && !isPaused;
+        m_isBuildPaused = isPaused;
+
+        if (!m_dirty && !isUnpaused) {
             return;
         }
 
@@ -35,25 +40,25 @@ namespace SR_WORLD_NS {
 
         auto&& root = m_scene->GetRootSceneObjects();
 
-        m_scene->PostLoad(false);
-        m_scene->Awake(false, isPaused);
-        m_scene->CheckActivity(false);
-        m_scene->Start(false);
+        m_scene->PostLoad(isUnpaused);
+        m_scene->Awake(isUnpaused, isPaused);
+        m_scene->CheckActivity(isUnpaused);
+        m_scene->Start(isUnpaused);
 
         for (auto&& pObject : root) {
-            pObject->PostLoad(false);
+            pObject->PostLoad(isUnpaused);
         }
 
         for (auto&& pObject : root) {
-            pObject->Awake(false, isPaused);
+            pObject->Awake(isUnpaused, isPaused);
         }
 
         for (auto&& pObject : root) {
-            pObject->CheckActivity(false);
+            pObject->CheckActivity(isUnpaused);
         }
 
         for (auto&& pObject : root) {
-            pObject->Start(false);
+            pObject->Start(isUnpaused);
         }
     }
 
@@ -130,10 +135,10 @@ namespace SR_WORLD_NS {
         m_uiInputRouter.AfterLayout(isPaused);
     }
 
-    void SceneUpdater::MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, const bool fromTransform) {
+    void SceneUpdater::MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, const bool fromTransform, const bool targetsDirty) {
         SR_TRACY_ZONE;
         // Non-transform dirtiness can also change component or sibling traversal order.
-        m_uiInputRouter.Invalidate(!fromTransform);
+        m_uiInputRouter.Invalidate(!fromTransform && targetsDirty);
         if ((fromTransform && m_rebuildingLayout) || object.IsDestroyed()
             || object.GetMeta() != SR_UTILS_NS::GameObject::GetMetaStatic()) {
             return;
@@ -195,17 +200,18 @@ namespace SR_WORLD_NS {
         m_layoutRootsToRebuild.clear();
     }
 
-    void SceneUpdater::SetDirty() {
+    void SceneUpdater::SetDirty(bool targetsDirty) {
         m_dirty = true;
-        m_uiInputRouter.Invalidate(true);
+        m_uiInputRouter.Invalidate(targetsDirty);
     }
 
     void SceneUpdater::RegisterComponent(SR_UTILS_NS::Component* pComponent) {
+        /// UI-компонент инвалидирует цели в Register, состав остальных на цели не влияет
         m_uiInputRouter.Register(*pComponent);
         if (pComponent->GetLayoutElement() || pComponent->GetLayoutController() || pComponent->GetLayoutIgnorer()) {
             pComponent->SetLayoutDirty();
         }
-        SetDirty();
+        SetDirty(false);
 
         SRAssert2(pComponent->GetIndexInSceneUpdater() == SR_ID_INVALID, "Double component registration!");
 
@@ -227,7 +233,7 @@ namespace SR_WORLD_NS {
         if (pComponent->GetLayoutElement() || pComponent->GetLayoutController() || pComponent->GetLayoutIgnorer()) {
             pComponent->SetLayoutDirty();
         }
-        SetDirty();
+        SetDirty(false);
 
         auto&& index = pComponent->GetIndexInSceneUpdater();
 

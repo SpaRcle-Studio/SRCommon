@@ -166,6 +166,12 @@ namespace SR_HTYPES_NS {
             GetImpl().function = &function;
         }
 
+        /// будим поток-владелец, если он ждёт в WaitForExecute
+        {
+            std::lock_guard executeLock(GetImpl().executeMutex);
+        }
+        GetImpl().executeCondition.notify_one();
+
         /// синхронно ждем выволнения работы. Операция атомарная.
         while (GetImpl().function) {
             SR_TRACY_ZONE_N("Thread::Execute - wait");
@@ -173,6 +179,19 @@ namespace SR_HTYPES_NS {
         }
 
         return GetImpl().executeResult;
+    #endif
+    }
+
+    void Thread::WaitForExecute(uint32_t timeoutMilliseconds) const {
+    #ifdef SR_THREADS_ALLOWED
+        SR_TRACY_ZONE;
+
+        std::unique_lock lock(GetImpl().executeMutex);
+        GetImpl().executeCondition.wait_for(lock, std::chrono::milliseconds(timeoutMilliseconds), [this]() {
+            return GetImpl().function.load() != nullptr;
+        });
+    #else
+        SR_UNUSED_VARIABLE(timeoutMilliseconds);
     #endif
     }
 

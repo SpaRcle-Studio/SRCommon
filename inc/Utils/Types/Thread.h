@@ -21,6 +21,8 @@ namespace SR_HTYPES_NS {
     struct SR_COMMON_DLL_API ThreadImpl {
     #ifdef SR_THREADS_ALLOWED
         std::thread thread;
+        std::mutex executeMutex;
+        std::condition_variable executeCondition;
     #endif
         SR_HTYPES_NS::Function<bool()> threadBody;
         std::atomic<bool> nameChanged = false;
@@ -89,6 +91,9 @@ namespace SR_HTYPES_NS {
         void Synchronize();
 
         bool Execute(const SR_HTYPES_NS::Function<bool()>& function) const;
+
+        /// Ждёт работу от Execute не дольше timeout, вызывается потоком-владельцем вместо холостого цикла.
+        void WaitForExecute(uint32_t timeoutMilliseconds) const;
 
         void Join();
         bool TryJoin();

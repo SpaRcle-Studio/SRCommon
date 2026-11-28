@@ -180,6 +180,12 @@ namespace SR_UTILS_NS {
         void UpdateRoot();
 
     private:
+        /// targetsDirty = false - изменение не меняет состав и порядок UI-целей (UIInputRouter), например включение объекта
+        bool SetDirtyImpl(bool dirty, bool targetsDirty);
+        /// Сам объект не грязный, но фазы Build должны дойти до его грязных потомков. Поднимается до корня
+        void MarkChildrenDirty(bool targetsDirty);
+        void UpdateHasDirtyChildren();
+
         void OnParentLayerChanged();
         void OnParentTagChanged();
 
@@ -200,6 +206,9 @@ namespace SR_UTILS_NS {
         bool m_isDestroyed = false;
         bool m_isPrefabLoadingState = false;
         bool m_isChildrenTransient = false;
+        /// Грязный объект помечает предков только этим флагом, а не их m_dirty: иначе Build с force обходил бы
+        /// всё поддерево предка, а не только поддерево грязного объекта
+        bool m_hasDirtyChildren = false;
         Vector<PrefabPropertyOverride> m_prefabPropertyOverrides;
 
         StringAtom m_cachedLayer;

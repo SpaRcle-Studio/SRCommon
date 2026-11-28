@@ -434,10 +434,16 @@ namespace SR_UTILS_NS {
     }
 
     bool SceneObject::SetDirty(bool dirty) {
+        return SetDirtyImpl(dirty, true);
+    }
+
+    bool SceneObject::SetDirtyImpl(bool dirty, bool targetsDirty) {
         if (dirty) {
-            LayoutRebuilder::MarkDirty(*this);
+            LayoutRebuilder::MarkDirty(*this, false, targetsDirty);
         }
-        if (IsDirty() == dirty) {
+
+        /// Чистый объект с грязными потомками - очистку нужно спустить к ним
+        if (IsDirty() == dirty && (dirty || !m_hasDirtyChildren)) {
             return dirty;
         }
 
@@ -445,15 +451,14 @@ namespace SR_UTILS_NS {
             return true; /// несмогли очистить флаг, объект еще грязный
         }
 
-        /// Грязный флаг передаем вверх, а чистый вниз.
-        /// Это нужно для оптимизации
+        /// Грязный флаг передаем вверх (предкам - как m_hasDirtyChildren), а чистый вниз
         if (dirty) {
             if (m_parent) {
-                m_parent->SetDirty(dirty);
+                m_parent->MarkChildrenDirty(targetsDirty);
             }
             else if (m_scene) {
                 /// дошли до верха иерархии, сообщаем о необходимости обновления дерева сцены
-                m_scene->GetSceneUpdater()->SetDirty();
+                m_scene->GetSceneUpdater()->SetDirty(targetsDirty);
             }
 
             return true;
@@ -462,11 +467,40 @@ namespace SR_UTILS_NS {
         for (auto&& children : m_children) {
             if (children->SetDirty(dirty)) {
                 IComponentable::SetDirty(true);
+                m_hasDirtyChildren = true;
                 return true; /// несмогли очистить флаг, объект еще грязный
             }
         }
 
+        m_hasDirtyChildren = false;
+
         return false;
+    }
+
+    void SceneObject::MarkChildrenDirty(bool targetsDirty) {
+        /// Без остановки на уже помеченном предке: во время Build флаг предка ещё не пересчитан (UpdateHasDirtyChildren),
+        /// и без SetDirty сцены новый грязный объект ждал бы следующего изменения
+        LayoutRebuilder::MarkDirty(*this, false, targetsDirty);
+
+        m_hasDirtyChildren = true;
+
+        if (m_parent) {
+            m_parent->MarkChildrenDirty(targetsDirty);
+        }
+        else if (m_scene) {
+            m_scene->GetSceneUpdater()->SetDirty(targetsDirty);
+        }
+    }
+
+    void SceneObject::UpdateHasDirtyChildren() {
+        m_hasDirtyChildren = false;
+
+        for (auto&& pChild : m_children) {
+            if (pChild->IsDirty() || pChild->m_hasDirtyChildren) {
+                m_hasDirtyChildren = true;
+                return;
+            }
+        }
     }
 
     void SceneObject::SetPrefab(const Prefab::Ptr& pPrefab, bool isOwner) { /// NOLINT (recursion)
@@ -554,6 +588,16 @@ namespace SR_UTILS_NS {
     }
 
     bool SceneObject::PostLoad(bool force) {
+        /// Во всех фазах: объект только с грязными потомками сам не обрабатывается, к потомкам идём без force
+        if (!force && !IsDirty()) {
+            if (m_hasDirtyChildren) {
+                for (auto&& pChild : m_children) {
+                    pChild->PostLoad(false);
+                }
+            }
+            return false;
+        }
+
         SR_TRACY_ZONE;
 
         if (!IComponentable::PostLoad(force)) {
@@ -574,11 +618,18 @@ namespace SR_UTILS_NS {
 
         m_isEnabled = value;
 
-        SetDirty(true);
+        /// UIInputRouter собирает цели без учёта активности, а (раз)регистрацию UI-компонентов отслеживает сам
+        SetDirtyImpl(true, false);
     }
 
     void SceneObject::CheckActivity(bool force) noexcept { /// NOLINT (recursion)
         if (!force && !IsDirty()) {
+            /// Активность чистого объекта не менялась. Выключенный не спускается к детям, как и в полной ветке ниже
+            if (m_hasDirtyChildren && m_isActive) {
+                for (auto&& pChild : m_children) {
+                    pChild->CheckActivity(false);
+                }
+            }
             return;
         }
 
@@ -612,7 +663,16 @@ namespace SR_UTILS_NS {
     void SceneObject::Awake(bool force, bool isPaused) noexcept { /// NOLINT (recursion)
         /// Проверяем на IsEnabled а не на IsActive,
         /// так как если родитель не активен, то метод не вызвался бы.
-        if ((!force && !IsDirty()) || !IsEnabled()) {
+        if (!IsEnabled()) {
+            return;
+        }
+
+        if (!force && !IsDirty()) {
+            if (m_hasDirtyChildren) {
+                for (auto&& pChild : m_children) {
+                    pChild->Awake(false, isPaused);
+                }
+            }
             return;
         }
 
@@ -627,6 +687,13 @@ namespace SR_UTILS_NS {
 
     void SceneObject::Start(bool force) noexcept { /// NOLINT (recursion)
         if (!force && !IsDirty()) {
+            if (m_hasDirtyChildren) {
+                for (auto&& pChild : m_children) {
+                    pChild->Start(false);
+                }
+                /// Start детей очищает их флаги, но компоненты могли сделать грязным что-то ещё
+                UpdateHasDirtyChildren();
+            }
             return;
         }
 
@@ -637,6 +704,8 @@ namespace SR_UTILS_NS {
         for (auto&& pChild : m_children) {
             pChild->Start(true);
         }
+
+        UpdateHasDirtyChildren();
     }
 
     void SceneObject::OnParentTagChanged() { /// NOLINT (recursion)
@@ -857,8 +926,11 @@ namespace SR_UTILS_NS {
         else {
             /// В случае если не активны, то ребенок сам позвонит в SetDirty() и поднимет флаг вверх
             /// А в данном кейсе чтобы сцена знала, что объект изменился, и если у нас дочерний объект был выключен,
-            /// то сцена его включит
-            SetDirty(true);
+            /// то сцена его включит.
+            /// Грязным делаем ребёнка, а не себя: иначе Build с force обходит всех наших детей. Флаг ставится напрямую -
+            /// ребёнок мог остаться грязным без родителя, и его SetDirty(true) не поднял бы флаг к нам
+            pChild->IComponentable::SetDirty(true);
+            MarkChildrenDirty(true);
         }
 
         return true;
@@ -931,7 +1003,8 @@ namespace SR_UTILS_NS {
         for (uint16_t i = 0; i < m_children.size(); ++i) {
             if (pChild == m_children[i]) {
                 m_children.erase(m_children.begin() + i);
-                SetDirty(true);
+                /// Своим компонентам обработка не нужна - только пересборка дерева сцены, раскладки и UI-целей
+                MarkChildrenDirty(true);
                 return;
             }
         }

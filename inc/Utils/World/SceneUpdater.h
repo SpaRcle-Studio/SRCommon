@@ -31,8 +31,9 @@ namespace SR_WORLD_NS {
         void FixedUpdate(bool isPaused);
         void LateUpdate(bool isPaused, bool updateLogic = true);
 
-        void SetDirty();
-        void MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, bool fromTransform = false);
+        /// targetsDirty = false - изменение не меняет состав и порядок UI-целей (Collect в UIInputRouter обходит всю сцену)
+        void SetDirty(bool targetsDirty = true);
+        void MarkLayoutDirty(SR_UTILS_NS::SceneObject& object, bool fromTransform = false, bool targetsDirty = true);
         void RebuildDirtyLayouts();
         SR_NODISCARD uint64_t GetLayoutRebuildCount() const noexcept { return m_layoutRebuildCount; }
 
@@ -55,6 +56,7 @@ namespace SR_WORLD_NS {
         SR_UTILS_NS::TimePointType m_lastBuildTimePoint;
         bool m_dirty = false;
         bool m_isPaused = false;
+        bool m_isBuildPaused = false;
         SR_UTILS_NS::UIInputRouter m_uiInputRouter;
 
         uint32_t m_componentsPoolSize = 0;

@@ -10,9 +10,9 @@
 #include <Utils/World/SceneUpdater.h>
 
 namespace SR_UTILS_NS::LayoutRebuilder {
-    void MarkDirty(SceneObject& object, const bool fromTransform) {
+    void MarkDirty(SceneObject& object, const bool fromTransform, const bool targetsDirty) {
         if (auto&& pScene = object.GetScenePtr()) {
-            pScene->GetSceneUpdater()->MarkLayoutDirty(object, fromTransform);
+            pScene->GetSceneUpdater()->MarkLayoutDirty(object, fromTransform, targetsDirty);
         }
     }
 
