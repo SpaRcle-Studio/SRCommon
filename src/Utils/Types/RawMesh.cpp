@@ -491,7 +491,11 @@ namespace SR_HTYPES_NS {
         SR_MAYBE_UNUSED Path&& binary = cache.ConcatExt("cache");
         SR_MAYBE_UNUSED Path&& hashFile = cache.ConcatExt("hash");
 
-        SR_MAYBE_UNUSED const uint64_t resourceHash = path.GetFileHash();
+        /// Версия кеша моделей подмешивается в хеш файла: увеличивать при изменении импорта (флаги, подсказка формата),
+        /// иначе кеш, записанный прежним импортом, используется, пока не изменится сама модель.
+        /// 1 - подсказка формата по расширению (до неё .glb уходил в импортер OBJ и кешировался пустым)
+        static constexpr uint64_t SR_RAW_MESH_CACHE_VERSION = 1;
+        SR_MAYBE_UNUSED const uint64_t resourceHash = path.GetFileHash() ^ (SR_RAW_MESH_CACHE_VERSION * 0x9E3779B97F4A7C15ULL);
         SR_MAYBE_UNUSED bool supportFastLoad = SR_UTILS_NS::Features::Instance().Enabled("FastModelsLoad", false);
         SR_MAYBE_UNUSED bool needFastLoad = supportFastLoad;
 
@@ -517,7 +521,9 @@ namespace SR_HTYPES_NS {
             if (!assimp.pImporter) {
                 assimp.pImporter = new Assimp::Importer();
             }
-            assimp.pScene = assimp.pImporter->ReadFileFromMemory(buffer.data(), buffer.size(), params.animation ? SR_RAW_MESH_ASSIMP_ANIMATION_FLAGS : SR_RAW_MESH_ASSIMP_FLAGS);
+            /// Без подсказки формата assimp угадывает импортер по содержимому: .glb из памяти уходил в OBJ ("Invalid face index")
+            const String extension = path.GetExtension();
+            assimp.pScene = assimp.pImporter->ReadFileFromMemory(buffer.data(), buffer.size(), params.animation ? SR_RAW_MESH_ASSIMP_ANIMATION_FLAGS : SR_RAW_MESH_ASSIMP_FLAGS, extension.c_str());
             SR_LOG("RawMesh::LoadMeshData() : imported mesh from \"{}\"", resPath);
 
             if (!assimp.pScene) {
