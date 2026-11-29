@@ -4,7 +4,9 @@
 
 #include <Utils/World/WorldShape.h>
 #include <Utils/World/Scene.h>
+#include <Utils/World/CelestialSystem.h>
 #include <Utils/ECS/Transform.h>
+#include <Utils/ECS/GameObject.h>
 
 #include <Codegen/WorldShape.generated.hpp>
 
@@ -93,6 +95,15 @@ namespace SR_UTILS_NS {
     const WorldShape* WorldShape::Find(const SR_WORLD_NS::Scene* pScene, const SR_MATH_NS::FVector3& position) {
         if (!pScene) {
             return nullptr;
+        }
+
+        /// Форма опорного тела - сразу после смены: включение и выключение поверхностей применяются не в том же кадре
+        if (auto&& pSystem = CelestialSystem::Find(pScene)) {
+            if (auto&& pReference = pSystem->GetReferenceBody(); pReference && pReference->GetSurfaceObject()) {
+                if (auto&& pShape = pReference->GetSurfaceObject()->GetComponent<WorldShape>()) {
+                    return pShape.Get();
+                }
+            }
         }
 
         auto&& shapes = pScene->GetActiveComponents<WorldShape>();

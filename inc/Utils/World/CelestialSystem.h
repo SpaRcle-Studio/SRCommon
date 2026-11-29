@@ -76,6 +76,10 @@ namespace SR_UTILS_NS {
         void UnregisterSystem();
 
         void SwitchReference(CelestialBody* pBody, double_t time);
+        /// Свободные объекты выше corotationAltitude не вращаются вместе с опорным телом (оси сцены вращаются с ним)
+        void KeepFreeObjectsInertial(double_t previousTime, double_t time) const;
+        /// Трансформ свободного корневого 3D-объекта (не тело, не поверхность, не система), nullptr - не свободный
+        SR_NODISCARD Transform* GetFreeObjectTransform(SceneObject* pObject) const;
         /// Поверхность включена только у опорного тела
         void SyncSurfaces() const;
         /// Тело с самой малой сферой влияния, содержащей точку (с гистерезисом у текущего опорного)
@@ -89,6 +93,10 @@ namespace SR_UTILS_NS {
         SR_NODISCARD static SR_MATH_NS::Vector3<double_t> SceneToInertial(const CelestialBody* pReference, const SR_MATH_NS::FVector3& point, double_t time);
         SR_NODISCARD static SR_MATH_NS::FVector3 InertialToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& point, double_t time);
         SR_NODISCARD static SR_MATH_NS::Vector3<double_t> SceneDirectionToInertial(const CelestialBody* pReference, const SR_MATH_NS::FVector3& direction, double_t time);
+        SR_NODISCARD static SR_MATH_NS::Vector3<double_t> SceneDirectionToInertial(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time);
+        /// Оси сцены вращаются с опорным телом, только если на нём есть поверхность: у тела без неё (звезда)
+        /// стоять не на чем, а вращение осей уводило бы свободные объекты по кругу. Иначе оси сцены - инерциальные
+        SR_NODISCARD static bool HasRotatingAxes(const CelestialBody* pReference);
         SR_NODISCARD static SR_MATH_NS::FVector3 InertialDirectionToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time);
         /// Поворот, при котором Forward объекта = forward, а верх близок к upHint
         SR_NODISCARD static SR_MATH_NS::Quaternion MakeRotation(const SR_MATH_NS::FVector3& forward, const SR_MATH_NS::FVector3& upHint);
@@ -110,6 +118,8 @@ namespace SR_UTILS_NS {
         bool m_autoReference = false;
         /// @property @tooltip(Sphere of influence margin against switching back and forth on its border, fraction of the radius)
         float_t m_referenceHysteresis = 0.05f;
+        /// @property @tooltip(Free objects below this altitude (in radii of the reference body) rotate with it, twice higher they keep their inertial position and orientation)
+        float_t m_corotationAltitude = 0.25f;
 
         SR_MATH_NS::FVector4 m_skyRotation = SR_MATH_NS::FVector4(0.f, 0.f, 0.f, 1.f);
         SR_MATH_NS::FVector3 m_referenceStarDirection;

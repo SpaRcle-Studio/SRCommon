@@ -149,7 +149,7 @@ namespace SR_UTILS_NS {
         SR_MATH_NS::FColor m_skyColor = SR_MATH_NS::FColor(0.6f, 0.6f, 0.6f);
         /// @property @group(Sky) @tooltip(Brightness multiplier on the sky)
         float_t m_skyBrightness = 1.f;
-        /// @property @group(Sky) @tooltip(Latitude bands seen from afar (gas giants): 0 - spotty rocky surface, 1 - strong bands)
+        /// @property @group(Sky) @tooltip(Latitude bands seen from afar: 0 - spotty surface, 1 - strong bands)
         float_t m_skyBands = 0.f;
 
         /// @property @group(Atmosphere) @tooltip(Air density at the surface relative to the Earth-like sky model: 0 - no atmosphere (black sky with stars), 1 - Earth)

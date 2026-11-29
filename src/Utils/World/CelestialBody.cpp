@@ -122,7 +122,6 @@ namespace SR_UTILS_NS {
     }
 
     SR_MATH_NS::FVector4 CelestialBody::GetBodyToInertialQuaternion(double_t time) const {
-        /// qX(наклон) * qY(вращение): сначала суточный поворот, затем наклон оси - как в BodyToInertial
         const double_t halfTilt = SR_RAD(m_axialTilt) * 0.5;
         const double_t halfRotation = GetRotationAngle(time) * 0.5;
 
@@ -201,7 +200,7 @@ namespace SR_UTILS_NS {
     }
 
     double_t CelestialBody::GetRotationAngle(double_t time) const {
-        if (m_rotationPeriod <= 0.0) {
+        if (SR_EQUALS(m_rotationPeriod, 0.0)) {
             return SR_RAD(m_rotationPhase);
         }
 

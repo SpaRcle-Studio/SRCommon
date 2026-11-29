@@ -64,11 +64,16 @@ namespace SR_UTILS_NS {
 
         SR_TRACY_ZONE;
 
+        const double_t previousTime = m_universeTime;
         if (isRunning || m_simulateInEditMode) {
             m_universeTime += static_cast<double_t>(dt) * static_cast<double_t>(m_timeScale);
         }
 
         const double_t time = m_universeTime;
+
+        if (isRunning) {
+            KeepFreeObjectsInertial(previousTime, time);
+        }
 
         /// Смена опорного тела сохраняет инерциальные позиции, поэтому наблюдатель считается один раз - до неё
         const SR_MATH_NS::Vector3<double_t> observerInertial = SceneToInertial(GetReferenceBody(), observerPosition, time);
@@ -85,7 +90,7 @@ namespace SR_UTILS_NS {
         }
 
         auto&& pReference = GetReferenceBody();
-        m_skyRotation = pReference ? pReference->GetBodyToInertialQuaternion(time) : SR_MATH_NS::FVector4(0.f, 0.f, 0.f, 1.f);
+        m_skyRotation = HasRotatingAxes(pReference) ? pReference->GetBodyToInertialQuaternion(time) : SR_MATH_NS::FVector4(0.f, 0.f, 0.f, 1.f);
 
         m_referenceStarDirection = SR_MATH_NS::FVector3();
         if (pReference && pReference->GetRootBody() != pReference) {
@@ -97,12 +102,8 @@ namespace SR_UTILS_NS {
         }
 
         for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            /// У опорного тела тоже: оно может быть излучающим, его свет нужен
             auto&& pBody = static_cast<CelestialBody*>(pComponent);
-            if (pBody == pReference) {
-                pBody->SetObserverState(SR_MATH_NS::FVector3(), 0.0, SR_MATH_NS::FVector3());
-                continue;
-            }
-
             const SR_MATH_NS::Vector3<double_t> bodyPosition = pBody->GetAbsolutePosition(time);
             SR_MATH_NS::Vector3<double_t> toBody = bodyPosition - observerInertial;
             const double_t distance = toBody.Length();
@@ -111,7 +112,6 @@ namespace SR_UTILS_NS {
                 continue;
             }
 
-            /// освещенная сторона тела - к звезде его системы (корню цепочки родителей)
             SR_MATH_NS::Vector3<double_t> toStar(0.0, 0.0, 0.0);
             if (auto&& pStar = pBody->GetRootBody(); pStar != pBody) {
                 toStar = pStar->GetAbsolutePosition(time) - bodyPosition;
@@ -168,21 +168,10 @@ namespace SR_UTILS_NS {
 
         SR_TRACY_ZONE;
 
-        /// Свободные корневые объекты (игрок, корабли) сохраняют инерциальные позицию и ориентацию,
-        /// дочерние едут вместе с ними. Скорости физических тел не пересчитываются - смена идет в полете
+        /// Скорости физических тел не пересчитываются
         for (auto&& pObject : m_pRegisteredScene->GetRootSceneObjects()) {
-            if (!pObject || pObject->IsDestroyed()) {
-                continue;
-            }
-
-            auto&& pGameObject = dynamic_cast<GameObject*>(pObject.Get());
-            if (!pGameObject || IsCelestialObject(pGameObject)) {
-                continue;
-            }
-
-            /// Только 3D: у UI (TransformRect, Transform2D) свои координаты экрана
-            auto&& pTransform = pGameObject->TryGetTransform();
-            if (!pTransform || pTransform->GetMeasurement() != Measurement::Space3D) {
+            auto&& pTransform = GetFreeObjectTransform(pObject.Get());
+            if (!pTransform) {
                 continue;
             }
 
@@ -201,6 +190,73 @@ namespace SR_UTILS_NS {
         const StringAtom oldName = pOld && pOld->GetGameObject() ? pOld->GetGameObject()->GetName() : StringAtom("none");
         const StringAtom newName = pBody->GetGameObject() ? pBody->GetGameObject()->GetName() : StringAtom("none");
         SR_LOG("CelestialSystem::SwitchReference() : reference body changed: \"{}\" -> \"{}\"", oldName.ToStringView(), newName.ToStringView());
+    }
+
+    void CelestialSystem::KeepFreeObjectsInertial(double_t previousTime, double_t time) const {
+        auto&& pReference = GetReferenceBody();
+        if (!HasRotatingAxes(pReference) || pReference->GetRadius() <= 0.0 || SR_EQUALS(previousTime, time)) {
+            return;
+        }
+
+        SR_TRACY_ZONE;
+
+        const SR_MATH_NS::FVector3 center = pReference->GetSceneCenter();
+        const double_t radius = pReference->GetRadius();
+        const double_t corotationAltitude = static_cast<double_t>(SR_MAX(m_corotationAltitude, 0.f));
+
+        for (auto&& pObject : m_pRegisteredScene->GetRootSceneObjects()) {
+            auto&& pTransform = GetFreeObjectTransform(pObject.Get());
+            if (!pTransform) {
+                continue;
+            }
+
+            const SR_MATH_NS::Vector3<double_t> offset = (pTransform->GetMatrix().GetTranslate() - center).CastToDouble();
+
+            double_t weight = 1.0;
+            if (corotationAltitude > 0.0) {
+                const double_t altitude = offset.Length() / radius - 1.0;
+                const double_t t = SR_CLAMP((altitude - corotationAltitude) / corotationAltitude, 0.0, 1.0);
+                weight = t * t * (3.0 - 2.0 * t);
+            }
+
+            if (weight <= 0.0) {
+                continue;
+            }
+
+            /// Частичный вес - доля поворота тела за кадр, на которую объект отстает от его осей
+            const double_t objectTime = previousTime + (time - previousTime) * weight;
+
+            const SR_MATH_NS::Quaternion rotation = pTransform->GetGlobalRotation();
+            auto&& toNewAxes = [pReference, previousTime, objectTime](const SR_MATH_NS::Vector3<double_t>& vector) {
+                return pReference->InertialToBody(pReference->BodyToInertial(vector, previousTime), objectTime);
+            };
+
+            const SR_MATH_NS::FVector3 forward = toNewAxes((rotation * SR_MATH_NS::FVector3::Forward()).CastToDouble()).Cast<float_t>();
+            const SR_MATH_NS::FVector3 up = toNewAxes((rotation * SR_MATH_NS::FVector3::Up()).CastToDouble()).Cast<float_t>();
+
+            /// Приращением, а не новой позицией: смещение от центра бывает в десятки миллионов, во float это единицы метров
+            pTransform->GlobalTranslate((toNewAxes(offset) - offset).Cast<float_t>());
+            pTransform->SetGlobalRotation(MakeRotation(forward, up));
+        }
+    }
+
+    Transform* CelestialSystem::GetFreeObjectTransform(SceneObject* pObject) const {
+        if (!pObject || pObject->IsDestroyed()) {
+            return nullptr;
+        }
+
+        auto&& pGameObject = dynamic_cast<GameObject*>(pObject);
+        if (!pGameObject || IsCelestialObject(pGameObject)) {
+            return nullptr;
+        }
+
+        /// Только 3D: у UI (TransformRect, Transform2D) свои координаты экрана
+        auto&& pTransform = pGameObject->TryGetTransform();
+        if (!pTransform || pTransform->GetMeasurement() != Measurement::Space3D) {
+            return nullptr;
+        }
+
+        return const_cast<Transform*>(pTransform.Get());
     }
 
     void CelestialSystem::SyncSurfaces() const {
@@ -295,7 +351,7 @@ namespace SR_UTILS_NS {
 
         /// Разность - во float сцены (вблизи тела), большие числа появляются только в double
         const SR_MATH_NS::Vector3<double_t> offset = (point - pReference->GetSceneCenter()).CastToDouble();
-        return pReference->GetAbsolutePosition(time) + pReference->BodyToInertial(offset, time);
+        return pReference->GetAbsolutePosition(time) + SceneDirectionToInertial(pReference, offset, time);
     }
 
     SR_MATH_NS::FVector3 CelestialSystem::InertialToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& point, double_t time) {
@@ -303,16 +359,25 @@ namespace SR_UTILS_NS {
             return point.Cast<float_t>();
         }
 
-        const SR_MATH_NS::Vector3<double_t> offset = pReference->InertialToBody(point - pReference->GetAbsolutePosition(time), time);
-        return pReference->GetSceneCenter() + offset.Cast<float_t>();
+        const SR_MATH_NS::Vector3<double_t> offset = point - pReference->GetAbsolutePosition(time);
+        const SR_MATH_NS::Vector3<double_t> sceneOffset = HasRotatingAxes(pReference) ? pReference->InertialToBody(offset, time) : offset;
+        return pReference->GetSceneCenter() + sceneOffset.Cast<float_t>();
     }
 
     SR_MATH_NS::Vector3<double_t> CelestialSystem::SceneDirectionToInertial(const CelestialBody* pReference, const SR_MATH_NS::FVector3& direction, double_t time) {
-        return pReference ? pReference->BodyToInertial(direction.CastToDouble(), time) : direction.CastToDouble();
+        return SceneDirectionToInertial(pReference, direction.CastToDouble(), time);
+    }
+
+    SR_MATH_NS::Vector3<double_t> CelestialSystem::SceneDirectionToInertial(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time) {
+        return HasRotatingAxes(pReference) ? pReference->BodyToInertial(direction, time) : direction;
     }
 
     SR_MATH_NS::FVector3 CelestialSystem::InertialDirectionToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time) {
-        return (pReference ? pReference->InertialToBody(direction, time) : direction).Cast<float_t>();
+        return (HasRotatingAxes(pReference) ? pReference->InertialToBody(direction, time) : direction).Cast<float_t>();
+    }
+
+    bool CelestialSystem::HasRotatingAxes(const CelestialBody* pReference) {
+        return pReference && pReference->GetSurfaceObject();
     }
 
     SR_MATH_NS::Quaternion CelestialSystem::MakeRotation(const SR_MATH_NS::FVector3& forward, const SR_MATH_NS::FVector3& upHint) {
@@ -323,7 +388,6 @@ namespace SR_UTILS_NS {
             up = std::abs(forwardNormalized.y) < 0.999f ? SR_MATH_NS::FVector3::Up() : SR_MATH_NS::FVector3::Right();
         }
 
-        /// Базис (right, up, forward) с right = up x forward: Forward() объекта = forward
         const SR_MATH_NS::FVector3 right = up.Cross(forwardNormalized).Normalize();
         return SR_MATH_NS::Quaternion::FromBasis(right, forwardNormalized.Cross(right), forwardNormalized);
     }
