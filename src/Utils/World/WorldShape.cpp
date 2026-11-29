@@ -34,7 +34,7 @@ namespace SR_UTILS_NS {
         }
 
         if (auto&& pScene = TryGetScene()) {
-            pScene->RegisterWorldShape(this);
+            pScene->RegisterActiveComponent(this);
             m_pRegisteredScene = pScene;
         }
     }
@@ -44,7 +44,7 @@ namespace SR_UTILS_NS {
             return;
         }
 
-        m_pRegisteredScene->UnregisterWorldShape(this);
+        m_pRegisteredScene->UnregisterActiveComponent(this);
         m_pRegisteredScene = nullptr;
     }
 
@@ -95,19 +95,20 @@ namespace SR_UTILS_NS {
             return nullptr;
         }
 
-        auto&& shapes = pScene->GetWorldShapes();
+        auto&& shapes = pScene->GetActiveComponents<WorldShape>();
         if (shapes.empty()) {
             return nullptr;
         }
 
         if (shapes.size() == 1) {
-            return shapes[0];
+            return static_cast<const WorldShape*>(shapes[0]);
         }
 
         const WorldShape* pNearest = nullptr;
         float_t nearestDistance = SR_MATH_NS::FloatMAX;
 
-        for (auto&& pShape : shapes) {
+        for (auto&& pComponent : shapes) {
+            auto&& pShape = static_cast<const WorldShape*>(pComponent);
             const float_t distance = pShape->GetDistanceToSurface(position);
             if (distance < nearestDistance) {
                 nearestDistance = distance;

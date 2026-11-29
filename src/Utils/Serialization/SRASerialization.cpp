@@ -159,7 +159,7 @@ namespace SR_UTILS_NS {
                 result += SerializeInt(node.data.integer, buffer, sizeof(buffer));
                 break;
             case SerializationDataType::Double:
-                result += SerializeDouble(node.data.floating, buffer, sizeof(buffer));
+                result += SerializeDouble(node.data.floatingDouble, buffer, sizeof(buffer));
                 break;
             case SerializationDataType::Floating:
                 result += SerializeFloat(node.data.floating, buffer, sizeof(buffer));

@@ -32,9 +32,18 @@ namespace SR_UTILS_NS {
             return;
         }
 
-        if (auto&& pScene = TryGetScene(); pScene && pScene->RegisterFloatingOrigin(this)) {
-            m_pRegisteredScene = pScene;
+        auto&& pScene = TryGetScene();
+        if (!pScene) {
+            return;
         }
+
+        if (auto&& pActive = pScene->GetActiveComponent<FloatingOrigin>(); pActive && pActive != this) {
+            SR_WARN("FloatingOrigin::RegisterOrigin() : scene already has an active floating origin, the new one is ignored!");
+            return;
+        }
+
+        pScene->RegisterActiveComponent(this);
+        m_pRegisteredScene = pScene;
     }
 
     void FloatingOrigin::UnregisterOrigin() {
@@ -42,7 +51,7 @@ namespace SR_UTILS_NS {
             return;
         }
 
-        m_pRegisteredScene->UnregisterFloatingOrigin(this);
+        m_pRegisteredScene->UnregisterActiveComponent(this);
         m_pRegisteredScene = nullptr;
     }
 
@@ -122,7 +131,7 @@ namespace SR_UTILS_NS {
     }
 
     FloatingOrigin* FloatingOrigin::Find(const SR_WORLD_NS::Scene* pScene) {
-        return pScene ? pScene->GetFloatingOrigin() : nullptr;
+        return pScene ? pScene->GetActiveComponent<FloatingOrigin>() : nullptr;
     }
 
     SR_MATH_NS::Vector3<double_t> FloatingOrigin::FindOrigin(const SR_WORLD_NS::Scene* pScene) {

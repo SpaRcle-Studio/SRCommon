@@ -663,47 +663,41 @@ namespace SR_WORLD_NS {
         m_modules[name] = pModule;
     }
 
-    void Scene::RegisterWorldShape(SR_UTILS_NS::WorldShape* pShape) {
-        if (!pShape) {
+    void Scene::RegisterActiveComponent(StringAtom typeName, SR_UTILS_NS::Component* pComponent) {
+        if (!pComponent) {
             return;
         }
 
-        for (auto&& pRegistered : m_worldShapes) {
-            if (pRegistered == pShape) {
+        auto&& components = m_activeComponents[typeName];
+        for (auto&& pRegistered : components) {
+            if (pRegistered == pComponent) {
                 return;
             }
         }
 
-        m_worldShapes.emplace_back(pShape);
+        components.emplace_back(pComponent);
     }
 
-    void Scene::UnregisterWorldShape(SR_UTILS_NS::WorldShape* pShape) {
-        for (auto pIt = m_worldShapes.begin(); pIt != m_worldShapes.end(); ++pIt) {
-            if (*pIt == pShape) {
-                m_worldShapes.erase(pIt);
+    void Scene::UnregisterActiveComponent(StringAtom typeName, SR_UTILS_NS::Component* pComponent) {
+        auto&& pIt = m_activeComponents.find(typeName);
+        if (pIt == m_activeComponents.end()) {
+            return;
+        }
+
+        auto&& components = pIt->second;
+        for (auto pComponentIt = components.begin(); pComponentIt != components.end(); ++pComponentIt) {
+            if (*pComponentIt == pComponent) {
+                components.erase(pComponentIt);
                 return;
             }
         }
     }
 
-    bool Scene::RegisterFloatingOrigin(SR_UTILS_NS::FloatingOrigin* pFloatingOrigin) {
-        if (!pFloatingOrigin) {
-            return false;
-        }
+    const Vector<SR_UTILS_NS::Component*>& Scene::GetActiveComponents(StringAtom typeName) const noexcept {
+        static const Vector<SR_UTILS_NS::Component*> empty;
 
-        if (m_pFloatingOrigin && m_pFloatingOrigin != pFloatingOrigin) {
-            SR_WARN("Scene::RegisterFloatingOrigin() : scene already has an active floating origin, the new one is ignored!");
-            return false;
-        }
-
-        m_pFloatingOrigin = pFloatingOrigin;
-        return true;
-    }
-
-    void Scene::UnregisterFloatingOrigin(SR_UTILS_NS::FloatingOrigin* pFloatingOrigin) {
-        if (m_pFloatingOrigin == pFloatingOrigin) {
-            m_pFloatingOrigin = nullptr;
-        }
+        auto&& pIt = m_activeComponents.find(typeName);
+        return pIt != m_activeComponents.end() ? pIt->second : empty;
     }
 
     void Scene::ShiftOrigin(const SR_MATH_NS::FVector3& delta) {

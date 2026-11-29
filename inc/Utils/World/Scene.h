@@ -9,6 +9,7 @@
 
 #include <Utils/Types/StringAtom.h>
 #include <Utils/Types/Vector.h>
+#include <Utils/Types/FlatHashMap.h>
 
 #include <Utils/World/SceneLogicType.h>
 #include <Utils/World/CameraData.h>
@@ -20,8 +21,6 @@ namespace SR_UTILS_NS {
     class EntityController;
     class Component;
     class GameObject;
-    class WorldShape;
-    class FloatingOrigin;
 }
 
 namespace SR_HTYPES_NS {
@@ -101,15 +100,26 @@ namespace SR_WORLD_NS {
 
         void SetModule(StringView name, ISceneModule* pModule);
 
-        /// Активные формы мира (WorldShape регистрирует себя сам), запросы - через WorldShape::Find*
-        void RegisterWorldShape(SR_UTILS_NS::WorldShape* pShape);
-        void UnregisterWorldShape(SR_UTILS_NS::WorldShape* pShape);
-        SR_NODISCARD const Vector<SR_UTILS_NS::WorldShape*>& GetWorldShapes() const noexcept { return m_worldShapes; }
+        /// Реестр активных компонентов по типу: для компонентов, которых ищут по сцене без обхода объектов
+		/// Компонент регистрирует себя сам (OnEnable, снимается в OnDisable/OnDestroy);
+        /// правила выбора ("один на сцену", "ближайший к точке") - у самого компонента. Порядок - порядок регистрации
+        void RegisterActiveComponent(StringAtom typeName, SR_UTILS_NS::Component* pComponent);
+        void UnregisterActiveComponent(StringAtom typeName, SR_UTILS_NS::Component* pComponent);
+        SR_NODISCARD const Vector<SR_UTILS_NS::Component*>& GetActiveComponents(StringAtom typeName) const noexcept;
 
-        /// Активный FloatingOrigin (регистрирует себя сам, один на сцену), запросы - через FloatingOrigin::Find*
-        bool RegisterFloatingOrigin(SR_UTILS_NS::FloatingOrigin* pFloatingOrigin);
-        void UnregisterFloatingOrigin(SR_UTILS_NS::FloatingOrigin* pFloatingOrigin);
-        SR_NODISCARD SR_UTILS_NS::FloatingOrigin* GetFloatingOrigin() const noexcept { return m_pFloatingOrigin; }
+        template<typename T> void RegisterActiveComponent(T* pComponent) {
+            RegisterActiveComponent(T::GetClassStaticName(), pComponent);
+        }
+        template<typename T> void UnregisterActiveComponent(T* pComponent) {
+            UnregisterActiveComponent(T::GetClassStaticName(), pComponent);
+        }
+        template<typename T> SR_NODISCARD const Vector<SR_UTILS_NS::Component*>& GetActiveComponents() const noexcept {
+            return GetActiveComponents(T::GetClassStaticName());
+        }
+        template<typename T> SR_NODISCARD T* GetActiveComponent() const noexcept {
+            auto&& components = GetActiveComponents(T::GetClassStaticName());
+            return components.empty() ? nullptr : static_cast<T*>(components.front());
+        }
 
         /// Сдвиг начала координат: корневые 3D-объекты переезжают на -delta, затем OnOriginShifted(delta)
         /// получают модули сцены (физика) и все компоненты. Абсолютную позицию начала хранит FloatingOrigin
@@ -176,8 +186,7 @@ namespace SR_WORLD_NS {
 
         SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::EntityController> m_pEntityController;
         Map<StringAtom, ISceneModule*> m_modules;
-        Vector<SR_UTILS_NS::WorldShape*> m_worldShapes;
-        SR_UTILS_NS::FloatingOrigin* m_pFloatingOrigin = nullptr;
+        SR_HTYPES_NS::FlatHashMap<StringAtom, Vector<SR_UTILS_NS::Component*>> m_activeComponents;
 
     private:
         /// @property

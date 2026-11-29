@@ -1,0 +1,341 @@
+//
+// Created by Monika on 29.11.2026.
+//
+
+#include <Utils/World/CelestialSystem.h>
+#include <Utils/World/Scene.h>
+#include <Utils/ECS/GameObject.h>
+#include <Utils/ECS/Transform.h>
+
+#include <Codegen/CelestialSystem.generated.hpp>
+
+namespace SR_UTILS_NS {
+    CelestialSystem::CelestialSystem()
+        : Super()
+    { }
+
+    void CelestialSystem::OnEnable() {
+        RegisterSystem();
+        Super::OnEnable();
+    }
+
+    void CelestialSystem::OnDisable() {
+        UnregisterSystem();
+        Super::OnDisable();
+    }
+
+    void CelestialSystem::OnDestroy() {
+        UnregisterSystem();
+        Super::OnDestroy();
+    }
+
+    void CelestialSystem::RegisterSystem() {
+        if (m_pRegisteredScene) {
+            return;
+        }
+
+        auto&& pScene = TryGetScene();
+        if (!pScene) {
+            return;
+        }
+
+        if (auto&& pActive = pScene->GetActiveComponent<CelestialSystem>(); pActive && pActive != this) {
+            SR_WARN("CelestialSystem::RegisterSystem() : scene already has an active celestial system, the new one is ignored!");
+            return;
+        }
+
+        pScene->RegisterActiveComponent(this);
+        m_pRegisteredScene = pScene;
+    }
+
+    void CelestialSystem::UnregisterSystem() {
+        if (!m_pRegisteredScene) {
+            return;
+        }
+
+        m_pRegisteredScene->UnregisterActiveComponent(this);
+        m_pRegisteredScene = nullptr;
+    }
+
+    void CelestialSystem::Update(const SR_MATH_NS::FVector3& observerPosition, float_t dt, bool isRunning) {
+        if (!m_pRegisteredScene || !observerPosition.IsFinite()) {
+            return;
+        }
+
+        SR_TRACY_ZONE;
+
+        if (isRunning || m_simulateInEditMode) {
+            m_universeTime += static_cast<double_t>(dt) * static_cast<double_t>(m_timeScale);
+        }
+
+        const double_t time = m_universeTime;
+
+        /// Смена опорного тела сохраняет инерциальные позиции, поэтому наблюдатель считается один раз - до неё
+        const SR_MATH_NS::Vector3<double_t> observerInertial = SceneToInertial(GetReferenceBody(), observerPosition, time);
+
+        if (isRunning) {
+            if (m_autoReference) {
+                if (auto&& pDominant = FindDominantBody(observerInertial, time); pDominant && pDominant != GetReferenceBody()) {
+                    SwitchReference(pDominant, time);
+                }
+            }
+
+            /// В редакторе поверхности не переключаются: включенность сохраняется со сценой
+            SyncSurfaces();
+        }
+
+        auto&& pReference = GetReferenceBody();
+        m_skyRotation = pReference ? pReference->GetBodyToInertialQuaternion(time) : SR_MATH_NS::FVector4(0.f, 0.f, 0.f, 1.f);
+
+        m_referenceStarDirection = SR_MATH_NS::FVector3();
+        if (pReference && pReference->GetRootBody() != pReference) {
+            const SR_MATH_NS::Vector3<double_t> toStar = pReference->GetRootBody()->GetAbsolutePosition(time) - pReference->GetAbsolutePosition(time);
+            const double_t starDistance = toStar.Length();
+            if (starDistance > 0.0) {
+                m_referenceStarDirection = InertialDirectionToScene(pReference, toStar / starDistance, time);
+            }
+        }
+
+        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            auto&& pBody = static_cast<CelestialBody*>(pComponent);
+            if (pBody == pReference) {
+                pBody->SetObserverState(SR_MATH_NS::FVector3(), 0.0, SR_MATH_NS::FVector3());
+                continue;
+            }
+
+            const SR_MATH_NS::Vector3<double_t> bodyPosition = pBody->GetAbsolutePosition(time);
+            SR_MATH_NS::Vector3<double_t> toBody = bodyPosition - observerInertial;
+            const double_t distance = toBody.Length();
+            if (distance <= 0.0) {
+                pBody->SetObserverState(SR_MATH_NS::FVector3(), 0.0, SR_MATH_NS::FVector3());
+                continue;
+            }
+
+            /// освещенная сторона тела - к звезде его системы (корню цепочки родителей)
+            SR_MATH_NS::Vector3<double_t> toStar(0.0, 0.0, 0.0);
+            if (auto&& pStar = pBody->GetRootBody(); pStar != pBody) {
+                toStar = pStar->GetAbsolutePosition(time) - bodyPosition;
+                const double_t starDistance = toStar.Length();
+                toStar = starDistance > 0.0 ? toStar / starDistance : SR_MATH_NS::Vector3<double_t>(0.0, 0.0, 0.0);
+            }
+
+            const SR_MATH_NS::FVector3 direction = InertialDirectionToScene(pReference, toBody / distance, time);
+            pBody->SetObserverState(direction, distance, InertialDirectionToScene(pReference, toStar, time));
+
+            if (pBody->IsOrientToObserver()) {
+                OrientToObserver(pBody, direction);
+            }
+        }
+    }
+
+    void CelestialSystem::SwitchReference(CelestialBody* pBody) {
+        SwitchReference(pBody, m_universeTime);
+    }
+
+    bool CelestialSystem::SwitchReferenceByName(StringAtom bodyName) {
+        if (!m_pRegisteredScene) {
+            return false;
+        }
+
+        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            auto&& pBody = static_cast<CelestialBody*>(pComponent);
+            auto&& pGameObject = pBody->GetGameObject();
+            if (pGameObject && pGameObject->GetName() == bodyName) {
+                SwitchReference(pBody, m_universeTime);
+                return true;
+            }
+        }
+
+        SR_WARN("CelestialSystem::SwitchReferenceByName() : body \"{}\" not found!", bodyName.ToStringView());
+        return false;
+    }
+
+    SR_MATH_NS::FVector3 CelestialSystem::GetReferenceCenter() const {
+        auto&& pReference = GetReferenceBody();
+        return pReference ? pReference->GetSceneCenter() : SR_MATH_NS::FVector3();
+    }
+
+    double_t CelestialSystem::GetReferenceRadius() const {
+        auto&& pReference = GetReferenceBody();
+        return pReference ? pReference->GetRadius() : 0.0;
+    }
+
+    void CelestialSystem::SwitchReference(CelestialBody* pBody, double_t time) {
+        auto&& pOld = GetReferenceBody();
+        if (!m_pRegisteredScene || !pBody || pBody == pOld) {
+            return;
+        }
+
+        SR_TRACY_ZONE;
+
+        /// Свободные корневые объекты (игрок, корабли) сохраняют инерциальные позицию и ориентацию,
+        /// дочерние едут вместе с ними. Скорости физических тел не пересчитываются - смена идет в полете
+        for (auto&& pObject : m_pRegisteredScene->GetRootSceneObjects()) {
+            if (!pObject || pObject->IsDestroyed()) {
+                continue;
+            }
+
+            auto&& pGameObject = dynamic_cast<GameObject*>(pObject.Get());
+            if (!pGameObject || IsCelestialObject(pGameObject)) {
+                continue;
+            }
+
+            /// Только 3D: у UI (TransformRect, Transform2D) свои координаты экрана
+            auto&& pTransform = pGameObject->TryGetTransform();
+            if (!pTransform || pTransform->GetMeasurement() != Measurement::Space3D) {
+                continue;
+            }
+
+            const SR_MATH_NS::Quaternion rotation = pTransform->GetGlobalRotation();
+            const SR_MATH_NS::FVector3 forward = InertialDirectionToScene(pBody, SceneDirectionToInertial(pOld, rotation * SR_MATH_NS::FVector3::Forward(), time), time);
+            const SR_MATH_NS::FVector3 up = InertialDirectionToScene(pBody, SceneDirectionToInertial(pOld, rotation * SR_MATH_NS::FVector3::Up(), time), time);
+            const SR_MATH_NS::Vector3<double_t> position = SceneToInertial(pOld, pTransform->GetMatrix().GetTranslate(), time);
+
+            pTransform->SetGlobalTranslation(InertialToScene(pBody, position, time));
+            pTransform->SetGlobalRotation(MakeRotation(forward, up));
+        }
+
+        m_referenceBody.SetEntityId(pBody->GetEntityId());
+        SyncSurfaces();
+
+        const StringAtom oldName = pOld && pOld->GetGameObject() ? pOld->GetGameObject()->GetName() : StringAtom("none");
+        const StringAtom newName = pBody->GetGameObject() ? pBody->GetGameObject()->GetName() : StringAtom("none");
+        SR_LOG("CelestialSystem::SwitchReference() : reference body changed: \"{}\" -> \"{}\"", oldName.ToStringView(), newName.ToStringView());
+    }
+
+    void CelestialSystem::SyncSurfaces() const {
+        auto&& pReference = GetReferenceBody();
+
+        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            auto&& pBody = static_cast<CelestialBody*>(pComponent);
+            auto&& pSurface = pBody->GetSurfaceObject();
+            if (!pSurface) {
+                continue;
+            }
+
+            const bool isEnabled = pBody == pReference;
+            if (pSurface->IsEnabled() != isEnabled) {
+                pSurface->SetEnabled(isEnabled);
+            }
+        }
+    }
+
+    CelestialBody* CelestialSystem::FindDominantBody(const SR_MATH_NS::Vector3<double_t>& point, double_t time) const {
+        auto&& pReference = GetReferenceBody();
+        const double_t hysteresis = SR_CLAMP(static_cast<double_t>(m_referenceHysteresis), 0.0, 0.5);
+
+        CelestialBody* pDominant = nullptr;
+        double_t dominantSphere = 0.0;
+
+        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            auto&& pBody = static_cast<CelestialBody*>(pComponent);
+
+            const double_t sphere = pBody->GetSphereOfInfluence();
+            if (sphere <= 0.0) {
+                continue;
+            }
+
+            /// Войти в сферу - глубже границы, выйти из текущей - дальше нее: без этого на границе смена каждый кадр
+            const double_t factor = pBody == pReference ? 1.0 + hysteresis : 1.0 - hysteresis;
+            if ((pBody->GetAbsolutePosition(time) - point).Length() >= sphere * factor) {
+                continue;
+            }
+
+            if (!pDominant || sphere < dominantSphere) {
+                pDominant = pBody;
+                dominantSphere = sphere;
+            }
+        }
+
+        return pDominant;
+    }
+
+    bool CelestialSystem::IsCelestialObject(const GameObject* pRootObject) const {
+        /// По родителям, а не GetRoot(): у детей, загруженных из префаба, корень может быть ещё не выставлен
+        auto&& isInHierarchy = [pRootObject](const SceneObject* pObject) {
+            while (pObject && pObject->GetParent()) {
+                pObject = pObject->GetParent().Get();
+            }
+            return pObject && pObject == pRootObject;
+        };
+
+        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            auto&& pBody = static_cast<CelestialBody*>(pComponent);
+            if (isInHierarchy(pBody->GetGameObject().Get()) || isInHierarchy(pBody->GetSurfaceObject())) {
+                return true;
+            }
+        }
+
+        /// Система (и FloatingOrigin рядом с ней) задает систему отсчета, а не находится в ней
+        return isInHierarchy(GetGameObject().Get());
+    }
+
+    void CelestialSystem::OrientToObserver(CelestialBody* pBody, const SR_MATH_NS::FVector3& directionToBody) const {
+        auto&& pObject = pBody->GetOrientedObject();
+        auto&& pTransform = pObject ? pObject->GetTransform() : nullptr;
+        if (!pTransform) {
+            return;
+        }
+
+        const SR_MATH_NS::FVector3 forward = -directionToBody;
+
+        /// Порог: каждый поворот света пересчитывает освещение и сдвигает тени - не чаще, чем заметно глазу
+        const float_t cosThreshold = std::cos(SR_RAD(SR_MAX(m_orientThreshold, 0.f)));
+        if (SR_MATH_NS::FVector3::Dot(pTransform->Forward(), forward) > cosThreshold) {
+            return;
+        }
+
+        pTransform->SetGlobalRotation(MakeRotation(forward, SR_MATH_NS::FVector3::Up()));
+    }
+
+    SR_MATH_NS::Vector3<double_t> CelestialSystem::SceneToInertial(const CelestialBody* pReference, const SR_MATH_NS::FVector3& point, double_t time) {
+        if (!pReference) {
+            return point.CastToDouble();
+        }
+
+        /// Разность - во float сцены (вблизи тела), большие числа появляются только в double
+        const SR_MATH_NS::Vector3<double_t> offset = (point - pReference->GetSceneCenter()).CastToDouble();
+        return pReference->GetAbsolutePosition(time) + pReference->BodyToInertial(offset, time);
+    }
+
+    SR_MATH_NS::FVector3 CelestialSystem::InertialToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& point, double_t time) {
+        if (!pReference) {
+            return point.Cast<float_t>();
+        }
+
+        const SR_MATH_NS::Vector3<double_t> offset = pReference->InertialToBody(point - pReference->GetAbsolutePosition(time), time);
+        return pReference->GetSceneCenter() + offset.Cast<float_t>();
+    }
+
+    SR_MATH_NS::Vector3<double_t> CelestialSystem::SceneDirectionToInertial(const CelestialBody* pReference, const SR_MATH_NS::FVector3& direction, double_t time) {
+        return pReference ? pReference->BodyToInertial(direction.CastToDouble(), time) : direction.CastToDouble();
+    }
+
+    SR_MATH_NS::FVector3 CelestialSystem::InertialDirectionToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time) {
+        return (pReference ? pReference->InertialToBody(direction, time) : direction).Cast<float_t>();
+    }
+
+    SR_MATH_NS::Quaternion CelestialSystem::MakeRotation(const SR_MATH_NS::FVector3& forward, const SR_MATH_NS::FVector3& upHint) {
+        const SR_MATH_NS::FVector3 forwardNormalized = forward.Normalize();
+
+        SR_MATH_NS::FVector3 up = upHint;
+        if (std::abs(SR_MATH_NS::FVector3::Dot(up.Normalize(), forwardNormalized)) > 0.999f) {
+            up = std::abs(forwardNormalized.y) < 0.999f ? SR_MATH_NS::FVector3::Up() : SR_MATH_NS::FVector3::Right();
+        }
+
+        /// Базис (right, up, forward) с right = up x forward: Forward() объекта = forward
+        const SR_MATH_NS::FVector3 right = up.Cross(forwardNormalized).Normalize();
+        return SR_MATH_NS::Quaternion::FromBasis(right, forwardNormalized.Cross(right), forwardNormalized);
+    }
+
+    CelestialSystem* CelestialSystem::Find(const SR_WORLD_NS::Scene* pScene) {
+        return pScene ? pScene->GetActiveComponent<CelestialSystem>() : nullptr;
+    }
+
+    SR_MATH_NS::FVector4 CelestialSystem::FindSkyRotation(const SR_WORLD_NS::Scene* pScene) {
+        if (auto&& pSystem = Find(pScene)) {
+            return pSystem->GetSkyRotation();
+        }
+        return SR_MATH_NS::FVector4(0.f, 0.f, 0.f, 0.f);
+    }
+}

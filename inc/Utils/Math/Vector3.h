@@ -690,6 +690,7 @@ namespace SR_MATH_NS {
         }
 
         SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<float_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
+        SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<double_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
         SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<int32_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
         SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<uint32_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
 
