@@ -65,6 +65,8 @@ namespace SR_UTILS_NS {
         void Initialize(const Path& logPath, bool ShowUsedMemory, Theme colorTheme = Theme::Light);
         void DeInitialize();
 
+        void FlushOnCrash(StringView crashMessage);
+
         bool IsSingletonCanBeDestroyed() const override { return false; }
 
     public:

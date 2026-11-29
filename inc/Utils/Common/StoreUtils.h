@@ -6,6 +6,7 @@
 #define SR_ENGINE_UTILS_STORE_UTILS_H
 
 #include <Utils/Types/Map.h>
+#include <Utils/Types/LockGuard.h>
 #include <Utils/TypeTraits/TypeTraits.h>
 #include <Utils/Profile/TracyContext.h>
 
@@ -59,8 +60,8 @@ namespace SR_UTILS_NS::StoreUtils {
         }
 
         struct SR_COMMON_DLL_API ValueHolder {
-            Value value;
-            ValueType type;
+            Value value = {};
+            ValueType type = ValueType::AnyType;
 
             ValueHolder();
             ValueHolder(Value val, ValueType type);
@@ -72,7 +73,10 @@ namespace SR_UTILS_NS::StoreUtils {
         };
         using ValueMap = SR_HTYPES_NS::FlatHashMap<SR_UTILS_NS::StringAtom, ValueHolder>;
     public:
-        void Clear() { m_storage.clear(); }
+        void Clear() {
+            SR_LOCK_GUARD;
+            m_storage.clear();
+        }
         void Save();
         void Load();
 
@@ -93,21 +97,39 @@ namespace SR_UTILS_NS::StoreUtils {
 
     template <typename T> T Storage::Get(const StorageType storageTepe, const ValueType valueType, const StringAtom key, const std::optional<T>& def) {
         SR_TRACY_ZONE;
+        /// Строковое значение копируется из String*, которым владеет хранилище, поэтому копия тоже под блокировкой.
+        SR_LOCK_GUARD;
 
-        if (!def) {
-            Value result = GetImpl(storageTepe, valueType, key, std::nullopt);
+        if constexpr (std::is_same_v<SR_UTILS_NS::RemoveQualifiersT<T>, String>) {
+            /// GetImpl возвращает поверхностную копию Value: найденный String* принадлежит хранилищу,
+            /// а строка дефолта создаётся здесь и должна быть удалена здесь же.
+            Value valueDef{};
+            if (def) {
+                valueDef.s = new String(def.value());
+            }
+
+            const Value result = GetImpl(storageTepe, valueType, key, def ? std::optional<Value>(valueDef) : std::nullopt);
+            String value = result.s ? *result.s : String();
+            delete valueDef.s;
+            return value;
+        }
+        else {
+            if (!def) {
+                Value result = GetImpl(storageTepe, valueType, key, std::nullopt);
+                return VisitValue<T>(result);
+            }
+
+            Value valueDef{};
+            VisitValue<T>(valueDef) = def.value();
+
+            Value result = GetImpl(storageTepe, valueType, key, valueDef);
             return VisitValue<T>(result);
         }
-
-        Value valueDef{};
-        VisitValue<T>(valueDef) = def.value();
-
-        Value result = GetImpl(storageTepe, valueType, key, valueDef);
-        return VisitValue<T>(result);
     }
 
     template <typename T> void Storage::Set(const StorageType storageTepe, const ValueType valueType, const StringAtom key, T value) {
         SR_TRACY_ZONE;
+        SR_LOCK_GUARD;
         Value val{};
         VisitValue<T>(val) = value;
         SetImpl(storageTepe, valueType, key, val);

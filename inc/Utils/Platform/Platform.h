@@ -110,6 +110,7 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern void InitializePlatform();
     SR_COMMON_DLL_API extern void DeInitializePlatform();
     SR_COMMON_DLL_API extern void InitSegmentationHandler();
+    SR_COMMON_DLL_API extern void SetCrashDumpDirectory(const SR_UTILS_NS::Path& directory);
     SR_COMMON_DLL_API extern void SetInstance(void* pInstance);
     SR_COMMON_DLL_API extern void* GetInstance();
     SR_COMMON_DLL_API extern BuildType GetBuildType();

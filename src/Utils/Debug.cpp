@@ -197,6 +197,8 @@ namespace SR_UTILS_NS {
         if (!m_file) {
             SR_PLATFORM_NS::WriteConsoleError("Debug::Init() : failed to open log file!\n\tLog path: {}"_format(m_logPath));
         }
+
+        SR_PLATFORM_NS::SetCrashDumpDirectory(m_logPath.GetFolder());
     #endif
 
     #ifdef SR_THREADS_ALLOWED
@@ -277,6 +279,32 @@ namespace SR_UTILS_NS {
 
         m_file = {};
         m_isInit = false;
+    }
+
+    void Debug::FlushOnCrash(StringView crashMessage) {
+        /// Мьютекс Debug не берётся: падение могло случиться внутри Print, пока он захвачен.
+        if (!m_isInit || !m_file) {
+            return;
+        }
+
+        /// Даём потоку логгера дописать текущую пачку, чтобы не писать в файл одновременно с ним.
+        /// Если упал сам логгер, счётчик не обнулится, поэтому ожидание ограничено.
+        for (uint32_t attempt = 0; attempt < 50 && m_processingMessageCount > 0; ++attempt) {
+            SR_PLATFORM_NS::Sleep(10);
+        }
+
+        /// try_lock: очередь может держать поток, который сейчас и падает.
+        if (m_queueMutex.try_lock()) {
+            for (SizeType messageIndex = 0; messageIndex < m_pendingMessageCount; ++messageIndex) {
+                auto&& message = m_pendingMessages[messageIndex];
+                m_file << message.memory << message.prefix << " " << message.text;
+            }
+            m_pendingMessageCount = 0;
+            m_queueMutex.unlock();
+        }
+
+        m_file << "[Crash] " << crashMessage;
+        m_file.Flush();
     }
 
     void Debug::InitColorTheme() {

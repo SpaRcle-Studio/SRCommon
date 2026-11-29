@@ -395,6 +395,10 @@ namespace SR_PLATFORM_NS {
 
     }
 
+    void SetCrashDumpDirectory(const SR_UTILS_NS::Path& directory) {
+
+    }
+
     WindowProtocolType GetWindowProtocolType() {
         return WindowProtocolType::Web;
     }

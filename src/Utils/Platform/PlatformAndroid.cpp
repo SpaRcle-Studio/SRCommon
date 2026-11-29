@@ -32,6 +32,10 @@ namespace SR_UTILS_NS::Platform {
 
     }
 
+    void SetCrashDumpDirectory(const SR_UTILS_NS::Path& directory) {
+
+    }
+
     WindowProtocolType GetWindowProtocolType() {
         return WindowProtocolType::Mobile;
     }

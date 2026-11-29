@@ -11,6 +11,7 @@
 namespace SR_UTILS_NS::StoreUtils {
     void Storage::Save() {
         SR_TRACY_ZONE;
+        SR_LOCK_GUARD;
 
         auto&& document = SR_XML_NS::Document::New();
         auto&& root = document.Root().AppendChild("UserData");
@@ -57,6 +58,7 @@ namespace SR_UTILS_NS::StoreUtils {
 
     void Storage::Load() {
         SR_TRACY_ZONE;
+        SR_LOCK_GUARD;
 
         m_storage.erase(StorageType::User);
 
@@ -104,6 +106,7 @@ namespace SR_UTILS_NS::StoreUtils {
     bool Storage::Has(const StorageType storageTepe, ValueType valueType, const StringAtom key)
     {
         SR_TRACY_ZONE;
+        SR_LOCK_GUARD;
         if (auto&& pStorageIt = m_storage.find(storageTepe); pStorageIt != m_storage.end()) {
             if (auto&& pValueIt = pStorageIt->second.find(key); pValueIt != pStorageIt->second.end()) {
                 return true;
@@ -115,6 +118,7 @@ namespace SR_UTILS_NS::StoreUtils {
     bool Storage::Drop(const StorageType storageTepe, const StringAtom key)
     {
         SR_TRACY_ZONE;
+        SR_LOCK_GUARD;
         if (auto&& pStorageIt = m_storage.find(storageTepe); pStorageIt != m_storage.end()) {
             if (auto&& pValueIt = pStorageIt->second.find(key); pValueIt != pStorageIt->second.end()) {
                 pStorageIt->second.erase(pValueIt);

@@ -60,7 +60,9 @@ namespace SR_PLATFORM_NS {
     bool IsCursorLockActive() { return g_waylandCursorLockActive.load(); }
 
     void SegmentationHandler(int sig) {
-        WriteConsoleError("Crash stacktrace: \n" + SR_UTILS_NS::GetStacktrace());
+        const auto stacktrace = SR_UTILS_NS::GetStacktrace();
+        WriteConsoleError("Crash stacktrace: \n" + stacktrace);
+        SR_UTILS_NS::Debug::Instance().FlushOnCrash("Crash stacktrace: \n" + stacktrace);
         Breakpoint();
         exit(1);
     }
@@ -98,6 +100,10 @@ namespace SR_PLATFORM_NS {
     void InitSegmentationHandler() {
         signal(SIGSEGV, SegmentationHandler);
         std::set_terminate(StdHandler);
+    }
+
+    void SetCrashDumpDirectory(const SR_UTILS_NS::Path& directory) {
+
     }
 
     WindowProtocolType GetWindowProtocolType() {

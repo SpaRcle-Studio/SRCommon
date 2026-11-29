@@ -239,6 +239,26 @@ namespace SR_UTILS_NS::Platform {
         std::set_terminate(StdHandler);
     }
 
+    /// Путь готовится заранее: в обработчике падения куча может быть повреждена, строить строки там нельзя.
+    static wchar_t g_crashDumpDirectory[MAX_PATH] = {};
+
+    void SetCrashDumpDirectory(const SR_UTILS_NS::Path& directory) {
+        String nativePath = directory.ToString();
+        std::replace(nativePath.begin(), nativePath.end(), '/', '\\');
+        if (!nativePath.empty() && nativePath.back() != '\\') {
+            nativePath += '\\';
+        }
+
+        wchar_t widePath[MAX_PATH] = {};
+        const int32_t size = MultiByteToWideChar(CP_UTF8, 0, nativePath.c_str(), -1, widePath, MAX_PATH);
+        if (size <= 1) {
+            SR_PLATFORM_NS::WriteConsoleError("Platform::SetCrashDumpDirectory() : invalid crash dump directory \"{}\"!\n"_format(nativePath));
+            return;
+        }
+
+        std::memcpy(g_crashDumpDirectory, widePath, sizeof(widePath));
+    }
+
     WindowProtocolType GetWindowProtocolType() {
         return WindowProtocolType::WinAPI;
     }
@@ -250,15 +270,31 @@ namespace SR_UTILS_NS::Platform {
         }
 
         char buffer[1024];
+        char crashLog[2048] = {};
+        int32_t crashLogSize = 0;
+        auto&& AppendCrashLog = [&crashLog, &crashLogSize](const char* text) {
+            const int32_t written = std::snprintf(crashLog + crashLogSize, sizeof(crashLog) - crashLogSize, "%s", text);
+            if (written <= 0) {
+                return;
+            }
+
+            crashLogSize += written;
+            if (crashLogSize >= static_cast<int32_t>(sizeof(crashLog))) {
+                crashLogSize = static_cast<int32_t>(sizeof(crashLog)) - 1;
+            }
+        };
+
         auto&& pRecord = pExceptionInfo->ExceptionRecord;
         std::snprintf(buffer, sizeof(buffer), "SRCustomExceptionHandler() : SEH exception: code = 0x%08lX, instruction = %p, thread = %lu\n",
             pRecord->ExceptionCode, pRecord->ExceptionAddress, ::GetCurrentThreadId());
         SR_PLATFORM_NS::WriteConsoleError(buffer);
+        AppendCrashLog(buffer);
 
         if (pRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && pRecord->NumberParameters >= 2) {
             std::snprintf(buffer, sizeof(buffer), "SRCustomExceptionHandler() : access violation: operation = %llu (0=read, 1=write, 8=execute), address = %p\n",
                 static_cast<uint64_t>(pRecord->ExceptionInformation[0]), reinterpret_cast<void*>(pRecord->ExceptionInformation[1]));
             SR_PLATFORM_NS::WriteConsoleError(buffer);
+            AppendCrashLog(buffer);
         }
 
         HMODULE pModule = nullptr;
@@ -270,41 +306,65 @@ namespace SR_UTILS_NS::Platform {
             std::snprintf(buffer, sizeof(buffer), "SRCustomExceptionHandler() : module = %s, offset = 0x%llX\n", modulePath,
                 static_cast<uint64_t>(reinterpret_cast<uintptr_t>(pRecord->ExceptionAddress) - reinterpret_cast<uintptr_t>(pModule)));
             SR_PLATFORM_NS::WriteConsoleError(buffer);
+            AppendCrashLog(buffer);
         }
 
-        wchar_t tempPath[MAX_PATH] = {};
-        const DWORD pathLength = GetTempPathW(MAX_PATH, tempPath);
-        if (pathLength == 0 || pathLength >= MAX_PATH) {
-            return EXCEPTION_EXECUTE_HANDLER;
+        wchar_t dumpDirectory[MAX_PATH] = {};
+        if (g_crashDumpDirectory[0] != L'\0') {
+            std::memcpy(dumpDirectory, g_crashDumpDirectory, sizeof(dumpDirectory));
+        }
+        else {
+            const DWORD pathLength = GetTempPathW(MAX_PATH, dumpDirectory);
+            if (pathLength == 0 || pathLength >= MAX_PATH) {
+                dumpDirectory[0] = L'\0';
+            }
         }
 
         wchar_t dumpPath[MAX_PATH] = {};
-        const int32_t written = std::swprintf(dumpPath, MAX_PATH, L"%lsSREngine-crash-%lu.dmp", tempPath, ::GetCurrentProcessId());
-        if (written < 0 || written >= MAX_PATH) {
-            return EXCEPTION_EXECUTE_HANDLER;
-        }
+        const int32_t written = dumpDirectory[0] != L'\0'
+            ? std::swprintf(dumpPath, MAX_PATH, L"%lsSREngine-crash-%lu.dmp", dumpDirectory, ::GetCurrentProcessId())
+            : -1;
 
-        HANDLE pFile = CreateFileW(dumpPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        HANDLE pFile = written > 0 && written < MAX_PATH
+            ? CreateFileW(dumpPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr)
+            : INVALID_HANDLE_VALUE;
+
         if (pFile == INVALID_HANDLE_VALUE) {
             std::snprintf(buffer, sizeof(buffer), "SRCustomExceptionHandler() : failed to create crash dump, Windows error = %lu\n", ::GetLastError());
             SR_PLATFORM_NS::WriteConsoleError(buffer);
-            return EXCEPTION_EXECUTE_HANDLER;
+            AppendCrashLog(buffer);
+        }
+        else {
+            MINIDUMP_EXCEPTION_INFORMATION exceptionInfo = {};
+            exceptionInfo.ThreadId = ::GetCurrentThreadId();
+            exceptionInfo.ExceptionPointers = pExceptionInfo;
+            exceptionInfo.ClientPointers = FALSE;
+            const BOOL saved = MiniDumpWriteDump(::GetCurrentProcess(), ::GetCurrentProcessId(), pFile,
+                static_cast<MINIDUMP_TYPE>(MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules),
+                &exceptionInfo, nullptr, nullptr);
+            const DWORD dumpError = saved ? ERROR_SUCCESS : ::GetLastError();
+            CloseHandle(pFile);
+
+            std::snprintf(buffer, sizeof(buffer), "SRCustomExceptionHandler() : crash dump %s, path = %ls, Windows error = %lu\n",
+                saved ? "saved" : "failed", dumpPath, dumpError);
+            SR_PLATFORM_NS::WriteConsoleError(buffer);
+            AppendCrashLog(buffer);
         }
 
-        MINIDUMP_EXCEPTION_INFORMATION exceptionInfo = {};
-        exceptionInfo.ThreadId = ::GetCurrentThreadId();
-        exceptionInfo.ExceptionPointers = pExceptionInfo;
-        exceptionInfo.ClientPointers = FALSE;
-        const BOOL saved = MiniDumpWriteDump(::GetCurrentProcess(), ::GetCurrentProcessId(), pFile,
-            static_cast<MINIDUMP_TYPE>(MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules),
-            &exceptionInfo, nullptr, nullptr);
-        const DWORD dumpError = saved ? ERROR_SUCCESS : ::GetLastError();
-        CloseHandle(pFile);
+        /// Лог сбрасывается после дампа: на повреждённой куче запись в файл может упасть повторно, а дамп важнее.
+        SR_UTILS_NS::Debug::Instance().FlushOnCrash(crashLog);
 
-        std::snprintf(buffer, sizeof(buffer), "SRCustomExceptionHandler() : crash dump %s, path = %ls, Windows error = %lu\n",
-            saved ? "saved" : "failed", dumpPath, dumpError);
-        SR_PLATFORM_NS::WriteConsoleError(buffer);
         return EXCEPTION_EXECUTE_HANDLER;
+    }
+
+    /// Повреждение кучи ntdll обрабатывает как fail-fast: до SetUnhandledExceptionFilter оно не доходит,
+    /// но vectored-обработчики вызываются до завершения процесса.
+    LONG WINAPI SRHeapCorruptionHandler(EXCEPTION_POINTERS* pExceptionInfo) {
+        constexpr DWORD heapCorruptionCode = 0xC0000374;
+        if (pExceptionInfo->ExceptionRecord->ExceptionCode == heapCorruptionCode) {
+            SRCustomExceptionHandler(pExceptionInfo);
+        }
+        return EXCEPTION_CONTINUE_SEARCH;
     }
 
     void SetRegistryValue(HKEY root, const char* subKey, const char* value) {
@@ -354,6 +414,7 @@ namespace SR_UTILS_NS::Platform {
         InitMemoryHooks();
 
         SetUnhandledExceptionFilter(SRCustomExceptionHandler);
+        AddVectoredExceptionHandler(1, SRHeapCorruptionHandler);
         SetPriorityClass(GetCurrentProcess(), REALTIME_PRIORITY_CLASS);
 
         HKEY hKey = nullptr;
