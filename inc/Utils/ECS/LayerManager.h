@@ -32,6 +32,8 @@ namespace SR_UTILS_NS {
         bool frustumCulling = false;
         /// @property
         bool clearDepth = false;
+        /// @property @tooltip(Рисуется отдельным проходом поверх облаков и тумана, если он есть в технике рендера)
+        bool transparent = false;
 
         SR_NODISCARD bool CompareParams(const RenderLayerInfo& other) const noexcept {
             return isCustom == other.isCustom &&
@@ -42,7 +44,8 @@ namespace SR_UTILS_NS {
                 applyShadows == other.applyShadows &&
                 colorBuffer == other.colorBuffer &&
                 frustumCulling == other.frustumCulling &&
-                clearDepth == other.clearDepth;
+                clearDepth == other.clearDepth &&
+                transparent == other.transparent;
         }
 
         bool operator==(const RenderLayerInfo& other) const noexcept {
