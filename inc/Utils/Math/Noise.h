@@ -7,22 +7,10 @@
 
 #include <Utils/Math/NoiseTable.h>
 
-/// Table mask which is used to create indexing values
-/// (must be length of the tables - 1)
-#define SR_NOISE_TABLE_MASK 0xff
-
 namespace SR_MATH_NS {
-    static uint8_t TableIndex2D(int32_t ix, int32_t iy) {
-        return NoiseTable::perm[(ix + NoiseTable::perm[iy & SR_NOISE_TABLE_MASK]) & SR_NOISE_TABLE_MASK];
-    }
-
-    static uint8_t TableIndex3D(int32_t ix, int32_t iy, int32_t iz) {
-        return NoiseTable::perm[(ix + NoiseTable::perm[(iy + NoiseTable::perm[iz & SR_NOISE_TABLE_MASK]) & SR_NOISE_TABLE_MASK]) & SR_NOISE_TABLE_MASK];
-    }
-
-    static uint8_t TableIndex4D(int32_t ix, int32_t iy, int32_t iz, int32_t it) {
-        return NoiseTable::perm[(it + NoiseTable::perm[(ix + NoiseTable::perm[(iy + NoiseTable::perm[iz & SR_NOISE_TABLE_MASK]) & SR_NOISE_TABLE_MASK]) & SR_NOISE_TABLE_MASK]) & SR_NOISE_TABLE_MASK];
-    }
+    SR_COMMON_DLL_API uint8_t TableIndex2D(int32_t ix, int32_t iy);
+    SR_COMMON_DLL_API uint8_t TableIndex3D(int32_t ix, int32_t iy, int32_t iz);
+    SR_COMMON_DLL_API uint8_t TableIndex4D(int32_t ix, int32_t iy, int32_t iz, int32_t it);
 
     template<class T_IndexFunc> double_t NoiseTemplate(T_IndexFunc idxfunc, double_t x, double_t y);
     template<class T_IndexFunc> double_t NoiseTemplate(T_IndexFunc idxfunc, double_t x, double_t y, double_t z);
