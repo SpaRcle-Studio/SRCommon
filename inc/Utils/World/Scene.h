@@ -82,8 +82,9 @@ namespace SR_WORLD_NS {
 
         /// Запущена ли сцена
         SR_NODISCARD virtual bool IsPlayingMode() const { return false; }
-        /// На паузе ли сцена (если запущена)
-        SR_NODISCARD virtual bool IsPausedMode() const { return false; }
+        /// Пауза, включённая пользователем. В кадр покадрового шага снята
+        SR_NODISCARD virtual bool IsPausedMode() const { return m_isPausedMode; }
+        void SetPausedMode(bool paused) { m_isPausedMode = paused; }
         SR_NODISCARD bool IsEditorMode() const;
 
         SceneObjects& GetRootSceneObjects();
@@ -167,6 +168,7 @@ namespace SR_WORLD_NS {
         float_t m_speed = 1.f;
 
         bool m_isEditorMode = false;
+        bool m_isPausedMode = false;
         bool m_isInitialized = false;
         bool m_isPreDestroyed = false;
         bool m_isDestroyed = false;
