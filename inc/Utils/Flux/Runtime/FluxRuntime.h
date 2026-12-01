@@ -22,13 +22,13 @@ namespace SR_FLUX_NS {
         Write,
     };
 
-    class SR_COMMON_DLL_API FluxRuntime : public SR_HTYPES_NS::RefObject<FluxRuntime> {
+    class SR_COMMON_DLL_API FluxRuntime final : public SR_HTYPES_NS::RefObject<FluxRuntime> {
         using Super = SR_HTYPES_NS::RefObject<FluxRuntime>;
         using OnInstructionExecutedCallback = SR_HTYPES_NS::Function<void(const FluxExecution&, const FluxInstruction&)>;
     public:
         FluxRuntime();
         explicit FluxRuntime(const FluxProgram* pProgram);
-        ~FluxRuntime() override;
+        ~FluxRuntime();
 
         void Emit(StringView labelName, const Vector<Reflection::Value>& args, UpdateMode updateMode, bool ignoreExisting = true);
         void Update(float_t dt, UpdateMode updateMode);

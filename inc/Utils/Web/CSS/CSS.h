@@ -59,7 +59,7 @@ namespace SR_UTILS_NS::Web {
         CSSBoxSizing boxSizing = CSSBoxSizing::ContentBox;
     };
 
-    class CSS : public SR_HTYPES_NS::RefObject<CSS> {
+    class CSS final : public SR_HTYPES_NS::RefObject<CSS> {
         using Super = SR_HTYPES_NS::RefObject<CSS>;
     public:
         using Ptr = SR_HTYPES_NS::Ref<CSS>;

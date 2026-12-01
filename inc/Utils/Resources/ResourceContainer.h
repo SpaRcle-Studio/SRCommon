@@ -14,7 +14,7 @@ namespace SR_UTILS_NS {
 
     public:
         ResourceContainer();
-        ~ResourceContainer() override;
+        virtual ~ResourceContainer();
 
     public:
         void AddDependency(const ResourceContainer::Ptr& pContainer);

@@ -13,7 +13,7 @@ namespace SR_UTILS_NS {
         class ExternalObject : public SR_HTYPES_NS::RefObject<ExternalObject, SR_UTILS_NS::RefOwnership::External> {
         public:
             ExternalObject() = default;
-            ~ExternalObject() override;
+            virtual ~ExternalObject();
 
             void DoSomething();
             void DestroySelf();
@@ -27,7 +27,7 @@ namespace SR_UTILS_NS {
 
         class ExternalObjectDerived : public ExternalObject { };
 
-        class SharedObject : public SR_HTYPES_NS::RefObject<SharedObject> {
+        class SharedObject final : public SR_HTYPES_NS::RefObject<SharedObject> {
         public:
             SharedObject() = default;
             ~SharedObject();
@@ -61,7 +61,7 @@ namespace SR_UTILS_NS {
         /// PlainBase is not at the start of the object, so a wrong pointer in the deleter breaks the heap
         class PlainDerived : public PlainOther, public PlainBase { };
 
-        class PooledObject : public SR_HTYPES_NS::RefObject<PooledObject> {
+        class PooledObject final : public SR_HTYPES_NS::RefObject<PooledObject> {
         public:
             explicit PooledObject(int32_t value);
             ~PooledObject();

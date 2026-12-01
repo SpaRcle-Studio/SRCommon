@@ -281,7 +281,15 @@ namespace SR_HTYPES_NS {
     }
 
     template<typename T> template<typename U, typename R, typename... Args> Ref<R> Ref<T>::MakeShared(Args&&... args) {
-        Ref<U> pObject(new U(std::forward<Args>(args)...));
+        U* pRawObject = nullptr;
+        if constexpr (SRPooledType<U>) {
+            pRawObject = U::GetRefPool().Allocate(std::forward<Args>(args)...);
+        }
+        else {
+            pRawObject = new U(std::forward<Args>(args)...);
+        }
+
+        Ref<U> pObject(pRawObject);
         if constexpr (std::is_same_v<R, U>) {
             return pObject;
         }

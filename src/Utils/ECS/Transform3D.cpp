@@ -9,6 +9,11 @@
 #include <Codegen/Transform3D.generated.hpp>
 
 namespace SR_UTILS_NS {
+    SR_HTYPES_NS::RefPool<Transform3D>& Transform3D::GetRefPool() {
+        static SR_HTYPES_NS::RefPool<Transform3D>* pPool = new SR_HTYPES_NS::RefPool<Transform3D>();
+        return *pPool;
+    }
+
     const SR_MATH_NS::Matrix4x4& Transform3D::GetMatrix() const {
         if (IsDirty()) SR_UNLIKELY_ATTRIBUTE {
             if (m_skewEnabled) SR_LIKELY_ATTRIBUTE {

@@ -70,7 +70,7 @@ namespace SR_UTILS_NS {
         using Super = SR_HTYPES_NS::RefObject<ThreadWorker>;
     public:
         explicit ThreadWorker(StringAtom name);
-        ~ThreadWorker() override;
+        ~ThreadWorker();
 
         void AddState(ThreadWorkerStateBase::Ptr pState);
 

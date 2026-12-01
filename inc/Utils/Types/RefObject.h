@@ -30,18 +30,29 @@ namespace SR_HTYPES_NS {
     protected:
         RefObject()
             : RefObjectBase(static_cast<T*>(this), &RefHeapOps<T>::Ops, Ownership)
-        { }
+        {
+            CheckDestructor();
+        }
 
         /// a copy is a different object, it never shares the block of the source
         RefObject(const RefObject&)
             : RefObjectBase(static_cast<T*>(this), &RefHeapOps<T>::Ops, Ownership)
-        { }
+        {
+            CheckDestructor();
+        }
 
         RefObject& operator=(const RefObject&) noexcept {
             return *this;
         }
 
-        ~RefObject() override = default;
+        ~RefObject() = default;
+
+    private:
+        static constexpr void CheckDestructor() {
+            /// the block deletes the object through T, a descendant would lose its destructor
+            static_assert(std::has_virtual_destructor_v<T> || std::is_final_v<T>,
+                "RefObject<T> requires T to be final or to have a virtual destructor!");
+        }
 
     };
 }

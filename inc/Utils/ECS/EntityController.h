@@ -18,7 +18,7 @@ namespace SR_UTILS_NS {
 
     public:
         EntityController();
-        ~EntityController() override;
+        ~EntityController();
 
     public:
         static EntityController* GetActiveController();

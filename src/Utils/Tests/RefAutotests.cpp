@@ -50,7 +50,7 @@ namespace SR_UTILS_NS {
         static_assert(sizeof(SR_HTYPES_NS::Ref<RefAutoTests::SharedObject>) == sizeof(void*) * 2);
         static_assert(sizeof(SR_HTYPES_NS::WeakRef<RefAutoTests::SharedObject>) == sizeof(void*) * 2);
         static_assert(sizeof(SR_HTYPES_NS::RefControlBlock) <= 32);
-        static_assert(sizeof(SR_HTYPES_NS::RefObjectBase) == sizeof(void*) * 2);
+        static_assert(sizeof(SR_HTYPES_NS::RefObjectBase) == sizeof(void*));
 
         m_success = true;
 

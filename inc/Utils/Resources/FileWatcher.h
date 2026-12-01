@@ -23,7 +23,7 @@ namespace SR_UTILS_NS {
 
     public:
         explicit FileWatcher(SR_UTILS_NS::Path path);
-        ~FileWatcher() override;
+        ~FileWatcher();
 
     public:
         void SetCallBack(CallBack callBack);

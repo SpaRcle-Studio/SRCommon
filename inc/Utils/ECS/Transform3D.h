@@ -6,6 +6,7 @@
 #define SR_ENGINE_TRANSFORM3D_H
 
 #include <Utils/ECS/Transform.h>
+#include <Utils/Types/RefPool.h>
 
 namespace SR_UTILS_NS {
     class SR_COMMON_DLL_API Transform3D : public Transform {
@@ -16,6 +17,8 @@ namespace SR_UTILS_NS {
         using Ptr = SR_HTYPES_NS::Ref<Transform3D>;
 
     public:
+        SR_NODISCARD static SR_HTYPES_NS::RefPool<Transform3D>& GetRefPool();
+
         void Translate(const SR_MATH_NS::FVector3& translation) override;
         void Rotate(const SR_MATH_NS::FVector3& eulers) override;
         void Scale(const SR_MATH_NS::FVector3& scale) override;

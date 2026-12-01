@@ -79,6 +79,8 @@ namespace SR_UTILS_NS::Web {
     };
 #else
 	class SR_COMMON_DLL_API HTMLContainerInterface : public SR_HTYPES_NS::RefObject<HTMLContainerInterface> {
+	public:
+		virtual ~HTMLContainerInterface() = default;
 
 	};
 #endif
