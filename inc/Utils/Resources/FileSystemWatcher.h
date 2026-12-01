@@ -5,14 +5,14 @@
 #ifndef SR_ENGINE_UTILS_DIRECTORY_WATCHER_H
 #define SR_ENGINE_UTILS_DIRECTORY_WATCHER_H
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/FileSystem/Path.h>
 #include <Utils/Types/RawPointerHolder.h>
 #include <Utils/Common/SubscriptionHolder.h>
 
 namespace SR_UTILS_NS {
-    class SR_COMMON_DLL_API FileSystemWatcher final : public SR_HTYPES_NS::SharedPtr<FileSystemWatcher>, public SubscriptionHolder {
-        using Super = SR_HTYPES_NS::SharedPtr<FileSystemWatcher>;
+    class SR_COMMON_DLL_API FileSystemWatcher final : public SR_HTYPES_NS::RefObject<FileSystemWatcher>, public SubscriptionHolder {
+        using Super = SR_HTYPES_NS::RefObject<FileSystemWatcher>;
     public:
         static const inline StringAtom MODIFIED_EVENT_ID = "Modified";
         static const inline StringAtom ADDED_EVENT_ID = "Added";

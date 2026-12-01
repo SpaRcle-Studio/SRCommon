@@ -59,13 +59,8 @@ namespace SR_UTILS_NS::Reflection {
         }
 
         switch (m_pTypeInfo->kind) {
-            case TypeKind::SharedPtr: {
-                auto&& pShared = GetSharedPtrBase();
-                if (!pShared || !pShared->GetPtrData()) {
-                    return nullptr;
-                }
-                return pShared->GetSRClass();
-            }
+            case TypeKind::SharedPtr:
+                return GetRefAccessor().GetSRClass();
             case TypeKind::EntityRef:
                 return static_cast<EntityRefBase*>(GetTypeController());
             case TypeKind::ResourceRef:
@@ -78,11 +73,11 @@ namespace SR_UTILS_NS::Reflection {
         }
     }
 
-    SR_HTYPES_NS::SharedPtrBase* ValueRef::GetSharedPtrBase() const {
+    SR_HTYPES_NS::RefAccessor ValueRef::GetRefAccessor() const {
         if (!IsValid() || m_pTypeInfo->kind != TypeKind::SharedPtr) {
-            return nullptr;
+            return SR_HTYPES_NS::RefAccessor();
         }
-        return static_cast<SR_HTYPES_NS::SharedPtrBase*>(GetTypeController());
+        return SR_HTYPES_NS::RefAccessor(GetTypeController(), m_pTypeInfo->vtable.pRefOps);
     }
 
     OptionalBase* ValueRef::GetOptionalBase() const {

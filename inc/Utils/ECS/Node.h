@@ -19,7 +19,7 @@ namespace SR_UTILS_NS {
         SR_CLASS()
         using Super = SceneObject;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Node>;
+        using Ptr = SR_HTYPES_NS::Ref<Node>;
 
     public:
         Node();

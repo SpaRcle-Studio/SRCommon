@@ -6,8 +6,7 @@
 #define SR_ENGINE_CHUNK_H
 
 #include <Utils/Math/Vector2.h>
-#include <Utils/Types/SharedPtr.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/Marshal.h>
 #include <Utils/World/Observer.h>
 
@@ -25,7 +24,7 @@ namespace SR_WORLD_NS {
     #define SRChunkAllocVArgs observer, region, position, size
 
     class SR_COMMON_DLL_API Chunk : public NonCopyable {
-        using ScenePtr = SR_HTYPES_NS::SharedPtr<Scene>;
+        using ScenePtr = SR_HTYPES_NS::Ref<Scene>;
     protected:
         Chunk(SRChunkAllocArgs);
 
@@ -82,7 +81,7 @@ namespace SR_WORLD_NS {
         SR_MATH_NS::IVector3 m_regionPosition;
         SR_MATH_NS::IVector3 m_position;
 
-        std::list<SR_HTYPES_NS::SharedPtr<GameObject>> m_preloaded;
+        std::list<SR_HTYPES_NS::Ref<GameObject>> m_preloaded;
 
     };
 }

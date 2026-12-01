@@ -328,7 +328,7 @@ namespace SR_UTILS_NS {
         return nullptr;
     }
 
-    SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene> IComponentable::GetScene() const {
+    SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene> IComponentable::GetScene() const {
         return GetScenePtr();
     }
 

@@ -48,8 +48,8 @@ namespace SR_UTILS_NS {
         SR_NODISCARD IResource::Ptr LoadResource(StringAtom id, StringAtom typeName, const IResourceVariant* pVariant = nullptr);
         SR_NODISCARD IResource::Ptr LoadResource(const Path& path, StringAtom typeName, const IResourceVariant* pVariant = nullptr);
 
-        template<typename T> SR_NODISCARD SR_HTYPES_NS::SharedPtr<T> Find(StringAtom id, const IResourceVariant* pVariant);
-        template<typename T> SR_NODISCARD SR_HTYPES_NS::SharedPtr<T> Find(const Path& path, const IResourceVariant* pVariant);
+        template<typename T> SR_NODISCARD SR_HTYPES_NS::Ref<T> Find(StringAtom id, const IResourceVariant* pVariant);
+        template<typename T> SR_NODISCARD SR_HTYPES_NS::Ref<T> Find(const Path& path, const IResourceVariant* pVariant);
 
         void ReloadResource(const IResource::Ptr& pResource);
         void ReloadResource(StringAtom id, StringAtom typeName);
@@ -115,31 +115,31 @@ namespace SR_UTILS_NS {
 
     };
 
-    template<typename T> SR_HTYPES_NS::SharedPtr<T> ResourceManager::Find(StringAtom id, const IResourceVariant* pVariant) {
+    template<typename T> SR_HTYPES_NS::Ref<T> ResourceManager::Find(StringAtom id, const IResourceVariant* pVariant) {
         SR_TRACY_ZONE;
         return SR_UTILS_NS::DynamicPointerCast<T>(Find(id, T::GetClassStaticName(), pVariant));
     }
 
-    template<typename T> SR_HTYPES_NS::SharedPtr<T> ResourceManager::Find(const Path& path, const IResourceVariant* pVariant) {
+    template<typename T> SR_HTYPES_NS::Ref<T> ResourceManager::Find(const Path& path, const IResourceVariant* pVariant) {
         SR_TRACY_ZONE;
         return SR_UTILS_NS::DynamicPointerCast<T>(Find(SR_UTILS_NS::StringAtom(path.View()), T::GetClassStaticName(), pVariant));
     }
 }
 
 struct CoreResLoader {
-    template<typename T> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<T> Load(const char* path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
+    template<typename T> SR_NODISCARD static SR_HTYPES_NS::Ref<T> Load(const char* path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
         return SR_UTILS_NS::DynamicPointerCast<T>(SR_UTILS_NS::ResourceManager::Instance().LoadResource(SR_UTILS_NS::Path(path), T::GetClassStaticName(), pVariant));
     }
-    template<typename T> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<T> Load(const std::string_view& path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
+    template<typename T> SR_NODISCARD static SR_HTYPES_NS::Ref<T> Load(const std::string_view& path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
         return SR_UTILS_NS::DynamicPointerCast<T>(SR_UTILS_NS::ResourceManager::Instance().LoadResource(SR_UTILS_NS::Path(path), T::GetClassStaticName(), pVariant));
     }
-    template<typename T> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<T> Load(const SR_UTILS_NS::String& path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
+    template<typename T> SR_NODISCARD static SR_HTYPES_NS::Ref<T> Load(const SR_UTILS_NS::String& path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
         return SR_UTILS_NS::DynamicPointerCast<T>(SR_UTILS_NS::ResourceManager::Instance().LoadResource(SR_UTILS_NS::Path(path), T::GetClassStaticName(), pVariant));
     }
-    template<typename T> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<T> Load(const SR_UTILS_NS::Path& path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
+    template<typename T> SR_NODISCARD static SR_HTYPES_NS::Ref<T> Load(const SR_UTILS_NS::Path& path, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
         return SR_UTILS_NS::DynamicPointerCast<T>(SR_UTILS_NS::ResourceManager::Instance().LoadResource(path, T::GetClassStaticName(), pVariant));
     }
-    template<typename T> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<T> Load(SR_UTILS_NS::StringAtom id, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
+    template<typename T> SR_NODISCARD static SR_HTYPES_NS::Ref<T> Load(SR_UTILS_NS::StringAtom id, const SR_UTILS_NS::IResourceVariant* pVariant = nullptr) {
         return SR_UTILS_NS::DynamicPointerCast<T>(SR_UTILS_NS::ResourceManager::Instance().LoadResource(id, T::GetClassStaticName(), pVariant));
     }
     SR_NODISCARD static SR_UTILS_NS::Path GetResPath() { return SR_UTILS_NS::ResourceManager::Instance().GetResPath(); }

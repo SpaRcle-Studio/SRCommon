@@ -164,7 +164,7 @@ namespace SR_UTILS_NS {
                 if (!type.empty()) {
                     auto&& pNewValue = CreateBase(type);
                     auto&& currentPointer = property.Get(pClass);
-                    currentPointer.GetSharedPtrBase()->SetPointerFromBase(dynamic_cast<SR_HTYPES_NS::SharedPtrBase*>(pNewValue));
+                    currentPointer.GetRefAccessor().AssignSRClass(pNewValue);
                 }
             }
         });

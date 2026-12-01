@@ -5,7 +5,7 @@
 #ifndef SR_ENGINE_SCENE_LOGIC_H
 #define SR_ENGINE_SCENE_LOGIC_H
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Serialization/Serializable.h>
 #include <Utils/World/SceneLogicType.h>
 #include <Utils/FileSystem/Path.h>
@@ -18,13 +18,13 @@ namespace SR_WORLD_NS {
     class Scene;
 
     /// @abstract @noCopyable @noMovable
-    class SR_COMMON_DLL_API SceneLogic : public SR_UTILS_NS::Serializable, public SR_HTYPES_NS::SharedPtr<SceneLogic> {
+    class SR_COMMON_DLL_API SceneLogic : public SR_UTILS_NS::Serializable, public SR_HTYPES_NS::RefObject<SceneLogic, SR_UTILS_NS::RefOwnership::External> {
         SR_CLASS()
-        using Super = SR_HTYPES_NS::SharedPtr<SceneLogic>;
+        using Super = SR_HTYPES_NS::RefObject<SceneLogic, SR_UTILS_NS::RefOwnership::External>;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<SceneLogic>;
-        using ScenePtr = SR_HTYPES_NS::SharedPtr<Scene>;
-        using SceneObjectPtr = SR_HTYPES_NS::SharedPtr<SceneObject>;
+        using Ptr = SR_HTYPES_NS::Ref<SceneLogic>;
+        using ScenePtr = SR_HTYPES_NS::Ref<Scene>;
+        using SceneObjectPtr = SR_HTYPES_NS::Ref<SceneObject>;
         using SceneObjects = Vector<SceneObjectPtr>;
         using OriginType = SceneLogic;
 

@@ -5,12 +5,12 @@
 #ifndef SR_ENGINE_RESOURCECONTAINER_H
 #define SR_ENGINE_RESOURCECONTAINER_H
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_UTILS_NS {
-    class SR_COMMON_DLL_API ResourceContainer : public SR_HTYPES_NS::SharedPtr<ResourceContainer> {
+    class SR_COMMON_DLL_API ResourceContainer : public SR_HTYPES_NS::RefObject<ResourceContainer> {
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<ResourceContainer>;
+        using Ptr = SR_HTYPES_NS::Ref<ResourceContainer>;
 
     public:
         ResourceContainer();

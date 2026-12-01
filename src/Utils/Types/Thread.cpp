@@ -21,6 +21,12 @@ namespace SR_HTYPES_NS {
     Thread::~Thread() {
         if (Joinable()) {
             SRHalt("Thread::~Thread() : thread is joinable! Thread: {}", m_id);
+            return;
+        }
+
+        /// a detached thread may still run its body, which lives in the impl
+        if (!m_isDetached) {
+            delete m_impl;
         }
     }
 
@@ -223,6 +229,7 @@ namespace SR_HTYPES_NS {
     #ifdef SR_THREADS_ALLOWED
         GetImpl().thread.detach();
     #endif
+        m_isDetached = true;
     }
 
     void Thread::Join() {

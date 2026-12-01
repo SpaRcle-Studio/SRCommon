@@ -41,10 +41,10 @@ namespace SR_UTILS_NS {
         friend class IComponentable;
         friend class ComponentManager;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Component>;
+        using Ptr = SR_HTYPES_NS::Ref<Component>;
         using OriginType = Component;
-        using GameObjectPtr = SR_HTYPES_NS::SharedPtr<GameObject>;
-        using SceneObjectPtr = SR_HTYPES_NS::SharedPtr<SceneObject>;
+        using GameObjectPtr = SR_HTYPES_NS::Ref<GameObject>;
+        using SceneObjectPtr = SR_HTYPES_NS::Ref<SceneObject>;
     public:
         Component();
         ~Component() override;
@@ -121,11 +121,11 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool IsPausedMode() const;
 
         /// @method @evaluate
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<GameObject> GetGameObject() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<GameObject> GetGameObject() const;
         /// @method @evaluate
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<SceneObject> GetSceneObject() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<SceneObject> GetSceneObject() const;
         /// @method @evaluate
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<SceneObject> GetRoot() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<SceneObject> GetRoot() const;
 
         SR_NODISCARD virtual bool ExecuteInEditMode() const;
         SR_NODISCARD virtual SR_MATH_NS::FVector3 GetBarycenter() const;

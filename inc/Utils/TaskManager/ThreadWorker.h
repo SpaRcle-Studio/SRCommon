@@ -6,7 +6,7 @@
 #define SR_ENGINE_UTILS_THREAD_WORKER_H
 
 #include <Utils/Types/RawPointerHolder.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Serialization/Serializable.h>
 
 namespace SR_HTYPES_NS {
@@ -27,8 +27,8 @@ namespace SR_UTILS_NS {
     class ThreadWorker;
 
     /// @abstract @noCopyable @noMovable @dontScript
-    class SR_COMMON_DLL_API ThreadWorkerStateBase : public SR_HTYPES_NS::SharedPtr<ThreadWorkerStateBase>, public SR_UTILS_NS::Serializable {
-        using Super = SR_HTYPES_NS::SharedPtr<ThreadWorkerStateBase>;
+    class SR_COMMON_DLL_API ThreadWorkerStateBase : public SR_HTYPES_NS::RefObject<ThreadWorkerStateBase>, public SR_UTILS_NS::Serializable {
+        using Super = SR_HTYPES_NS::RefObject<ThreadWorkerStateBase>;
         SR_CLASS()
     public:
         ThreadWorkerStateBase();
@@ -66,8 +66,8 @@ namespace SR_UTILS_NS {
 
     };
 
-    class ThreadWorker final : public SR_HTYPES_NS::SharedPtr<ThreadWorker> {
-        using Super = SR_HTYPES_NS::SharedPtr<ThreadWorker>;
+    class ThreadWorker final : public SR_HTYPES_NS::RefObject<ThreadWorker> {
+        using Super = SR_HTYPES_NS::RefObject<ThreadWorker>;
     public:
         explicit ThreadWorker(StringAtom name);
         ~ThreadWorker() override;
@@ -100,8 +100,8 @@ namespace SR_UTILS_NS {
 
     };
 
-    class SR_COMMON_DLL_API ThreadsWorker final : public SR_HTYPES_NS::SharedPtr<ThreadsWorker> {
-        using Super = SR_HTYPES_NS::SharedPtr<ThreadsWorker>;
+    class SR_COMMON_DLL_API ThreadsWorker final : public SR_HTYPES_NS::RefObject<ThreadsWorker> {
+        using Super = SR_HTYPES_NS::RefObject<ThreadsWorker>;
     private:
         ThreadsWorker();
 

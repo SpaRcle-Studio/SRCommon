@@ -20,7 +20,6 @@ namespace SR_UTILS_NS {
     }
 
     Entity::Entity()
-        : SR_HTYPES_NS::SharedPtr<Entity>(this, SharedPtrPolicy::Manually)
     {
         if (!gAliveEntityDebuggerInfo.enabled.has_value()) {
             gAliveEntityDebuggerInfo.enabled = SR_UTILS_NS::Features::Instance().Enabled("AliveEntityDebugger", false);

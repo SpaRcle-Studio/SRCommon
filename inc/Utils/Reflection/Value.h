@@ -63,7 +63,7 @@ namespace SR_UTILS_NS::Reflection {
         SR_NODISCARD StringAtom GetEnumType() const;
         SR_NODISCARD OptionalBase* GetOptionalBase() const;
         SR_NODISCARD const TypeInfo& GetTypeInfo() const;
-        SR_NODISCARD SR_HTYPES_NS::SharedPtrBase* GetSharedPtrBase() const;
+        SR_NODISCARD SR_HTYPES_NS::RefAccessor GetRefAccessor() const;
         SR_NODISCARD IAllocator* GetAllocator() const;
 
         SR_NODISCARD bool IsValid() const;
@@ -172,7 +172,7 @@ namespace SR_UTILS_NS::Reflection {
             if (!pCasted) {
                 return Value();
             }
-            return Value::Create(SR_HTYPES_NS::SharedPtr(pCasted));
+            return Value::Create(SR_HTYPES_NS::Ref(pCasted));
         }
         else if (typeInfo.kind == TypeKind::Object) {
             auto&& pCasted = dynamic_cast<T*>(GetSRClass());

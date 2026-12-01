@@ -12,7 +12,7 @@ namespace SR_WORLD_NS {
         SR_CLASS()
         using Super = SceneLogic;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<SceneAssetLogic>;
+        using Ptr = SR_HTYPES_NS::Ref<SceneAssetLogic>;
 
     public:
         SR_NODISCARD StringAtom GetSceneExtension() const noexcept override { return "scene"; }

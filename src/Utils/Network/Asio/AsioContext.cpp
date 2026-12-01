@@ -16,7 +16,7 @@ namespace SR_NETWORK_NS {
         }
     }
 
-    SR_HTYPES_NS::SharedPtr<Socket> AsioContext::CreateSocket(SocketType type) {
+    SR_HTYPES_NS::Ref<Socket> AsioContext::CreateSocket(SocketType type) {
         switch (type) {
             case SocketType::TCP:
                 return new AsioTCPSocket(GetThis());
@@ -30,7 +30,7 @@ namespace SR_NETWORK_NS {
         }
     }
 
-    SR_HTYPES_NS::SharedPtr<Acceptor> AsioContext::CreateAcceptor(SocketType type, StringView address, uint16_t port) {
+    SR_HTYPES_NS::Ref<Acceptor> AsioContext::CreateAcceptor(SocketType type, StringView address, uint16_t port) {
         switch (type) {
             case SocketType::TCP: {
                 auto&& pAcceptor = new AsioTCPAcceptor(GetThis(), String(address), port);
@@ -87,7 +87,7 @@ namespace SR_NETWORK_NS {
         m_isRunning = false;
     }
 
-    SR_HTYPES_NS::SharedPtr<Pinger> AsioContext::CreatePinger() {
+    SR_HTYPES_NS::Ref<Pinger> AsioContext::CreatePinger() {
         auto&& pPinger = new AsioPinger();
         /*pPinger->SetContext(GetThis());
         pPinger->SetSocket(CreateSocket(SocketType::ICMP));*/

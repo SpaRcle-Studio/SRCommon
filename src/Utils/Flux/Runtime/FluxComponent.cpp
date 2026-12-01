@@ -69,7 +69,7 @@ namespace SR_FLUX_NS {
         Broadcaster::Instance().Broadcast(Events::EVENT_DO_INSPECT_ENTITY_ID, message);
     }
 
-    const SR_HTYPES_NS::SharedPtr<FluxRuntime>& FluxComponent::GetRuntime() const {
+    const SR_HTYPES_NS::Ref<FluxRuntime>& FluxComponent::GetRuntime() const {
         return m_runtime;
     }
 

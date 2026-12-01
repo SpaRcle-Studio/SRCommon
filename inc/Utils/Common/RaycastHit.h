@@ -41,11 +41,11 @@ namespace SR_UTILS_NS {
         void* pHandlerEntity = nullptr;
 
         /// @method @evaluate
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<Entity> GetEntity() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<Entity> GetEntity() const;
         /// @method @evaluate
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<Component> GetComponent() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<Component> GetComponent() const;
         /// @method @evaluate
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<SceneObject> GetSceneObject() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<SceneObject> GetSceneObject() const;
 
         /// @property
         SR_MATH_NS::FVector3 position;

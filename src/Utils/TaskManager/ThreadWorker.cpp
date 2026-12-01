@@ -21,8 +21,7 @@
 
 namespace SR_UTILS_NS {
     ThreadWorkerStateBase::ThreadWorkerStateBase()
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        , m_state(ThreadWorkerState::Idle)
+        : m_state(ThreadWorkerState::Idle)
     { }
 
     void ThreadWorkerStateBase::AddStartCondition(StringAtom name, ThreadWorkerState state) {
@@ -101,8 +100,7 @@ namespace SR_UTILS_NS {
     }
 
     ThreadWorker::ThreadWorker(StringAtom name)
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        , m_name(name)
+        : m_name(name)
     { }
 
     ThreadWorker::~ThreadWorker() = default;
@@ -235,9 +233,7 @@ namespace SR_UTILS_NS {
         }
     }
 
-    ThreadsWorker::ThreadsWorker()
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    ThreadsWorker::ThreadsWorker() { }
 
     ThreadsWorker::Ptr ThreadsWorker::Load(const SR_UTILS_NS::Path& path) {
         SR_TRACY_ZONE;

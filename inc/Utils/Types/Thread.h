@@ -111,6 +111,7 @@ namespace SR_HTYPES_NS {
         ThreadId m_id;
         String m_name = "Unnamed thread";
         mutable ThreadImpl* m_impl = nullptr;
+        bool m_isDetached = false;
 
     };
 

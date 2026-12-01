@@ -19,10 +19,10 @@ namespace SR_UTILS_NS {
         using Super = Entity;
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<IComponentable>;
+        using Ptr = SR_HTYPES_NS::Ref<IComponentable>;
         using ScenePtr = SR_WORLD_NS::Scene*;
         using OriginType = IComponentable;
-        using ComponentPtr = SR_HTYPES_NS::SharedPtr<Component>;
+        using ComponentPtr = SR_HTYPES_NS::Ref<Component>;
 
     public:
         IComponentable() = default;
@@ -46,9 +46,9 @@ namespace SR_UTILS_NS {
         virtual bool SetDirty(bool dirty);
 
         /// @method @evaluate
-        virtual SR_HTYPES_NS::SharedPtr<Component> GetComponent(StringAtom name);
+        virtual SR_HTYPES_NS::Ref<Component> GetComponent(StringAtom name);
         /// @method
-        virtual SR_HTYPES_NS::SharedPtr<Component> GetOrCreateComponent(StringAtom name);
+        virtual SR_HTYPES_NS::Ref<Component> GetOrCreateComponent(StringAtom name);
 
         virtual bool MoveComponent(const ComponentPtr& pComponent, int32_t offset);
 
@@ -59,7 +59,7 @@ namespace SR_UTILS_NS {
 
         virtual bool AddComponent(const ComponentPtr& pComponent);
 
-        template<typename T> SR_HTYPES_NS::SharedPtr<T> AddComponent() {
+        template<typename T> SR_HTYPES_NS::Ref<T> AddComponent() {
             ComponentPtr pComponent = CreateComponentByName(T::GetClassStaticName());
             if (!pComponent) {
                 SR_ERROR("IComponentable::AddComponent() : failed to create component of type: {}", T::GetClassStaticName());
@@ -79,7 +79,7 @@ namespace SR_UTILS_NS {
         virtual void ForEachComponent(const SR_HTYPES_NS::Function<bool(const Component&)>& fun) const;
         virtual void ForEachComponent(const SR_HTYPES_NS::Function<bool(Component&)>& fun);
 
-        template<typename T> SR_HTYPES_NS::SharedPtr<T> GetComponent() {
+        template<typename T> SR_HTYPES_NS::Ref<T> GetComponent() {
             return DynamicPointerCast<T>(GetComponent(T::GetClassStaticName()));
         }
 
@@ -91,7 +91,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD virtual ScenePtr GetScenePtr() const;
 
         /// @method @evaluate
-        virtual SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene> GetScene() const;
+        virtual SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene> GetScene() const;
 
         void OnPostLoad() override;
 

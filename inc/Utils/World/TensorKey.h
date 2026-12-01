@@ -7,7 +7,7 @@
 
 #include <Utils/Math/Vector2.h>
 #include <Utils/Math/Vector3.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_WORLD_NS {
     struct SR_COMMON_DLL_API TensorKey {
@@ -52,7 +52,7 @@ namespace SR_WORLD_NS {
     class Region;
     class Chunk;
 
-    typedef std::unordered_map<TensorKey, Vector<SR_HTYPES_NS::SharedPtr<SceneObject>>> Tensor;
+    typedef std::unordered_map<TensorKey, Vector<SR_HTYPES_NS::Ref<SceneObject>>> Tensor;
     typedef std::list<Region*> Regions;
 }
 

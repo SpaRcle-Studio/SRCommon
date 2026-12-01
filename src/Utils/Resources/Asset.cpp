@@ -122,7 +122,7 @@ namespace SR_UTILS_NS {
         return SaveAsset(GetResourcePath());
     }
 
-    SR_HTYPES_NS::SharedPtr<Asset> Asset::CreateNew(const Path& rawPath, StringAtom assetType) {
+    SR_HTYPES_NS::Ref<Asset> Asset::CreateNew(const Path& rawPath, StringAtom assetType) {
         SR_UTILS_NS::Path id = rawPath.RemoveSubPath(CoreResLoader::GetResPath());
         SR_UTILS_NS::Path path = CoreResLoader::GetResPath().Concat(id);
 
@@ -133,7 +133,7 @@ namespace SR_UTILS_NS {
 
         SR_LOG("Asset::CreateNew() : creating new asset {} at path: {}", assetType, path);
 
-        SR_HTYPES_NS::SharedPtr<Asset> pAsset = Factory::Instance().Create<Asset>(assetType);
+        SR_HTYPES_NS::Ref<Asset> pAsset = Factory::Instance().Create<Asset>(assetType);
         pAsset->m_loadState = IResource::LoadState::Loaded;
 
         if (!pAsset->SaveAsset(path)) {

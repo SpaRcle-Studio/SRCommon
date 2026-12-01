@@ -61,7 +61,7 @@ namespace SR_UTILS_NS {
         SR_CLASS()
         using Super = SR_UTILS_NS::Asset;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<LayerManagerSettings>;
+        using Ptr = SR_HTYPES_NS::Ref<LayerManagerSettings>;
 
         /// @property
         SR_UTILS_NS::Vector<RenderLayerInfo> layers;

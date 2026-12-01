@@ -22,8 +22,8 @@ struct SaveChecker<T, typename std::enable_if<SerializationTraits<T>::IsSerializ
 };
 
 template<typename T>
-struct SaveChecker<SR_HTYPES_NS::SharedPtr<T>, std::enable_if_t<SerializationTraits<T>::IsSerializable>> {
-    static bool CanBeSaved(const SR_HTYPES_NS::SharedPtr<T>& value) {
+struct SaveChecker<SR_HTYPES_NS::Ref<T>, std::enable_if_t<SerializationTraits<T>::IsSerializable>> {
+    static bool CanBeSaved(const SR_HTYPES_NS::Ref<T>& value) {
         return !value || SaveChecker<T>().CanBeSaved(*value);
     }
 };

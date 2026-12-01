@@ -10,7 +10,7 @@
 #include <Utils/ECS/Transform.h>
 
 #include <Utils/Math/Vector3.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefPool.h>
 
 namespace SR_UTILS_NS {
     class Transform3D;
@@ -21,7 +21,7 @@ namespace SR_UTILS_NS {
         SR_CLASS()
         using Super = SceneObject;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<GameObject>;
+        using Ptr = SR_HTYPES_NS::Ref<GameObject>;
 
     public:
         GameObject() = default;
@@ -29,20 +29,23 @@ namespace SR_UTILS_NS {
         ~GameObject() override;
 
     public:
+        /// SRNew/SRDelete place game objects in this pool
+        SR_NODISCARD static SR_HTYPES_NS::RefPool<GameObject>& GetRefPool();
+
         SR_NODISCARD SceneObjectType GetSceneObjectType() const noexcept override { return SceneObjectType::GameObject; }
 
         /// @method @evaluate
-        SR_NODISCARD const SR_HTYPES_NS::SharedPtr<Transform>& GetTransform() const noexcept;
-        SR_NODISCARD const SR_HTYPES_NS::SharedPtr<Transform>& TryGetTransform() const noexcept { return m_transform; }
+        SR_NODISCARD const SR_HTYPES_NS::Ref<Transform>& GetTransform() const noexcept;
+        SR_NODISCARD const SR_HTYPES_NS::Ref<Transform>& TryGetTransform() const noexcept { return m_transform; }
         /// @method @evaluate
-        SR_NODISCARD const SR_HTYPES_NS::SharedPtr<Transform>& GetParentTransform() const noexcept;
+        SR_NODISCARD const SR_HTYPES_NS::Ref<Transform>& GetParentTransform() const noexcept;
         /// @method
         SR_NODISCARD GameObject::Ptr CreateChild(StringAtom name);
         /// @method
         SR_NODISCARD GameObject::Ptr GetOrCreateChild(StringAtom name);
 
         void OnAttachedToParent() override;
-        void SetTransform(const SR_HTYPES_NS::SharedPtr<Transform>& pTransform);
+        void SetTransform(const SR_HTYPES_NS::Ref<Transform>& pTransform);
 
     protected:
         void OnHierarchyChanged() override;
@@ -50,7 +53,7 @@ namespace SR_UTILS_NS {
     private:
         /// @property @getter(GetTransform) @setter(SetTransform) @notNull @dontInitNull
         /// @loadCondition(!This.IsPrefabLoadingState())
-        SR_HTYPES_NS::SharedPtr<Transform> m_transform;
+        SR_HTYPES_NS::Ref<Transform> m_transform;
 
     };
 }

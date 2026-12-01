@@ -8,8 +8,7 @@
 
 namespace SR_NETWORK_NS {
     PeerToPeer::PeerToPeer(SocketType type, Context::Ptr pContext, StringView address, uint16_t port)
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        , m_address(address)
+        : m_address(address)
         , m_port(port)
         , m_type(type)
         , m_context(std::move(pContext))

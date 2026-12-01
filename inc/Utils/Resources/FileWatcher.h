@@ -10,16 +10,16 @@
 #include <Utils/Common/Hashes.h>
 #include <Utils/Common/SubscriptionHolder.h>
 #include <Utils/Types/Function.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_UTILS_NS {
     class ResourceManager;
 
-    class SR_COMMON_DLL_API FileWatcher final : public SR_HTYPES_NS::SharedPtr<FileWatcher>, SR_UTILS_NS::NonCopyable {
+    class SR_COMMON_DLL_API FileWatcher final : public SR_HTYPES_NS::RefObject<FileWatcher>, SR_UTILS_NS::NonCopyable {
         using CallBack = SR_HTYPES_NS::Function<void(FileWatcher* pWatcher)>;
         friend class ResourceManager;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<FileWatcher>;
+        using Ptr = SR_HTYPES_NS::Ref<FileWatcher>;
 
     public:
         explicit FileWatcher(SR_UTILS_NS::Path path);

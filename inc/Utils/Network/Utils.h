@@ -6,7 +6,7 @@
 #define SR_UTILS_NETWORK_UTILS_H
 
 #include <Utils/Common/Enumerations.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/Function.h>
 
 namespace SR_NETWORK_NS {
@@ -57,11 +57,10 @@ namespace SR_NETWORK_NS {
         uint16_t port = 0;
     };
 
-    class DataPackage : public SR_HTYPES_NS::SharedPtr<DataPackage> {
-        using Super = SR_HTYPES_NS::SharedPtr<DataPackage>;
+    class DataPackage : public SR_HTYPES_NS::RefObject<DataPackage> {
+        using Super = SR_HTYPES_NS::RefObject<DataPackage>;
     public:
         DataPackage(void* pData, uint64_t size, bool copy)
-            : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
         {
             m_size = size;
 
@@ -81,7 +80,7 @@ namespace SR_NETWORK_NS {
             }
         }
 
-        static SR_HTYPES_NS::SharedPtr<DataPackage> Allocate(uint64_t size) {
+        static SR_HTYPES_NS::Ref<DataPackage> Allocate(uint64_t size) {
             auto&& pData = SRMalloc(size);
             return DataPackage::MakeShared(pData, size, false);
         }

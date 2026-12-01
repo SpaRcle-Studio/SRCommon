@@ -8,7 +8,7 @@
 #include <Utils/Types/ObjectPool.h>
 #include <Utils/Web/CSS/CSS.h>
 #include <Utils/Web/HTML/Tag.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Common/PassKey.h>
 
 #ifdef SR_COMMON_LITEHTML
@@ -19,14 +19,12 @@ namespace SR_UTILS_NS::Web {
 	class HTMLPage;
 
 #ifdef SR_COMMON_LITEHTML
-    class SR_COMMON_DLL_API HTMLContainerInterface : public SR_HTYPES_NS::SharedPtr<HTMLContainerInterface>, public litehtml::document_container {
-    	using Super = SR_HTYPES_NS::SharedPtr<HTMLContainerInterface>;
+    class SR_COMMON_DLL_API HTMLContainerInterface : public SR_HTYPES_NS::RefObject<HTMLContainerInterface>, public litehtml::document_container {
+    	using Super = SR_HTYPES_NS::RefObject<HTMLContainerInterface>;
     public:
-	    using Ptr = SR_HTYPES_NS::SharedPtr<HTMLContainerInterface>;
+	    using Ptr = SR_HTYPES_NS::Ref<HTMLContainerInterface>;
 
-        HTMLContainerInterface()
-    		: Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        { }
+        HTMLContainerInterface() { }
 
         ~HTMLContainerInterface() override = default;
 
@@ -80,18 +78,18 @@ namespace SR_UTILS_NS::Web {
 
     };
 #else
-	class SR_COMMON_DLL_API HTMLContainerInterface : public SR_HTYPES_NS::SharedPtr<HTMLContainerInterface> {
+	class SR_COMMON_DLL_API HTMLContainerInterface : public SR_HTYPES_NS::RefObject<HTMLContainerInterface> {
 
 	};
 #endif
 
-    class SR_COMMON_DLL_API HTMLPage final : public SR_HTYPES_NS::SharedPtr<HTMLPage> {
-        using Super = SR_HTYPES_NS::SharedPtr<HTMLPage>;
+    class SR_COMMON_DLL_API HTMLPage final : public SR_HTYPES_NS::RefObject<HTMLPage> {
+        using Super = SR_HTYPES_NS::RefObject<HTMLPage>;
     private:
         HTMLPage();
 
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<HTMLPage>;
+        using Ptr = SR_HTYPES_NS::Ref<HTMLPage>;
 
     	~HTMLPage();
 

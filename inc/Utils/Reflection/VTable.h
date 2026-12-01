@@ -7,6 +7,10 @@
 
 #include <Utils/Types/StringAtom.h>
 
+namespace SR_HTYPES_NS {
+    struct RefTypeOps;
+}
+
 namespace SR_UTILS_NS::Reflection {
     struct ReflectedValue;
     struct TypeInfo;
@@ -70,6 +74,8 @@ namespace SR_UTILS_NS::Reflection {
         const FieldInfo* pFields = nullptr;
         uint32_t fieldsCount = 0;
         GetTypeController pGetTypeController = nullptr;
+        /// for SharedPtr kind: pGetTypeController returns the storage of Ref<T>
+        const SR_HTYPES_NS::RefTypeOps* pRefOps = nullptr;
         void* pRuntimeData = nullptr;
         StringAtom displayName;
         uint32_t(*pEnumCount)(const TypeInfo&) = nullptr;

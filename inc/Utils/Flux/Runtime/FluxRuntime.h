@@ -22,8 +22,8 @@ namespace SR_FLUX_NS {
         Write,
     };
 
-    class SR_COMMON_DLL_API FluxRuntime : public SR_HTYPES_NS::SharedPtr<FluxRuntime> {
-        using Super = SR_HTYPES_NS::SharedPtr<FluxRuntime>;
+    class SR_COMMON_DLL_API FluxRuntime : public SR_HTYPES_NS::RefObject<FluxRuntime> {
+        using Super = SR_HTYPES_NS::RefObject<FluxRuntime>;
         using OnInstructionExecutedCallback = SR_HTYPES_NS::Function<void(const FluxExecution&, const FluxInstruction&)>;
     public:
         FluxRuntime();

@@ -8,9 +8,9 @@
 #include <Utils/Network/Context.h>
 
 namespace SR_NETWORK_NS {
-    class SR_COMMON_DLL_API Socket : public SR_HTYPES_NS::SharedPtr<Socket> {
+    class SR_COMMON_DLL_API Socket : public SR_HTYPES_NS::RefObject<Socket> {
         friend class Context;
-        using Super = SR_HTYPES_NS::SharedPtr<Socket>;
+        using Super = SR_HTYPES_NS::RefObject<Socket>;
         using ReceiveCallback = SR_HTYPES_NS::Function<void(const Socket::Ptr&, const DataPackage::Ptr&, uint64_t size)>;
     protected:
         explicit Socket(SocketType type, Context::Ptr context);

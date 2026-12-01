@@ -28,8 +28,8 @@ namespace SR_UTILS_NS {
         friend class ResourceType;
         using ResourceInfoWeakPtr = std::weak_ptr<ResourceInfo>;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<IResource>;
-        using WeakPtr = SR_HTYPES_NS::WeakPtr<IResource>;
+        using Ptr = SR_HTYPES_NS::Ref<IResource>;
+        using WeakPtr = SR_HTYPES_NS::WeakRef<IResource>;
 
     public:
         SR_INLINE_STATIC const StringAtom RELOAD_BEGIN_EVENT = "ReloadBegin";
@@ -124,7 +124,7 @@ namespace SR_UTILS_NS {
 
         std::atomic<bool> m_isFromMemory = false;
 
-        Vector<SR_HTYPES_NS::SharedPtr<FileWatcher>> m_watchers;
+        Vector<SR_HTYPES_NS::Ref<FileWatcher>> m_watchers;
         Vector<String> m_debugUseStackTraces;
         Vector<String> m_debugUnUseStackTraces;
 

@@ -7,7 +7,7 @@
 
 #include <Utils/Common/NonCopyable.h>
 #include <Utils/Types/Time.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/FlatHashMap.h>
 #include <Utils/UI/LayoutRebuilder.h>
 #include <Utils/UI/UIInputRouter.h>
@@ -65,8 +65,8 @@ namespace SR_WORLD_NS {
         uint32_t m_componentsPoolSize = 0;
         SR_UTILS_NS::Vector<SR_UTILS_NS::Component*> m_updatableComponents;
         SR_UTILS_NS::Vector<uint32_t> m_freeComponentIds;
-        SR_UTILS_NS::Vector<SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::SceneObject>> m_dirtyLayoutRoots;
-        SR_UTILS_NS::Vector<SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::SceneObject>> m_layoutRootsToRebuild;
+        SR_UTILS_NS::Vector<SR_HTYPES_NS::Ref<SR_UTILS_NS::SceneObject>> m_dirtyLayoutRoots;
+        SR_UTILS_NS::Vector<SR_HTYPES_NS::Ref<SR_UTILS_NS::SceneObject>> m_layoutRootsToRebuild;
         SR_HTYPES_NS::FlatHashSet<SR_UTILS_NS::SceneObject*> m_queuedLayoutRoots;
         SR_HTYPES_NS::FlatHashSet<SR_UTILS_NS::SceneObject*> m_layoutRootsInPass;
         SR_UTILS_NS::LayoutRebuilder::Context m_layoutContext;

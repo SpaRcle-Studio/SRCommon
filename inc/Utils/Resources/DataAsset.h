@@ -11,16 +11,15 @@ namespace SR_UTILS_NS {
     /// Содержимое DataAsset. Может храниться и внутри владельца без файла (AssetSlot),
     /// поэтому отделено от IResource.
     /// @abstract
-    class SR_COMMON_DLL_API AssetData : public Serializable, public SR_HTYPES_NS::SharedPtr<AssetData> {
+    class SR_COMMON_DLL_API AssetData : public Serializable, public SR_HTYPES_NS::RefObject<AssetData> {
         SR_CLASS()
         using Super = Serializable;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<AssetData>;
+        using Ptr = SR_HTYPES_NS::Ref<AssetData>;
 
     public:
         AssetData()
             : Serializable()
-            , SR_HTYPES_NS::SharedPtr<AssetData>(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
         { }
 
         ~AssetData() override = default;
@@ -32,7 +31,7 @@ namespace SR_UTILS_NS {
         SR_CLASS()
         using Super = Asset;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<DataAsset>;
+        using Ptr = SR_HTYPES_NS::Ref<DataAsset>;
 
     public:
         SR_NODISCARD const AssetData::Ptr& GetData() const noexcept { return m_data; }

@@ -15,7 +15,7 @@ namespace SR_ANIMATIONS_NS {
         SR_CLASS()
         using Super = SR_UTILS_NS::Component;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<PosePostProcessor>;
+        using Ptr = SR_HTYPES_NS::Ref<PosePostProcessor>;
 
     public:
         void LateUpdate() override;

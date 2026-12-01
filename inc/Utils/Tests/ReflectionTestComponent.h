@@ -115,14 +115,12 @@ namespace SR_UTILS_NS::Tests {
     };
 
     /// @dontScript
-    class ReflectionTestComponentLogicBase : public SR_UTILS_NS::Serializable, public SR_HTYPES_NS::SharedPtr<ReflectionTestComponentLogicBase> {
+    class ReflectionTestComponentLogicBase : public SR_UTILS_NS::Serializable, public SR_HTYPES_NS::RefObject<ReflectionTestComponentLogicBase> {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<ReflectionTestComponentLogicBase>;
+        using Ptr = SR_HTYPES_NS::Ref<ReflectionTestComponentLogicBase>;
 
-        ReflectionTestComponentLogicBase()
-            : SR_HTYPES_NS::SharedPtr<ReflectionTestComponentLogicBase>(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        { }
+        ReflectionTestComponentLogicBase() { }
 
     private:
         /// @property

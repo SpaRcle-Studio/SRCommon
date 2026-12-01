@@ -413,11 +413,11 @@ template<typename T> struct ObjectDataAccessor<T, typename std::enable_if<IsSREn
 };
 
 template<typename T>
-struct ObjectDataAccessor<SR_HTYPES_NS::SharedPtr<T>, std::enable_if_t<SerializationTraits<T>::IsSerializable>> {
+struct ObjectDataAccessor<SR_HTYPES_NS::Ref<T>, std::enable_if_t<SerializationTraits<T>::IsSerializable>> {
     static constexpr SerializationId TYPE_ID = SerializationId::Create("type");
     static constexpr SerializationId PTR_ID = SerializationId::Create("ptr");
 
-    static void Save(ISerializer& serializer, const SR_HTYPES_NS::SharedPtr<T>& value, const SerializationId& id) {
+    static void Save(ISerializer& serializer, const SR_HTYPES_NS::Ref<T>& value, const SerializationId& id) {
         if (!value) {
             return;
         }
@@ -445,7 +445,7 @@ struct ObjectDataAccessor<SR_HTYPES_NS::SharedPtr<T>, std::enable_if_t<Serializa
         serializer.EndObject();
     }
 
-    static void Load(IDeserializer& deserializer, SR_HTYPES_NS::SharedPtr<T>& value, const SerializationId& id) {
+    static void Load(IDeserializer& deserializer, SR_HTYPES_NS::Ref<T>& value, const SerializationId& id) {
         if (!deserializer.BeginObject(id)) {
             return;
         }
@@ -494,12 +494,12 @@ struct ObjectDataAccessor<SR_HTYPES_NS::SharedPtr<T>, std::enable_if_t<Serializa
     }
 };
 
-template<typename T> struct ObjectDataAccessor<SR_HTYPES_NS::SharedPtr<T>, std::enable_if_t<!SerializationTraits<T>::HasOriginType>> {
-    static void Load(ISerializer&, SR_HTYPES_NS::SharedPtr<T>&, const SerializationId&) {
+template<typename T> struct ObjectDataAccessor<SR_HTYPES_NS::Ref<T>, std::enable_if_t<!SerializationTraits<T>::HasOriginType>> {
+    static void Load(ISerializer&, SR_HTYPES_NS::Ref<T>&, const SerializationId&) {
         static_assert(std::is_same_v<void, T>, "Serialization of pointers without T::OriginType error prone and forbidden!");
     }
 
-    static void Save(IDeserializer&, const SR_HTYPES_NS::SharedPtr<T>&, const SerializationId&) {
+    static void Save(IDeserializer&, const SR_HTYPES_NS::Ref<T>&, const SerializationId&) {
         static_assert(std::is_same_v<void, T>, "Serialization of pointers without T::OriginType error prone and forbidden!");
     }
 };

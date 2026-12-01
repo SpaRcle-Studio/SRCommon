@@ -199,8 +199,8 @@ namespace SR_UTILS_NS::Reflection {
         return GetTypeInfo().name;
     }
 
-    SR_HTYPES_NS::SharedPtrBase* Value::GetSharedPtrBase() const {
-        return AsRef().GetSharedPtrBase();
+    SR_HTYPES_NS::RefAccessor Value::GetRefAccessor() const {
+        return AsRef().GetRefAccessor();
     }
 
     SR_UTILS_NS::OptionalBase* Value::GetOptionalBase() const {

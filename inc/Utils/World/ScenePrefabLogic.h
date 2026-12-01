@@ -13,7 +13,7 @@ namespace SR_WORLD_NS {
         SR_CLASS()
         using Super = SceneLogic;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<ScenePrefabLogic>;
+        using Ptr = SR_HTYPES_NS::Ref<ScenePrefabLogic>;
 
     public:
         ~ScenePrefabLogic() override;
@@ -25,9 +25,9 @@ namespace SR_WORLD_NS {
         SR_NODISCARD SceneLogicType GetType() const noexcept override { return SceneLogicType::Prefab; }
         SR_NODISCARD StringAtom GetSceneExtension() const noexcept override { return "prefab"; }
         SR_NODISCARD bool IsAllowedRootSave() const noexcept override { return false; }
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<SceneObject> GetPrefabRoot() const noexcept;
+        SR_NODISCARD SR_HTYPES_NS::Ref<SceneObject> GetPrefabRoot() const noexcept;
 
-        static bool SaveSOAsPrefab(ISerializer& serializer, const SR_HTYPES_NS::SharedPtr<SceneObject>& pSO);
+        static bool SaveSOAsPrefab(ISerializer& serializer, const SR_HTYPES_NS::Ref<SceneObject>& pSO);
 
         void SetCustomSOData(std::unique_ptr<IDeserializer> pCustomData);
 

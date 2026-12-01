@@ -2,7 +2,7 @@
 // Created by Monika on 11.12.2025.
 //
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Serialization/Serializable.h>
 #include <Utils/Serialization/SerializationTraits.h>
 #include <Utils/Serialization/SerializationFlags.h>

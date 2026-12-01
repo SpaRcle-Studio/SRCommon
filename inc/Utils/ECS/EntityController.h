@@ -10,11 +10,11 @@
 namespace SR_UTILS_NS {
     typedef SR_HTYPES_NS::Function<Entity::Ptr(void)> EntityAllocator;
 
-    class SR_COMMON_DLL_API EntityController final : public SR_HTYPES_NS::SharedPtr<EntityController> {
-        using Super = SR_HTYPES_NS::SharedPtr<EntityController>;
+    class SR_COMMON_DLL_API EntityController final : public SR_HTYPES_NS::RefObject<EntityController, SR_UTILS_NS::RefOwnership::External> {
+        using Super = SR_HTYPES_NS::RefObject<EntityController, SR_UTILS_NS::RefOwnership::External>;
         static std::atomic<EntityController*> ACTIVE_CONTROLLER;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<EntityController>;
+        using Ptr = SR_HTYPES_NS::Ref<EntityController>;
 
     public:
         EntityController();

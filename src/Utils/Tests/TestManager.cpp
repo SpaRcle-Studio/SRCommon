@@ -13,9 +13,7 @@
 #include <Codegen/TestManager.generated.hpp>
 
 namespace SR_UTILS_NS {
-    ITestController::ITestController()
-        : SR_HTYPES_NS::SharedPtr<ITestController>(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    ITestController::ITestController() { }
 
     TestExecutionResult TestManager::RunAll() {
         SR_TRACY_ZONE;

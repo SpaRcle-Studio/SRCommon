@@ -6,7 +6,7 @@
 #define SR_ENGINE_UTILS_ENTITY_H
 
 #include <Utils/Serialization/Serializable.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/Optional.h>
 #include <Utils/Types/SortedVector.h>
 
@@ -33,11 +33,11 @@ namespace SR_UTILS_NS {
     )
 
     /// @noCopyable @noMovable
-    class SR_COMMON_DLL_API Entity : public Serializable, public SR_HTYPES_NS::SharedPtr<Entity> {
+    class SR_COMMON_DLL_API Entity : public Serializable, public SR_HTYPES_NS::RefObject<Entity, SR_UTILS_NS::RefOwnership::External> {
         SR_CLASS()
         using Super = Serializable;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Entity>;
+        using Ptr = SR_HTYPES_NS::Ref<Entity>;
         using OriginType = Entity;
 
     public:

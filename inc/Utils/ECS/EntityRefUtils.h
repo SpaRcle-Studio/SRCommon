@@ -7,7 +7,7 @@
 
 #include <Utils/Common/Enumerations.h>
 #include <Utils/Serialization/Serializable.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_WORLD_NS {
     class Scene;
@@ -20,11 +20,11 @@ namespace SR_UTILS_NS {
 namespace SR_UTILS_NS::EntityRefUtils {
     struct SR_COMMON_DLL_API OwnerRef final {
         OwnerRef() = default;
-        SR_MAYBE_UNUSED OwnerRef(const SR_HTYPES_NS::SharedPtr<Entity>& ptr); /// NOLINT
-        SR_MAYBE_UNUSED OwnerRef(const SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene>& ptr); /// NOLINT
+        SR_MAYBE_UNUSED OwnerRef(const SR_HTYPES_NS::Ref<Entity>& ptr); /// NOLINT
+        SR_MAYBE_UNUSED OwnerRef(const SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene>& ptr); /// NOLINT
 
-        SR_HTYPES_NS::SharedPtr<Entity> pEntity;
-        SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene> pScene;
+        SR_HTYPES_NS::Ref<Entity> pEntity;
+        SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene> pScene;
     };
 
     SR_ENUM_NS_CLASS_T(Action, uint8_t,
@@ -56,9 +56,9 @@ namespace SR_UTILS_NS::EntityRefUtils {
 
     typedef Vector<PathItem> RefPath;
 
-    SR_MAYBE_UNUSED SR_COMMON_DLL_API SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene> GetSceneFromOwner(const OwnerRef& owner);
+    SR_MAYBE_UNUSED SR_COMMON_DLL_API SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene> GetSceneFromOwner(const OwnerRef& owner);
 
-    SR_MAYBE_UNUSED SR_COMMON_DLL_API SR_HTYPES_NS::SharedPtr<Entity> GetEntity(const OwnerRef& owner, const RefPath& path);
+    SR_MAYBE_UNUSED SR_COMMON_DLL_API SR_HTYPES_NS::Ref<Entity> GetEntity(const OwnerRef& owner, const RefPath& path);
 
     SR_MAYBE_UNUSED SR_COMMON_DLL_API RefPath CalculatePath(const OwnerRef& from);
 

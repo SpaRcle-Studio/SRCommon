@@ -6,9 +6,7 @@
 #include <Utils/Resources/IResource.h>
 
 namespace SR_UTILS_NS {
-    ResourceContainer::ResourceContainer()
-        : SR_HTYPES_NS::SharedPtr<ResourceContainer>(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    ResourceContainer::ResourceContainer() { }
 
     ResourceContainer::~ResourceContainer() {
         SRAssert2(m_dependencies.empty(), "ResourceContainer::~ResourceContainer() : dependencies are not empty!");

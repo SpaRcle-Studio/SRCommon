@@ -15,7 +15,7 @@ namespace SR_FLUX_NS {
         using Super = Asset;
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<FluxGraphAsset>;
+        using Ptr = SR_HTYPES_NS::Ref<FluxGraphAsset>;
 
     public:
         SR_NODISCARD const FluxProgram* Compile() const;

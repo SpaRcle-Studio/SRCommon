@@ -15,7 +15,7 @@
 #include <Utils/Math/Matrix4x4.h>
 #include <Utils/Math/Quaternion.h>
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/Function.h>
 #include <Utils/Types/Optional.h>
 
@@ -25,12 +25,12 @@ namespace SR_UTILS_NS {
     enum class LookAtAxis : uint8_t;
 
     /// @abstract
-    class SR_COMMON_DLL_API Transform : public Serializable, public SR_HTYPES_NS::SharedPtr<Transform> {
+    class SR_COMMON_DLL_API Transform : public Serializable, public SR_HTYPES_NS::RefObject<Transform> {
         SR_CLASS()
         friend class GameObject;
         using Super = Serializable;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Transform>;
+        using Ptr = SR_HTYPES_NS::Ref<Transform>;
 
     public:
         Transform();
@@ -137,7 +137,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD virtual SR_MATH_NS::FVector3 GetGlobalScale() const;
 
         SR_NODISCARD Transform* GetParentTransform() const;
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<GameObject> GetGameObject() const;
+        SR_NODISCARD SR_HTYPES_NS::Ref<GameObject> GetGameObject() const;
 
         SR_NODISCARD virtual Measurement GetMeasurement() const;
         SR_NODISCARD SR_FORCE_INLINE bool IsDirty() const noexcept { return m_dirtyMatrix; }

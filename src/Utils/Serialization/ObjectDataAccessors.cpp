@@ -11,7 +11,7 @@
 #include <Utils/Reflection/TypeInfoSerialization.h>
 #include <Utils/Reflection/Value.h>
 #include <Utils/Types/UnicodeString.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Math/Rect.h>
 #include <Utils/Math/Vector4.h>
 #include <Utils/Math/AABB.h>

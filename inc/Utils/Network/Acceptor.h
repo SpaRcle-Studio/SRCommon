@@ -10,16 +10,15 @@
 namespace SR_NETWORK_NS {
     class Socket;
 
-    class Acceptor : public SR_HTYPES_NS::SharedPtr<Acceptor> {
+    class Acceptor : public SR_HTYPES_NS::RefObject<Acceptor> {
         friend class Context;
-        using Super = SR_HTYPES_NS::SharedPtr<Acceptor>;
+        using Super = SR_HTYPES_NS::RefObject<Acceptor>;
     public:
-        using Callback = SR_HTYPES_NS::Function<void(SR_HTYPES_NS::SharedPtr<Socket>)>;
+        using Callback = SR_HTYPES_NS::Function<void(SR_HTYPES_NS::Ref<Socket>)>;
 
     protected:
         explicit Acceptor(SocketType type, Context::Ptr pContext, String address, uint16_t port)
-            : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-            , m_type(type)
+            : m_type(type)
             , m_context(std::move(pContext))
             , m_address(std::move(address))
             , m_port(port)

@@ -8,7 +8,7 @@
 #include <Utils/Animations/SkeletonType.h>
 #include <Utils/Animations/HumanoidBoneType.h>
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/IRawMeshHolder.h>
 #include <Utils/Resources/Asset.h>
 #include <Utils/Resources/ResourceRef.h>

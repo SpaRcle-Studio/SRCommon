@@ -13,13 +13,10 @@
 #include <Enum/UpdateMode.hpp>
 
 namespace SR_FLUX_NS {
-    FluxRuntime::FluxRuntime()
-        : Super(this, SharedPtrPolicy::Automatic)
-    { }
+    FluxRuntime::FluxRuntime() { }
 
     FluxRuntime::FluxRuntime(const FluxProgram* pProgram)
-        : Super(this, SharedPtrPolicy::Automatic)
-        , m_program(pProgram)
+        : m_program(pProgram)
     {
         m_maxRegisters = m_program->requiredRegisters;
     }
@@ -528,8 +525,8 @@ namespace SR_FLUX_NS {
                 pCallable = (SRClass*)typeInfo.vtable.pGetTypeController(callable.GetStorage());
             }
             else if (typeInfo.kind == Reflection::TypeKind::SharedPtr) {
-                auto&& pBase = (SR_HTYPES_NS::SharedPtrBase*)typeInfo.vtable.pGetTypeController(callable.GetStorage());
-                pCallable = pBase->GetSRClass();
+                const SR_HTYPES_NS::RefAccessor accessor(typeInfo.vtable.pGetTypeController(callable.GetStorage()), typeInfo.vtable.pRefOps);
+                pCallable = accessor.GetSRClass();
                 if (!pCallable) {
                     SR_ERROR("FluxRuntime::CallMethod() : failed to get callable type from SharedPtr! Next type: {}", typeInfo.pNext[0]->name);
                     execution.state = FluxExecutionState::Error;

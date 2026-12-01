@@ -62,8 +62,7 @@ namespace SR_UTILS_NS::Reflection {
         return static_cast<SR_UTILS_NS::SRClass*>(pValue);
     }
     template<typename T> void* ReflectedTypeGetControllerSharedPtr(ReflectedValue& value) {
-        auto&& pPointer = static_cast<SR_HTYPES_NS::SharedPtr<T>*>(value.GetData());
-        return static_cast<SR_HTYPES_NS::SharedPtrBase*>(pPointer);
+        return value.GetData();
     }
     template<typename T> void* ReflectedTypeGetControllerOptional(ReflectedValue& value) {
         return static_cast<OptionalBase*>(static_cast<Optional<T>*>(value.GetData()));
@@ -243,14 +242,15 @@ namespace SR_UTILS_NS::Reflection {
         }
     };
 
-    template<typename T> struct DetermineTypeInfoAccessor<SR_HTYPES_NS::SharedPtr<T>> {
+    template<typename T> struct DetermineTypeInfoAccessor<SR_HTYPES_NS::Ref<T>> {
         static constexpr bool Supported = true;
         static void Determine(TypeInfoKey& key, TypeInfoVTable& vtable) {
             key.kind = TypeKind::SharedPtr;
             key.pNext[0] = TypeOf<T>();
-            FillLifecycle<SR_HTYPES_NS::SharedPtr<T>>(vtable);
-            vtable.pSizeOfAlign = &ReflectedTypeTemplateSizeOfAlign<SR_HTYPES_NS::SharedPtr<T>>;
+            FillLifecycle<SR_HTYPES_NS::Ref<T>>(vtable);
+            vtable.pSizeOfAlign = &ReflectedTypeTemplateSizeOfAlign<SR_HTYPES_NS::Ref<T>>;
             vtable.pGetTypeController = &ReflectedTypeGetControllerSharedPtr<T>;
+            vtable.pRefOps = &SR_HTYPES_NS::RefTypeOpsFor<T>::Ops;
         }
     };
 

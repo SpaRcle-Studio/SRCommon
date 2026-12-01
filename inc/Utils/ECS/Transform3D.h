@@ -13,7 +13,7 @@ namespace SR_UTILS_NS {
         friend class GameObject;
         using Super = Transform;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Transform3D>;
+        using Ptr = SR_HTYPES_NS::Ref<Transform3D>;
 
     public:
         void Translate(const SR_MATH_NS::FVector3& translation) override;

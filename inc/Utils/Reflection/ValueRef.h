@@ -6,10 +6,7 @@
 #define SR_ENGINE_UTILS_REFLECTION_VALUE_REF_H
 
 #include <Utils/Reflection/ReflectedType.h>
-
-namespace SR_HTYPES_NS {
-    class SharedPtrBase;
-}
+#include <Utils/Types/RefAccessor.h>
 
 namespace SR_UTILS_NS {
     class OptionalBase;
@@ -46,7 +43,7 @@ namespace SR_UTILS_NS::Reflection {
         SR_NODISCARD ValueRef Field(uint32_t index) const;
 
         SR_NODISCARD SRClass* GetSRClass() const;
-        SR_NODISCARD SR_HTYPES_NS::SharedPtrBase* GetSharedPtrBase() const;
+        SR_NODISCARD SR_HTYPES_NS::RefAccessor GetRefAccessor() const;
         SR_NODISCARD OptionalBase* GetOptionalBase() const;
 
         SR_NODISCARD ArrayView AsArray() const;

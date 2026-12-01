@@ -64,7 +64,7 @@ namespace SR_UTILS_NS {
         ResourceRef(StringAtom id); /// NOLINT(google-explicit-constructor)
         ResourceRef(StringView id); /// NOLINT(google-explicit-constructor)
         ResourceRef(const Path& path); /// NOLINT(google-explicit-constructor)
-        ResourceRef(const SR_HTYPES_NS::SharedPtr<T>& pResource); /// NOLINT(google-explicit-constructor)
+        ResourceRef(const SR_HTYPES_NS::Ref<T>& pResource); /// NOLINT(google-explicit-constructor)
         ResourceRef(T* pResource); /// NOLINT(google-explicit-constructor)
         ResourceRef(const ResourceRef<T>& other) = default;
         ResourceRef(ResourceRef<T>&& other) noexcept = default;
@@ -74,7 +74,7 @@ namespace SR_UTILS_NS {
 
         SR_NODISCARD StringAtom GetResourceType() const noexcept override;
 
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<T> GetResource() const noexcept {
+        SR_NODISCARD SR_HTYPES_NS::Ref<T> GetResource() const noexcept {
             if (auto&& pBase = GetResourceBase()) {
                 return SR_UTILS_NS::StaticPointerCast<T>(pBase);
             }
@@ -112,7 +112,7 @@ namespace SR_UTILS_NS {
         }
     };
 
-    template<class T> ResourceRef<T>::ResourceRef(const Types::SharedPtr<T>& pResource) {
+    template<class T> ResourceRef<T>::ResourceRef(const Types::Ref<T>& pResource) {
         if (pResource) {
             m_id = pResource->GetResourceId();
             m_resource = pResource.template StaticCast<IResource>();

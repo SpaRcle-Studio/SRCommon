@@ -13,10 +13,7 @@
 #include <Utils/Math/Size.h>
 #include <Utils/Math/Vector6.h>
 #include <Utils/Math/Vector4.h>
-
-namespace SR_HTYPES_NS {
-    class SharedPtrBase;
-}
+#include <Utils/Types/RefAccessor.h>
 
 #define SR_REFLECTION_MODULE_ID (&SR_UTILS_NS::Reflection::g_reflectionModuleTag)
 
@@ -61,7 +58,7 @@ namespace SR_MATH_NS {
 }
 
 namespace SR_HTYPES_NS {
-    template<typename T> class SharedPtr;
+    template<typename T> class Ref;
     template<typename Key> class FlatHashSet;
     template<typename Key, typename Value> class FlatHashMap;
 }
@@ -117,7 +114,7 @@ namespace SR_UTILS_NS::Reflection {
         Vector, Set, FlatHashSet, Map, FlatHashMap, Pair, Optional, SharedPtr, EntityRef, ResourceRef,
 
         ScriptObject, ScriptHandle,
-        /// Script VM storage for a native-object wrapper pointer; not the layout of Object or SharedPtr<T>.
+        /// Script VM storage for a native-object wrapper pointer; not the layout of Object or Ref<T>.
         NativeHandle,
         /// An enum declared in a script; pNext[0] is its underlying scalar type.
         ScriptEnum,

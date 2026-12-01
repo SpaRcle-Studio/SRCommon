@@ -10,9 +10,7 @@
 #include <Codegen/Transform.generated.hpp>
 
 namespace SR_UTILS_NS {
-    Transform::Transform()
-        : Ptr(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    Transform::Transform() { }
 
     Transform::~Transform() {
         m_gameObject = nullptr;

@@ -26,11 +26,11 @@ namespace SR_NETWORK_NS {
         ICMP
     )
 
-    class SR_COMMON_DLL_API Context : public SR_HTYPES_NS::SharedPtr<Context> {
-        using Super = SR_HTYPES_NS::SharedPtr<Context>;
-        using PeerToPeerPtr = SR_HTYPES_NS::SharedPtr<PeerToPeer>;
-        using AcceptorPtr = SR_HTYPES_NS::SharedPtr<Acceptor>;
-        using SocketPtr = SR_HTYPES_NS::SharedPtr<Socket>;
+    class SR_COMMON_DLL_API Context : public SR_HTYPES_NS::RefObject<Context> {
+        using Super = SR_HTYPES_NS::RefObject<Context>;
+        using PeerToPeerPtr = SR_HTYPES_NS::Ref<PeerToPeer>;
+        using AcceptorPtr = SR_HTYPES_NS::Ref<Acceptor>;
+        using SocketPtr = SR_HTYPES_NS::Ref<Socket>;
     protected:
         Context();
 
@@ -38,8 +38,8 @@ namespace SR_NETWORK_NS {
         virtual ~Context() = default;
 
     public:
-        SR_NODISCARD static SR_HTYPES_NS::SharedPtr<Context> Create();
-        SR_NODISCARD static SR_HTYPES_NS::SharedPtr<Context> CreateAndRun();
+        SR_NODISCARD static SR_HTYPES_NS::Ref<Context> Create();
+        SR_NODISCARD static SR_HTYPES_NS::Ref<Context> CreateAndRun();
 
         virtual bool Run() = 0;
         virtual void Stop() = 0;
@@ -51,11 +51,11 @@ namespace SR_NETWORK_NS {
         void AddAsyncReceiveSocket(const SocketPtr& pSocket);
         void AddAsyncSendKnownHostsSocket(const PeerToPeerPtr& pP2P, const SocketPtr& pSocket);
 
-        SR_NODISCARD virtual SR_HTYPES_NS::SharedPtr<Socket> CreateSocket(SocketType type) = 0;
-        SR_NODISCARD virtual SR_HTYPES_NS::SharedPtr<Pinger> CreatePinger() = 0;
-        SR_NODISCARD virtual SR_HTYPES_NS::SharedPtr<Acceptor> CreateAcceptor(SocketType type, StringView address, uint16_t port) = 0;
+        SR_NODISCARD virtual SR_HTYPES_NS::Ref<Socket> CreateSocket(SocketType type) = 0;
+        SR_NODISCARD virtual SR_HTYPES_NS::Ref<Pinger> CreatePinger() = 0;
+        SR_NODISCARD virtual SR_HTYPES_NS::Ref<Acceptor> CreateAcceptor(SocketType type, StringView address, uint16_t port) = 0;
 
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<PeerToPeer> CreateP2P(SocketType type, StringView address, uint16_t port);
+        SR_NODISCARD SR_HTYPES_NS::Ref<PeerToPeer> CreateP2P(SocketType type, StringView address, uint16_t port);
 
     protected:
         bool m_isRunning = false;

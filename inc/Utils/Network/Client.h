@@ -9,8 +9,8 @@
 #include <Utils/Network/Server.h>
 
 namespace SR_NETWORK_NS {
-    class SR_COMMON_DLL_API Client : public SR_HTYPES_NS::SharedPtr<Client> {
-        using Super = SR_HTYPES_NS::SharedPtr<Client>;
+    class SR_COMMON_DLL_API Client : public SR_HTYPES_NS::RefObject<Client> {
+        using Super = SR_HTYPES_NS::RefObject<Client>;
     public:
         Client(SocketType type, int32_t domain, int32_t service, int32_t protocol, int32_t port, uint64_t interface);
 
@@ -26,7 +26,7 @@ namespace SR_NETWORK_NS {
         int32_t m_port = 0;
         uint64_t m_interface = 0;
 
-        SR_HTYPES_NS::SharedPtr<Socket> m_socket;
+        SR_HTYPES_NS::Ref<Socket> m_socket;
     };
 }
 

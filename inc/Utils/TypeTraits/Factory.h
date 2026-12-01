@@ -6,7 +6,7 @@
 #define SR_COMMON_TYPE_TRAITS_FACTORY_H
 
 #include <Utils/Common/StringAtomLiterals.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/String.h>
 #include <Utils/Profile/TracyContext.h>
 #include <Utils/Reflection/ReflectedType.h>
@@ -63,13 +63,13 @@ namespace SR_UTILS_NS {
             return {};
         }
 
-        template<typename T> SR_NODISCARD SR_HTYPES_NS::SharedPtr<T> Create(SR_UTILS_NS::StringAtom name) const noexcept {
+        template<typename T> SR_NODISCARD SR_HTYPES_NS::Ref<T> Create(SR_UTILS_NS::StringAtom name) const noexcept {
             SR_TRACY_ZONE;
 
-            if constexpr (SR_UTILS_NS::IsBaseOfSharedPointer<T>) {
+            if constexpr (SR_UTILS_NS::IsRefObjectV<T>) {
                 if (auto&& pClass = CreateBase(name)) {
                     if (auto&& pCasted = dynamic_cast<T*>(pClass)) {
-                        return SR_HTYPES_NS::SharedPtr<T>(pCasted);
+                        return SR_HTYPES_NS::Ref<T>(pCasted);
                     }
                     SRHalt("Failed to cast object \"{}\" to type \"{}\"!", name, typeid(T).name());
                     return nullptr;
@@ -77,12 +77,12 @@ namespace SR_UTILS_NS {
                 return nullptr;
             }
             else {
-                static_assert(AlwaysFalseV<T>, "Type must be shared pointer! Or your class has private inheritance from SharedPtr!");
+                static_assert(AlwaysFalseV<T>, "Type must be derived from RefObject! Or your class has private inheritance from RefObject!");
                 return nullptr;
             }
         }
 
-        template<typename T> SR_NODISCARD SR_HTYPES_NS::SharedPtr<T> Create() const noexcept {
+        template<typename T> SR_NODISCARD SR_HTYPES_NS::Ref<T> Create() const noexcept {
             return Create<T>(T::GetClassStaticName());
         }
 
@@ -145,9 +145,9 @@ namespace SR_UTILS_NS {
 
             m_nameTypeId[std::string_view(typeid(T*).name())] = name;
 
-            /// SharedPtr<T> может прийти из сериализованных данных раньше, чем C++ код запросит его тип
-            if constexpr (std::is_base_of_v<SR_HTYPES_NS::SharedPtrBase, T>) {
-                Reflection::TypeOf<SR_HTYPES_NS::SharedPtr<T>>();
+            /// Ref<T> может прийти из сериализованных данных раньше, чем C++ код запросит его тип
+            if constexpr (std::is_base_of_v<SR_HTYPES_NS::RefObjectBase, T>) {
+                Reflection::TypeOf<SR_HTYPES_NS::Ref<T>>();
             }
 
             return true;

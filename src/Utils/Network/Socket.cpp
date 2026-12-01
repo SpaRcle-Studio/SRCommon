@@ -9,8 +9,7 @@
 
 namespace SR_NETWORK_NS {
     Socket::Socket(SocketType type, Context::Ptr context)
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        , m_type(type)
+        : m_type(type)
         , m_context(std::move(context))
     { }
 

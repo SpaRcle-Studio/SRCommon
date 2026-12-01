@@ -34,7 +34,7 @@ namespace SR_UTILS_NS {
 
         SR_NODISCARD bool IsResolved() const noexcept;
 
-        SR_NODISCARD virtual bool IsApplicable(const SR_HTYPES_NS::SharedPtr<Entity>& pEntity) const noexcept;
+        SR_NODISCARD virtual bool IsApplicable(const SR_HTYPES_NS::Ref<Entity>& pEntity) const noexcept;
 
         void OnEntityIdReplaced(const EntityReplaceMap& replaceMap);
         void SetEntityId(EntityId entityId) noexcept;
@@ -75,12 +75,12 @@ namespace SR_UTILS_NS {
             return SR_UTILS_NS::EntityRefExtractTypeName<T>();
         }
 
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<T> Get() const noexcept {
+        SR_NODISCARD SR_HTYPES_NS::Ref<T> Get() const noexcept {
             if constexpr (!std::is_same_v<T, void>) {
                 return SR_UTILS_NS::StaticPointerCast<T>(GetEntity());
             }
             else {
-                return SR_HTYPES_NS::SharedPtr<T>();
+                return SR_HTYPES_NS::Ref<T>();
             }
         }
 

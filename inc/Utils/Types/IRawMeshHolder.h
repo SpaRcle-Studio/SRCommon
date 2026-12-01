@@ -5,7 +5,7 @@
 #ifndef SR_ENGINE_UTILS_I_RAW_MESH_HOLDER_H
 #define SR_ENGINE_UTILS_I_RAW_MESH_HOLDER_H
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Common/Vertices.h>
 #include <Utils/Common/Subscription.h>
 #include <Utils/Serialization/Serializable.h>
@@ -16,7 +16,7 @@ namespace SR_HTYPES_NS {
     /// Этот класс предоставляет удобный интерфейс для работы с RwMesh
     class SR_COMMON_DLL_API IRawMeshHolder {
     public:
-        using RawMeshPtr = SR_HTYPES_NS::SharedPtr<SR_HTYPES_NS::RawMesh>;
+        using RawMeshPtr = SR_HTYPES_NS::Ref<SR_HTYPES_NS::RawMesh>;
         using MeshIndex = int32_t;
 
         IRawMeshHolder() = default;

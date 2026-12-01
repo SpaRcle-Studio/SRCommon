@@ -34,7 +34,7 @@ namespace SR_HTYPES_NS {
     class SR_COMMON_DLL_API RawMesh : public IResource {
         SR_CLASS()
         using Super = IResource;
-        using ScenePtr = SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene>;
+        using ScenePtr = SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene>;
         struct MeshAssimpInfo {
         #ifdef SR_UTILS_ASSIMP
             const aiScene* pScene = nullptr;
@@ -43,7 +43,7 @@ namespace SR_HTYPES_NS {
             File mappedFileCache;
         };
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<RawMesh>;
+        using Ptr = SR_HTYPES_NS::Ref<RawMesh>;
 
     public:
         RawMesh();

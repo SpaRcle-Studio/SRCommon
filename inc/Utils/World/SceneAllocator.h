@@ -5,14 +5,14 @@
 #ifndef SR_ENGINE_SCENE_ALLOCATOR_H
 #define SR_ENGINE_SCENE_ALLOCATOR_H
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_WORLD_NS {
     class Scene;
 
     class SR_COMMON_DLL_API SceneAllocator : public SR_UTILS_NS::Singleton<SceneAllocator> {
         SR_REGISTER_SINGLETON(SceneAllocator)
-        using ScenePtr = SR_HTYPES_NS::SharedPtr<Scene>;
+        using ScenePtr = SR_HTYPES_NS::Ref<Scene>;
         using AllocatorFn = SR_HTYPES_NS::Function<ScenePtr(void)>;
         using AddSceneToQueueFn = SR_HTYPES_NS::Function<void(const ScenePtr&)>;
     protected:

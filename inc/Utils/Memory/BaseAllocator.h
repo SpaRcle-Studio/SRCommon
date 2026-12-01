@@ -56,9 +56,30 @@ SR_COMMON_DLL_API void SRFree(void* pMemory);
 void* SRZLibAlloc(void* opaque, unsigned items, unsigned size);
 void SRZLibFree(void* opaque, void* address);
 
+/// std headers are not included yet here
+namespace SR_UTILS_NS::AllocatorDetail {
+    template<typename T> struct RemoveReference { using Type = T; };
+    template<typename T> struct RemoveReference<T&> { using Type = T; };
+
+    template<typename A, typename B> constexpr bool IsSame = false;
+    template<typename A> constexpr bool IsSame<A, A> = true;
+}
+
+/// The type declares `static RefPool<T>& GetRefPool()`; derived types do not inherit the pool, its slots have the size of T.
+template<typename T> concept SRPooledType = requires {
+    T::GetRefPool();
+    requires SR_UTILS_NS::AllocatorDetail::IsSame<typename SR_UTILS_NS::AllocatorDetail::RemoveReference<decltype(T::GetRefPool())>::Type::ObjectType, T>;
+};
+
 template<typename T, typename... Args> T* SRNew(Args&& ...args) {
-    void* pMemory = SRMalloc(sizeof(T));
-    T* pObject = new(pMemory) T(Forward<Args>(args)...);
+    T* pObject = nullptr;
+    if constexpr (SRPooledType<T>) {
+        pObject = T::GetRefPool().Allocate(static_cast<Args&&>(args)...);
+    }
+    else {
+        void* pMemory = SRMalloc(sizeof(T));
+        pObject = new(pMemory) T(static_cast<Args&&>(args)...);
+    }
     if constexpr (requires(T t) { t.InitializeClass(); }) {
         pObject->InitializeClass();
     }
@@ -69,8 +90,13 @@ template<typename T> void SRDelete(T* pObject) {
     if constexpr (requires(T t) { t.DeinitializeClass(); }) {
         pObject->DeinitializeClass();
     }
-    pObject->~T();
-    SRFree(pObject);
+    if constexpr (SRPooledType<T>) {
+        T::GetRefPool().Delete(pObject);
+    }
+    else {
+        pObject->~T();
+        SRFree(pObject);
+    }
 }
 
 void* operator new(SR_UTILS_NS::SizeType size);

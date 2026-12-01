@@ -6,9 +6,7 @@
 #include <Utils/Web/HTML/HTML.h>
 
 namespace SR_UTILS_NS::Web {
-    HTMLPage::HTMLPage()
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    HTMLPage::HTMLPage() { }
 
     HTMLPage::~HTMLPage() {
         /// строгий порядок удаления

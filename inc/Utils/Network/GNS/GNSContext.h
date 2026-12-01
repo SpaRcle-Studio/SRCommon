@@ -28,9 +28,9 @@ namespace SR_NETWORK_NS {
         bool Poll() override;
         void Stop() override;
 
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<Socket> CreateSocket(SocketType type) override;
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<Pinger> CreatePinger() override;
-        SR_NODISCARD SR_HTYPES_NS::SharedPtr<Acceptor> CreateAcceptor(SocketType type, StringView address, uint16_t port) override;
+        SR_NODISCARD SR_HTYPES_NS::Ref<Socket> CreateSocket(SocketType type) override;
+        SR_NODISCARD SR_HTYPES_NS::Ref<Pinger> CreatePinger() override;
+        SR_NODISCARD SR_HTYPES_NS::Ref<Acceptor> CreateAcceptor(SocketType type, StringView address, uint16_t port) override;
 
         void RegisterAcceptor(HSteamListenSocket hListenSocket, GNSAcceptor* pAcceptor);
         void UnregisterAcceptor(HSteamListenSocket hListenSocket);

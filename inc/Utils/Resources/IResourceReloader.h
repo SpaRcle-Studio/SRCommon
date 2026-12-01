@@ -6,7 +6,7 @@
 #define SR_ENGINE_IRESOURCERELOADER_H
 
 #include <Utils/Common/NonCopyable.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_UTILS_NS {
     struct ResourcesStorage;

@@ -14,10 +14,10 @@
 #include <Utils/Serialization/JsonValue.h>
 
 namespace SR_UTILS_NS {
-    class SaveSlot : public Serializable, public SR_HTYPES_NS::SharedPtr<SaveSlot> {
+    class SaveSlot : public Serializable, public SR_HTYPES_NS::RefObject<SaveSlot> {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<SaveSlot>;
+        using Ptr = SR_HTYPES_NS::Ref<SaveSlot>;
 
     public:
         SaveSlot();

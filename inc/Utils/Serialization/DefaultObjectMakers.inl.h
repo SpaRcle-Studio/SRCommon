@@ -144,10 +144,10 @@ struct DefaultObjectMaker<SR_UTILS_NS::Set<T, Less>> {
 };
 
 template<class T>
-struct DefaultObjectMaker<SR_HTYPES_NS::SharedPtr<T>> {
+struct DefaultObjectMaker<SR_HTYPES_NS::Ref<T>> {
     static constexpr bool value = true;
 
-    static void MakeDefault(SR_HTYPES_NS::SharedPtr<T>& v) {
+    static void MakeDefault(SR_HTYPES_NS::Ref<T>& v) {
         v = nullptr;
     }
 };

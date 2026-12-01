@@ -9,7 +9,7 @@
 #include <Utils/TypeTraits/TypeTraits.h>
 #include <Utils/TypeTraits/SRClass.h>
 #include <Utils/Types/RawPointerHolder.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/ArrayVector.h>
 #include <Utils/Types/Function.h>
 #include <Utils/Reflection/Value.h>

@@ -62,7 +62,6 @@ namespace SR_UTILS_NS {
 #endif
 
     FileSystemWatcher::FileSystemWatcher()
-        : Super(this, SharedPtrPolicy::Automatic)
     {
     #ifdef SR_EFSW_USE
         m_pImpl = new efsw::FileWatcher();

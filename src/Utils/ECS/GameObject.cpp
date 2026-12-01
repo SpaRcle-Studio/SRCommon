@@ -25,6 +25,12 @@ namespace SR_UTILS_NS {
         m_transform.AutoFree();
     }
 
+    SR_HTYPES_NS::RefPool<GameObject>& GameObject::GetRefPool() {
+        /// references to pooled objects may outlive any owner, so the pool is never destroyed
+        static SR_HTYPES_NS::RefPool<GameObject>* pPool = new SR_HTYPES_NS::RefPool<GameObject>();
+        return *pPool;
+    }
+
     GameObject::Ptr GameObject::GetOrCreateChild(StringAtom name) {
         if (auto&& pChild = DynamicPointerCast<GameObject>(Find(name))) {
             return pChild;
@@ -48,7 +54,7 @@ namespace SR_UTILS_NS {
         return m_transform;
     }
 
-    void GameObject::SetTransform(const SR_HTYPES_NS::SharedPtr<Transform>& pTransform) {
+    void GameObject::SetTransform(const SR_HTYPES_NS::Ref<Transform>& pTransform) {
         if (m_transform == pTransform) {
             return;
         }

@@ -65,7 +65,7 @@ namespace SR_UTILS_NS {
         return m_pEntity;
     }
 
-    bool EntityRefBase::IsApplicable(const SR_HTYPES_NS::SharedPtr<Entity>& pEntity) const noexcept {
+    bool EntityRefBase::IsApplicable(const SR_HTYPES_NS::Ref<Entity>& pEntity) const noexcept {
         if (!pEntity) {
             SRHalt("EntityRefBase::IsApplicable() : entity is null!");
             return false;

@@ -16,7 +16,7 @@ namespace SR_WORLD_NS {
         m_pSOCustomData.reset();
     }
 
-    bool ScenePrefabLogic::SaveSOAsPrefab(ISerializer& serializer, const SR_HTYPES_NS::SharedPtr<SceneObject>& pSO) {
+    bool ScenePrefabLogic::SaveSOAsPrefab(ISerializer& serializer, const SR_HTYPES_NS::Ref<SceneObject>& pSO) {
         if (!pSO) {
             SRHalt("ScenePrefabLogic::SaveSOAsPrefab() : pSO is nullptr!");
             return false;
@@ -67,7 +67,7 @@ namespace SR_WORLD_NS {
             deserializer.EndObject();
         }
         else {
-            pSO.AutoFree([](SceneObject* pData, SR_HTYPES_NS::SharedPtrDynamicData*) {
+            pSO.AutoFree([](SceneObject* pData, SR_HTYPES_NS::RefControlBlock*) {
                 pData->Destroy();
             });
             SRHalt("ScenePrefabLogic::LoadLogic() : failed to load data object!");
@@ -134,7 +134,7 @@ namespace SR_WORLD_NS {
         pSO->AddEditorFlags(EditorFlags::DontDelete);
     }
 
-    SR_HTYPES_NS::SharedPtr<SceneObject> ScenePrefabLogic::GetPrefabRoot() const noexcept {
+    SR_HTYPES_NS::Ref<SceneObject> ScenePrefabLogic::GetPrefabRoot() const noexcept {
         auto&& root = GetScene()->GetRootSceneObjects();
         for (auto&& pObject : root) {
             if (pObject && !pObject->HasSerializationFlags(SerializationFlags::DontSave)) {

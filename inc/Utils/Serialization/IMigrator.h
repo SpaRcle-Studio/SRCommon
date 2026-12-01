@@ -6,19 +6,17 @@
 #define SR_ENGINE_I_MIGRATOR_H
 
 #include <Utils/TypeTraits/SRClass.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_UTILS_NS {
     class SerializationNode;
 
     /// @abstract
-    class IMigrator : public SRClass, public SR_HTYPES_NS::SharedPtr<IMigrator> {
-        using Super = SR_HTYPES_NS::SharedPtr<IMigrator>;
+    class IMigrator : public SRClass, public SR_HTYPES_NS::RefObject<IMigrator> {
+        using Super = SR_HTYPES_NS::RefObject<IMigrator>;
         SR_CLASS()
     public:
-        IMigrator()
-            : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-        { }
+        IMigrator() { }
 
     public:
         SR_NODISCARD virtual MigrationResult Migrate(SR_UTILS_NS::SerializationNode& node) {

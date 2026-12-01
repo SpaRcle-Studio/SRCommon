@@ -115,7 +115,7 @@ namespace SR_NETWORK_NS {
         SR_LOG("GNSContext::Stop() : GameNetworkingSockets shut down.");
     }
 
-    SR_HTYPES_NS::SharedPtr<Socket> GNSContext::CreateSocket(SocketType type) {
+    SR_HTYPES_NS::Ref<Socket> GNSContext::CreateSocket(SocketType type) {
         if (type != SocketType::TCP && type != SocketType::UDP) {
             SR_ERROR("GNSContext::CreateSocket() : GNS only supports TCP-like (reliable) and UDP-like (unreliable) modes. "
                      "Use SocketType::TCP for reliable, SocketType::UDP for unreliable.");
@@ -131,13 +131,13 @@ namespace SR_NETWORK_NS {
         return pSocket;
     }
 
-    SR_HTYPES_NS::SharedPtr<Pinger> GNSContext::CreatePinger() {
+    SR_HTYPES_NS::Ref<Pinger> GNSContext::CreatePinger() {
         SR_ERROR("GNSContext::CreatePinger() : pinger is not supported with GameNetworkingSockets. "
                  "Use the Asio backend for ICMP ping functionality.");
         return nullptr;
     }
 
-    SR_HTYPES_NS::SharedPtr<Acceptor> GNSContext::CreateAcceptor(SocketType type, StringView address, uint16_t port) {
+    SR_HTYPES_NS::Ref<Acceptor> GNSContext::CreateAcceptor(SocketType type, StringView address, uint16_t port) {
         if (type != SocketType::TCP && type != SocketType::UDP) {
             SR_ERROR("GNSContext::CreateAcceptor() : GNS only supports TCP and UDP socket types.");
             return nullptr;

@@ -37,7 +37,7 @@ namespace SR_UTILS_NS {
         SR_CLASS()
         using Super = IComponentable;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<SceneObject>;
+        using Ptr = SR_HTYPES_NS::Ref<SceneObject>;
         using ScenePtr = SR_WORLD_NS::Scene*;
         using ObjectNameT = SR_UTILS_NS::StringAtom;
         using ChildrenType = Vector<SceneObject::Ptr>;
@@ -64,7 +64,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD SR_FORCE_INLINE SR_UTILS_NS::StringAtom GetTag() const noexcept { return m_cachedTag; }
         SR_NODISCARD SR_FORCE_INLINE SR_UTILS_NS::StringAtom GetLocalTag() const noexcept { return m_tag; }
 
-        SR_NODISCARD SR_FORCE_INLINE const SR_HTYPES_NS::SharedPtr<Prefab>& GetPrefab() const noexcept { return m_prefabInfo.pPrefab; }
+        SR_NODISCARD SR_FORCE_INLINE const SR_HTYPES_NS::Ref<Prefab>& GetPrefab() const noexcept { return m_prefabInfo.pPrefab; }
         SR_NODISCARD SR_FORCE_INLINE bool IsPrefabOwner() const noexcept { return m_prefabInfo.isOwner; }
 
         /// @method @evaluate
@@ -142,7 +142,7 @@ namespace SR_UTILS_NS {
         bool Contains(const SceneObject::Ptr& pChild);
         void SetIdInScene(uint64_t id);
         void SetScene(ScenePtr pScene);
-        void SetPrefab(const SR_HTYPES_NS::SharedPtr<Prefab>& pPrefab, bool isOwner);
+        void SetPrefab(const SR_HTYPES_NS::Ref<Prefab>& pPrefab, bool isOwner);
 
         void UnlinkPrefab();
         void RemoveChildren();
@@ -195,7 +195,7 @@ namespace SR_UTILS_NS {
 
     private:
         struct PrefabInfo {
-            SR_HTYPES_NS::SharedPtr<Prefab> pPrefab;
+            SR_HTYPES_NS::Ref<Prefab> pPrefab;
             bool isOwner = false;
         } m_prefabInfo;
 

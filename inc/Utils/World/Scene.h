@@ -35,12 +35,12 @@ namespace SR_WORLD_NS {
     class SR_COMMON_DLL_API Scene : public SR_UTILS_NS::IComponentable {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Scene>;
-        using SceneLogicPtr = SR_HTYPES_NS::SharedPtr<SceneLogic>;
+        using Ptr = SR_HTYPES_NS::Ref<Scene>;
+        using SceneLogicPtr = SR_HTYPES_NS::Ref<SceneLogic>;
         using Super = SR_UTILS_NS::IComponentable;
-        using SceneObjectPtr = SR_HTYPES_NS::SharedPtr<SceneObject>;
+        using SceneObjectPtr = SR_HTYPES_NS::Ref<SceneObject>;
         using SceneObjects = Vector<SceneObjectPtr>;
-        using GameObjectPtr = SR_HTYPES_NS::SharedPtr<GameObject>;
+        using GameObjectPtr = SR_HTYPES_NS::Ref<GameObject>;
 
         static const StringView RuntimeScenePath;
         static const StringView NewScenePath;
@@ -77,7 +77,7 @@ namespace SR_WORLD_NS {
         /// @method @evaluate
         SR_NODISCARD bool IsUIInputConsumed() const;
         SR_NODISCARD SceneLogicPtr GetLogicBase() const;
-        SR_NODISCARD const SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::EntityController>& GetEntityController() const;
+        SR_NODISCARD const SR_HTYPES_NS::Ref<SR_UTILS_NS::EntityController>& GetEntityController() const;
         SR_NODISCARD ISceneModule* GetModule(StringView name) const;
 
         /// Запущена ли сцена
@@ -97,7 +97,7 @@ namespace SR_WORLD_NS {
         SceneObjectPtr Find(SR_UTILS_NS::StringAtom name);
 
         /// @method
-        void RegisterSceneObject(const SR_HTYPES_NS::SharedPtr<SceneObject>& pSO);
+        void RegisterSceneObject(const SR_HTYPES_NS::Ref<SceneObject>& pSO);
 
         void SetModule(StringView name, ISceneModule* pModule);
 
@@ -127,16 +127,16 @@ namespace SR_WORLD_NS {
         void ShiftOrigin(const SR_MATH_NS::FVector3& delta);
 
         /// @method
-        virtual SR_HTYPES_NS::SharedPtr<SceneObject> InstanceFromFile(const SR_UTILS_NS::Path& path);
-        virtual SR_HTYPES_NS::SharedPtr<SceneObject> Instance(SR_HTYPES_NS::RawMesh* rawMesh);
+        virtual SR_HTYPES_NS::Ref<SceneObject> InstanceFromFile(const SR_UTILS_NS::Path& path);
+        virtual SR_HTYPES_NS::Ref<SceneObject> Instance(SR_HTYPES_NS::RawMesh* rawMesh);
 
         /// @method
-        virtual SR_HTYPES_NS::SharedPtr<GameObject> FindOrInstanceGameObject(SR_UTILS_NS::StringAtom name);
+        virtual SR_HTYPES_NS::Ref<GameObject> FindOrInstanceGameObject(SR_UTILS_NS::StringAtom name);
         /// @method
-        virtual SR_HTYPES_NS::SharedPtr<GameObject> InstanceGameObject(SR_UTILS_NS::StringAtom name);
+        virtual SR_HTYPES_NS::Ref<GameObject> InstanceGameObject(SR_UTILS_NS::StringAtom name);
 
         /// @method @evaluate
-        virtual SR_HTYPES_NS::SharedPtr<GameObject> GetMainCamera() const;
+        virtual SR_HTYPES_NS::Ref<GameObject> GetMainCamera() const;
 
         IComponentable::ScenePtr GetScenePtr() const override { return const_cast<ScenePtr>(this); }
 
@@ -145,7 +145,7 @@ namespace SR_WORLD_NS {
 
     public:
         bool Remove(const SceneObjectPtr& gameObject);
-        void Remove(const SR_HTYPES_NS::SharedPtr<Component>& pComponent);
+        void Remove(const SR_HTYPES_NS::Ref<Component>& pComponent);
 
         void OnChanged();
         SR_NODISCARD uint64_t GetHierarchyRevision() const noexcept { return m_hierarchyRevision; }
@@ -180,19 +180,19 @@ namespace SR_WORLD_NS {
         std::list<SceneObjectPtr> m_newQueue;
         std::list<SceneObjectPtr> m_deleteQueue;
 
-        std::list<SR_HTYPES_NS::SharedPtr<Component>> m_destroyedComponents;
+        std::list<SR_HTYPES_NS::Ref<Component>> m_destroyedComponents;
 
         Path m_path;
 
         SceneObjects m_sceneObjects;
 
-        SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::EntityController> m_pEntityController;
+        SR_HTYPES_NS::Ref<SR_UTILS_NS::EntityController> m_pEntityController;
         Map<StringAtom, ISceneModule*> m_modules;
         SR_HTYPES_NS::FlatHashMap<StringAtom, Vector<SR_UTILS_NS::Component*>> m_activeComponents;
 
     private:
         /// @property
-        SR_HTYPES_NS::SharedPtr<SceneLogic> m_logic;
+        SR_HTYPES_NS::Ref<SceneLogic> m_logic;
         /// @property @getter(GetRootSceneObjects)
         /// @condition(This.m_logic && This.m_logic->IsAllowedRootSave())
         SceneObjects m_root;

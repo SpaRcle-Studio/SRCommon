@@ -5,7 +5,7 @@
 #ifndef SR_ENGINE_OBSERVER_H
 #define SR_ENGINE_OBSERVER_H
 
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Math/Vector3.h>
 #include <Utils/Common/StringFormat.h>
 #include <Utils/Common/NonCopyable.h>
@@ -54,8 +54,8 @@ namespace SR_WORLD_NS {
     };
 
     class SR_COMMON_DLL_API Observer : public NonCopyable {
-        using GameObjectPtr = SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::SceneObject>;
-        using ScenePtr = SR_HTYPES_NS::SharedPtr<Scene>;
+        using GameObjectPtr = SR_HTYPES_NS::Ref<SR_UTILS_NS::SceneObject>;
+        using ScenePtr = SR_HTYPES_NS::Ref<Scene>;
     public:
         explicit Observer(const ScenePtr& scene);
         ~Observer() override = default;

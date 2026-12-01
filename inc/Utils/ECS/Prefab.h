@@ -6,7 +6,7 @@
 #define SR_ENGINE_PREFAB_H
 
 #include <Utils/Resources/IResource.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 
 namespace SR_HTYPES_NS {
     class Marshal;
@@ -23,10 +23,10 @@ namespace SR_UTILS_NS {
     class SR_COMMON_DLL_API Prefab : public IResource {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Prefab>;
+        using Ptr = SR_HTYPES_NS::Ref<Prefab>;
 
     public:
-        using SceneObjectPtr = SR_HTYPES_NS::SharedPtr<SceneObject>;
+        using SceneObjectPtr = SR_HTYPES_NS::Ref<SceneObject>;
         using ScenePtr = SR_WORLD_NS::Scene*;
 
     public:

@@ -37,18 +37,18 @@
 
 namespace SR_UTILS_NS {
     /// ----------------------------------------------------------------------------------------------------------- ///
-    /// Ref - замена std::reference_wrapper
+    /// RefWrapper - замена std::reference_wrapper
     /// ----------------------------------------------------------------------------------------------------------- ///
 
-    template<typename T> class Ref {
+    template<typename T> class RefWrapper {
     public:
         using Type = T;
 
-        SR_FAST_CONSTRUCTOR Ref(T& value) SR_NOEXCEPT /// NOLINT(google-explicit-constructor)
+        SR_FAST_CONSTRUCTOR RefWrapper(T& value) SR_NOEXCEPT /// NOLINT(google-explicit-constructor)
             : m_pValue(__builtin_addressof(value))
         { }
 
-        Ref(T&&) = delete;
+        RefWrapper(T&&) = delete;
 
         SR_NODISCARD SR_FORCE_INLINE SR_CONSTEXPR T& Get() const SR_NOEXCEPT { return *m_pValue; }
         SR_FORCE_INLINE SR_CONSTEXPR operator T&() const SR_NOEXCEPT { return *m_pValue; } /// NOLINT(google-explicit-constructor)
@@ -58,8 +58,8 @@ namespace SR_UTILS_NS {
 
     };
 
-    template<typename T> SR_NODISCARD SR_FORCE_INLINE SR_CONSTEXPR Ref<T> MakeRef(T& value) SR_NOEXCEPT { return Ref<T>(value); }
-    template<typename T> SR_NODISCARD SR_FORCE_INLINE SR_CONSTEXPR Ref<const T> CRef(const T& value) SR_NOEXCEPT { return Ref<const T>(value); }
+    template<typename T> SR_NODISCARD SR_FORCE_INLINE SR_CONSTEXPR RefWrapper<T> MakeRef(T& value) SR_NOEXCEPT { return RefWrapper<T>(value); }
+    template<typename T> SR_NODISCARD SR_FORCE_INLINE SR_CONSTEXPR RefWrapper<const T> CRef(const T& value) SR_NOEXCEPT { return RefWrapper<const T>(value); }
 
     template<typename T> void MakeRef(const T&&) = delete;
     template<typename T> void CRef(const T&&) = delete;
@@ -70,7 +70,7 @@ namespace SR_UTILS_NS {
 
     namespace BindDetail {
         template<typename T> struct IsRefWrapper : std::false_type { };
-        template<typename T> struct IsRefWrapper<Ref<T>> : std::true_type { };
+        template<typename T> struct IsRefWrapper<RefWrapper<T>> : std::true_type { };
         template<typename T> SR_CONSTEXPR bool IsRefWrapperV = IsRefWrapper<std::remove_cv_t<T>>::value;
 
         template<typename T> struct MemberPointerTraits { };

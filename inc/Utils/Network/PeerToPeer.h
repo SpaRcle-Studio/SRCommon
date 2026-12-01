@@ -11,9 +11,9 @@
 namespace SR_NETWORK_NS {
     class Context;
 
-    class SR_COMMON_DLL_API PeerToPeer : public SR_HTYPES_NS::SharedPtr<PeerToPeer> {
+    class SR_COMMON_DLL_API PeerToPeer : public SR_HTYPES_NS::RefObject<PeerToPeer> {
         friend class Context;
-        using Super = SR_HTYPES_NS::SharedPtr<PeerToPeer>;
+        using Super = SR_HTYPES_NS::RefObject<PeerToPeer>;
         using Callback = SR_HTYPES_NS::Function<void(const PeerToPeer::Ptr& pP2P, const Socket::Ptr&)>;
     private:
         PeerToPeer(SocketType type, Context::Ptr pContext, StringView address, uint16_t port);

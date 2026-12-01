@@ -14,7 +14,7 @@ namespace SR_UTILS_NS::Reflection {
         if constexpr (IsSRClassV<T>) {
             from.CloneTo(to);
         }
-        else if constexpr (IsSharedPointerV<T>) {
+        else if constexpr (IsRefV<T>) {
             if (from) {
                 auto&& pClone = SR_UTILS_NS::Factory::Instance().Create<InnerTypeT<T>>(from->GetMeta()->GetFactoryName());
                 from->CloneTo(*pClone);
@@ -64,8 +64,8 @@ namespace SR_UTILS_NS::Reflection {
                 ForEachSRClass(value, func);
             }
         }
-        else if constexpr (IsSharedPointerV<T>) {
-            if constexpr (IsSRClassV<typename RemoveQualifiersT<T>::SharedPointerType>) {
+        else if constexpr (IsRefV<T>) {
+            if constexpr (IsSRClassV<typename RemoveQualifiersT<T>::ElementType>) {
                 if (object) {
                     func(*object);
                 }

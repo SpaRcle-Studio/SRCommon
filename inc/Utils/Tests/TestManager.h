@@ -20,10 +20,10 @@ namespace SR_UTILS_NS {
     );
 
     /// @abstract @noCopyable @noMovable
-    class SR_COMMON_DLL_API ITestController : public SR_UTILS_NS::Serializable, public SR_HTYPES_NS::SharedPtr<ITestController> {
+    class SR_COMMON_DLL_API ITestController : public SR_UTILS_NS::Serializable, public SR_HTYPES_NS::RefObject<ITestController> {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<ITestController>;
+        using Ptr = SR_HTYPES_NS::Ref<ITestController>;
         using OriginType = ITestController;
 
     public:
@@ -42,7 +42,7 @@ namespace SR_UTILS_NS {
     class TestGroupController : public ITestController {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<TestGroupController>;
+        using Ptr = SR_HTYPES_NS::Ref<TestGroupController>;
 
     public:
         TestExecutionResult Run() override;
@@ -57,7 +57,7 @@ namespace SR_UTILS_NS {
     class TestManagerAsset : public SR_UTILS_NS::Asset {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<TestManagerAsset>;
+        using Ptr = SR_HTYPES_NS::Ref<TestManagerAsset>;
 
     public:
         /// @property

@@ -31,12 +31,12 @@ namespace SR_UTILS_NS {
     private:
         void Collect(SceneObject& object);
         void CollectTargetPaths();
-        bool Contains(const SR_HTYPES_NS::SharedPtr<UIComponent>& pComponent) const;
-        bool IsEnabled(const SR_HTYPES_NS::SharedPtr<UIComponent>& pComponent) const;
+        bool Contains(const SR_HTYPES_NS::Ref<UIComponent>& pComponent) const;
+        bool IsEnabled(const SR_HTYPES_NS::Ref<UIComponent>& pComponent) const;
         bool IsObjectEnabled(const SceneObject& object) const;
         void RefreshQueryCache() const;
         void RefreshModal();
-        SR_HTYPES_NS::SharedPtr<UIComponent> HitTest(const PointerEvent& event) const;
+        SR_HTYPES_NS::Ref<UIComponent> HitTest(const PointerEvent& event) const;
         void ProcessPointer(const PointerEvent& event);
         void ProcessNavigation(const UINavigationState& navigation);
         void ResetPointers();
@@ -48,9 +48,9 @@ namespace SR_UTILS_NS {
             PointerButton button = PointerButton::None;
             PointerEvent press;
             PointerEvent last;
-            SR_HTYPES_NS::SharedPtr<UIComponent> pCapture;
-            SR_HTYPES_NS::SharedPtr<UIComponent> pDragCandidate;
-            SR_HTYPES_NS::SharedPtr<UIComponent> pHover;
+            SR_HTYPES_NS::Ref<UIComponent> pCapture;
+            SR_HTYPES_NS::Ref<UIComponent> pDragCandidate;
+            SR_HTYPES_NS::Ref<UIComponent> pHover;
         };
 
         struct TargetOrder {
@@ -58,17 +58,17 @@ namespace SR_UTILS_NS {
             uint32_t index = 0;
         };
 
-        Vector<SR_HTYPES_NS::SharedPtr<UIComponent>> m_components;
-        Vector<SR_HTYPES_NS::SharedPtr<UIComponent>> m_targets;
-        Vector<SR_HTYPES_NS::SharedPtr<UIComponent>> m_sortedTargets;
+        Vector<SR_HTYPES_NS::Ref<UIComponent>> m_components;
+        Vector<SR_HTYPES_NS::Ref<UIComponent>> m_targets;
+        Vector<SR_HTYPES_NS::Ref<UIComponent>> m_sortedTargets;
         Vector<TargetOrder> m_targetOrder;
         Vector<uint8_t> m_targetStates;
         SR_HTYPES_NS::FlatHashSet<const UIComponent*> m_targetMembership;
         SR_HTYPES_NS::FlatHashSet<const SceneObject*> m_targetPathObjects;
         Vector<PointerState> m_pointers;
-        SR_HTYPES_NS::SharedPtr<UIComponent> m_focus;
-        SR_HTYPES_NS::SharedPtr<UIComponent> m_requestedFocus;
-        SR_HTYPES_NS::SharedPtr<UIComponent> m_modal;
+        SR_HTYPES_NS::Ref<UIComponent> m_focus;
+        SR_HTYPES_NS::Ref<UIComponent> m_requestedFocus;
+        SR_HTYPES_NS::Ref<UIComponent> m_modal;
         bool m_consumed = false;
         bool m_targetsDirty = true;
         bool m_requiresPolling = false;
@@ -88,7 +88,7 @@ namespace SR_UTILS_NS {
         mutable uint64_t m_hitRevision = 0;
         mutable const UIComponent* m_pHitModal = nullptr;
         mutable PointerEvent m_hitEvent;
-        mutable SR_HTYPES_NS::SharedPtr<UIComponent> m_pHit;
+        mutable SR_HTYPES_NS::Ref<UIComponent> m_pHit;
     };
 }
 

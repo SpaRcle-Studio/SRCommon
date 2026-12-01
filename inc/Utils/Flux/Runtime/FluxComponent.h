@@ -19,14 +19,14 @@ namespace SR_FLUX_NS {
         using Super = Component;
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<FluxComponent>;
+        using Ptr = SR_HTYPES_NS::Ref<FluxComponent>;
 
     public:
         void Update(float_t dt) override;
         void FixedUpdate() override;
 
         SR_NODISCARD Path GetGraphPath() const;
-        SR_NODISCARD const SR_HTYPES_NS::SharedPtr<FluxRuntime>& GetRuntime() const;
+        SR_NODISCARD const SR_HTYPES_NS::Ref<FluxRuntime>& GetRuntime() const;
 
     private:
         /// @method @editorButton @condition(This.m_graph.IsValid())
@@ -47,7 +47,7 @@ namespace SR_FLUX_NS {
 
     private:
         Vector<Reflection::Value> m_callArguments;
-        SR_HTYPES_NS::SharedPtr<FluxRuntime> m_runtime;
+        SR_HTYPES_NS::Ref<FluxRuntime> m_runtime;
         Subscription m_onReloadedSubscription;
 
     };

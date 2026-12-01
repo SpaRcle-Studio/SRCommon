@@ -13,9 +13,7 @@
 namespace SR_UTILS_NS {
     std::atomic<EntityController*> EntityController::ACTIVE_CONTROLLER = nullptr;
 
-    EntityController::EntityController()
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Manually)
-    { }
+    EntityController::EntityController() { }
 
     EntityController::~EntityController() {
         if (ACTIVE_CONTROLLER == this) {

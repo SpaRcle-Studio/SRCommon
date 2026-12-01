@@ -14,18 +14,18 @@ namespace SR_UTILS_NS {
         SR_CLASS()
         using Super = IResource;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Asset>;
+        using Ptr = SR_HTYPES_NS::Ref<Asset>;
         using OriginType = Asset;
 
     public:
         SR_NODISCARD bool SaveAsset(const Path& path) const;
         SR_NODISCARD bool SaveAsset() const;
 
-        SR_NODISCARD static SR_HTYPES_NS::SharedPtr<Asset> CreateNew(const Path& path, SR_UTILS_NS::StringAtom assetType);
+        SR_NODISCARD static SR_HTYPES_NS::Ref<Asset> CreateNew(const Path& path, SR_UTILS_NS::StringAtom assetType);
 
-        template<class AssetT = Asset> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<AssetT> Load(const Path& path);
-        template<class AssetT> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<AssetT> CreateNew(const Path& path);
-        template<class AssetT> SR_NODISCARD static SR_HTYPES_NS::SharedPtr<AssetT> LoadOrCreate(const Path& path);
+        template<class AssetT = Asset> SR_NODISCARD static SR_HTYPES_NS::Ref<AssetT> Load(const Path& path);
+        template<class AssetT> SR_NODISCARD static SR_HTYPES_NS::Ref<AssetT> CreateNew(const Path& path);
+        template<class AssetT> SR_NODISCARD static SR_HTYPES_NS::Ref<AssetT> LoadOrCreate(const Path& path);
 
     protected:
         virtual void OnAssetLoaded() { }
@@ -40,7 +40,7 @@ namespace SR_UTILS_NS {
 
     };
 
-    template<class AssetT> SR_HTYPES_NS::SharedPtr<AssetT> Asset::Load(const Path& path) {
+    template<class AssetT> SR_HTYPES_NS::Ref<AssetT> Asset::Load(const Path& path) {
         if constexpr (!std::is_base_of_v<Asset, AssetT>) {
             static_assert(AlwaysFalseV<AssetT>, "AssetT must be derived from Asset!");
         }
@@ -66,7 +66,7 @@ namespace SR_UTILS_NS {
         }
     }
 
-    template<class AssetT> SR_HTYPES_NS::SharedPtr<AssetT> Asset::LoadOrCreate(const Path& rawPath) {
+    template<class AssetT> SR_HTYPES_NS::Ref<AssetT> Asset::LoadOrCreate(const Path& rawPath) {
         auto&& resourceManager = ResourceManager::Instance();
         SR_UTILS_NS::Path&& path = CoreResLoader::GetResPath().Concat(rawPath.RemoveSubPath(resourceManager.GetResPath()));
         if (path.IsFile()) {
@@ -77,7 +77,7 @@ namespace SR_UTILS_NS {
         }
     }
 
-    template<class AssetT> SR_HTYPES_NS::SharedPtr<AssetT> Asset::CreateNew(const Path& rawPath) {
+    template<class AssetT> SR_HTYPES_NS::Ref<AssetT> Asset::CreateNew(const Path& rawPath) {
         if constexpr (!std::is_base_of_v<Asset, AssetT>) {
             static_assert(AlwaysFalseV<AssetT>, "AssetT must be derived from Asset!");
         }

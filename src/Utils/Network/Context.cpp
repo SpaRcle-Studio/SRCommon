@@ -17,11 +17,9 @@
 #endif
 
 namespace SR_NETWORK_NS {
-    Context::Context()
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    Context::Context() { }
 
-    SR_HTYPES_NS::SharedPtr<Context> Context::Create() {
+    SR_HTYPES_NS::Ref<Context> Context::Create() {
     #ifdef SR_COMMON_GNS
         return GNSContext::MakeShared<GNSContext, Context>();
     #elif defined(SR_COMMON_ASIO)
@@ -32,7 +30,7 @@ namespace SR_NETWORK_NS {
     #endif
     }
 
-    SR_HTYPES_NS::SharedPtr<Context> Context::CreateAndRun() {
+    SR_HTYPES_NS::Ref<Context> Context::CreateAndRun() {
         auto&& pContext = Create();
         if (!pContext || !pContext->Run()) {
             SR_ERROR("Context::CreateAndRun() : failed to run context!");
@@ -42,15 +40,15 @@ namespace SR_NETWORK_NS {
         return pContext;
     }
 
-    SR_HTYPES_NS::SharedPtr<PeerToPeer> Context::CreateP2P(SocketType type, StringView address, uint16_t port) {
+    SR_HTYPES_NS::Ref<PeerToPeer> Context::CreateP2P(SocketType type, StringView address, uint16_t port) {
         return new PeerToPeer(type, GetThis(), address, port);
     }
 
-    void Context::AddAsyncAcceptor(const SR_HTYPES_NS::SharedPtr<Acceptor>& pAcceptor) {
+    void Context::AddAsyncAcceptor(const SR_HTYPES_NS::Ref<Acceptor>& pAcceptor) {
         m_asyncAcceptors.emplace_back(pAcceptor);
     }
 
-    void Context::AddAsyncReceiveSocket(const SR_HTYPES_NS::SharedPtr<Socket>& pSocket) {
+    void Context::AddAsyncReceiveSocket(const SR_HTYPES_NS::Ref<Socket>& pSocket) {
         m_asyncReceiveSockets.emplace_back(pSocket);
     }
 

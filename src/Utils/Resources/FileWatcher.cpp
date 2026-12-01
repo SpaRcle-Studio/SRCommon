@@ -12,8 +12,7 @@
 
 namespace SR_UTILS_NS {
     FileWatcher::FileWatcher(SR_UTILS_NS::Path path)
-        : SR_HTYPES_NS::SharedPtr<FileWatcher>(this, SharedPtrPolicy::Automatic)
-        , m_path(std::move(path))
+        : m_path(std::move(path))
         , m_name("Unnamed")
     {
         if (!StoreUtils::Temp::GetBool("ApplicationHasEmbeddedResources", false)) {

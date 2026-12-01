@@ -29,7 +29,7 @@ namespace SR_UTILS_NS {
     class SR_COMMON_DLL_API Settings : public IResource {
         SR_CLASS()
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<Settings>;
+        using Ptr = SR_HTYPES_NS::Ref<Settings>;
 
     public:
         Settings();

@@ -131,7 +131,7 @@ namespace SR_UTILS_NS {
         return enabled;
     }
 
-    bool UIInputRouter::IsEnabled(const SR_HTYPES_NS::SharedPtr<UIComponent>& pComponent) const {
+    bool UIInputRouter::IsEnabled(const SR_HTYPES_NS::Ref<UIComponent>& pComponent) const {
         if (!pComponent || !pComponent->IsComponentValid()) {
             return false;
         }
@@ -172,7 +172,7 @@ namespace SR_UTILS_NS {
         m_consumed |= m_modal.Valid();
     }
 
-    bool UIInputRouter::Contains(const SR_HTYPES_NS::SharedPtr<UIComponent>& pComponent) const {
+    bool UIInputRouter::Contains(const SR_HTYPES_NS::Ref<UIComponent>& pComponent) const {
         if (!pComponent || !pComponent->IsComponentValid()) {
             return false;
         }
@@ -200,7 +200,7 @@ namespace SR_UTILS_NS {
         return available;
     }
 
-    SR_HTYPES_NS::SharedPtr<UIComponent> UIInputRouter::HitTest(const PointerEvent& event) const {
+    SR_HTYPES_NS::Ref<UIComponent> UIInputRouter::HitTest(const PointerEvent& event) const {
         if (!m_requiresPolling && m_hitValid && m_hitRevision == m_revision && m_pHitModal == m_modal.Get()
             && m_hitEvent.pointerId == event.pointerId && m_hitEvent.device == event.device
             && m_hitEvent.phase == event.phase && m_hitEvent.button == event.button && m_hitEvent.space == event.space
@@ -211,7 +211,7 @@ namespace SR_UTILS_NS {
         }
         SR_TRACY_ZONE;
         const uint64_t revision = m_revision;
-        SR_HTYPES_NS::SharedPtr<UIComponent> pHit;
+        SR_HTYPES_NS::Ref<UIComponent> pHit;
         for (auto it = m_targets.rbegin(); it != m_targets.rend(); ++it) {
             if (Contains(*it) && (*it)->GetUIInputTarget()->HitTest(event)) {
                 pHit = *it;
@@ -294,7 +294,7 @@ namespace SR_UTILS_NS {
                 if (!pTarget->CanDrag()) {
                     for (auto pParent = pHit->GetSceneObject()->GetParent(); pParent && !pointer.pDragCandidate; pParent = pParent->GetParent()) {
                         for (auto&& pComponent : pParent->GetComponents()) {
-                            SR_HTYPES_NS::SharedPtr<UIComponent> pUI(UIComponent::TryGet(pComponent ? pComponent->BaseComponent() : nullptr));
+                            SR_HTYPES_NS::Ref<UIComponent> pUI(UIComponent::TryGet(pComponent ? pComponent->BaseComponent() : nullptr));
                             if (Contains(pUI) && pUI->GetUIInputTarget() && pUI->GetUIInputTarget()->IsInteractable() && pUI->GetUIInputTarget()->CanDrag()) {
                                 pointer.pDragCandidate = pUI;
                                 break;
@@ -353,7 +353,7 @@ namespace SR_UTILS_NS {
             while (pParent && !handled) {
                 const auto pNext = pParent->GetParent();
                 for (auto&& pComponent : pParent->GetComponents()) {
-                    SR_HTYPES_NS::SharedPtr<UIComponent> pUI(UIComponent::TryGet(pComponent ? pComponent->BaseComponent() : nullptr));
+                    SR_HTYPES_NS::Ref<UIComponent> pUI(UIComponent::TryGet(pComponent ? pComponent->BaseComponent() : nullptr));
                     if (Contains(pUI) && pUI->GetUIInputTarget() && pUI->GetUIInputTarget()->IsInteractable()) {
                         handled = pUI->GetUIInputTarget()->Scroll(event.scroll);
                         if (handled) {

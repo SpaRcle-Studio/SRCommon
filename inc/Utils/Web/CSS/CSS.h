@@ -8,7 +8,7 @@
 #include <Utils/Web/CSS/CSSSizeValue.h>
 #include <Utils/Web/CSS/CSSColor.h>
 #include <Utils/Web/CSS/CSSEnums.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Profile/TracyContext.h>
 #include <Utils/Debug.h>
 
@@ -59,10 +59,10 @@ namespace SR_UTILS_NS::Web {
         CSSBoxSizing boxSizing = CSSBoxSizing::ContentBox;
     };
 
-    class CSS : public SR_HTYPES_NS::SharedPtr<CSS> {
-        using Super = SR_HTYPES_NS::SharedPtr<CSS>;
+    class CSS : public SR_HTYPES_NS::RefObject<CSS> {
+        using Super = SR_HTYPES_NS::RefObject<CSS>;
     public:
-        using Ptr = SR_HTYPES_NS::SharedPtr<CSS>;
+        using Ptr = SR_HTYPES_NS::Ref<CSS>;
 
     public:
         CSS();

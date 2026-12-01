@@ -474,20 +474,23 @@ namespace SR_UTILS_NS::Reflection {
                     SRHalt("DeserializeValue() : SharedPtr type is not resolved: {}", typeInfo.name);
                     return false;
                 }
-                auto&& pSharedPtr = (SR_HTYPES_NS::SharedPtrBase*)typeInfo.vtable.pGetTypeController(value.GetStorage());
+                const SR_HTYPES_NS::RefAccessor accessor(typeInfo.vtable.pGetTypeController(value.GetStorage()), typeInfo.vtable.pRefOps);
                 auto&& pNewObject = Factory::Instance().CreateBase(typeInfo.pNext[0]->name);
                 if (!pNewObject) {
                     SRHalt("DeserializeValue() : failed to create object of type: {}", typeInfo.pNext[0]->name);
                     return false;
                 }
-                auto&& pNewObjectShared = dynamic_cast<SR_HTYPES_NS::SharedPtrBase*>(pNewObject);
-                if (!pNewObjectShared) {
-                    SRHalt("DeserializeValue() : failed to cast object of type: {} to SharedPtrBase", typeInfo.pNext[0]->name);
+                auto&& pNewRefObject = dynamic_cast<SR_HTYPES_NS::RefObjectBase*>(pNewObject);
+                if (!pNewRefObject) {
+                    SRHalt("DeserializeValue() : failed to cast object of type: {} to RefObject", typeInfo.pNext[0]->name);
                     delete pNewObject;
                     return false;
                 }
-                pSharedPtr->SetPointerFromBase(pNewObjectShared);
-                if (auto&& pSerializable = dynamic_cast<Serializable*>(pNewObjectShared)) {
+                if (!accessor.AssignSRClass(pNewObject)) {
+                    pNewRefObject->GetRefControlBlock()->DestroyObject();
+                    return false;
+                }
+                if (auto&& pSerializable = dynamic_cast<Serializable*>(pNewObject)) {
                     return pSerializable->Load(deserializer);
                 }
                 return true;

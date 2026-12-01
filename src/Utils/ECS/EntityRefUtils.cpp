@@ -13,11 +13,11 @@
 #include <Codegen/EntityRefUtils.generated.hpp>
 
 namespace SR_UTILS_NS::EntityRefUtils {
-    EntityRefUtils::OwnerRef::OwnerRef(const SR_HTYPES_NS::SharedPtr<Entity>& ptr)
+    EntityRefUtils::OwnerRef::OwnerRef(const SR_HTYPES_NS::Ref<Entity>& ptr)
         : pEntity(ptr)
     { }
 
-    EntityRefUtils::OwnerRef::OwnerRef(const SR_HTYPES_NS::SharedPtr<SR_WORLD_NS::Scene>& ptr)
+    EntityRefUtils::OwnerRef::OwnerRef(const SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene>& ptr)
         : pScene(ptr)
     { }
 
@@ -106,7 +106,7 @@ namespace SR_UTILS_NS::EntityRefUtils {
 
                     uint16_t index = item.index;
                     for (auto&& pComponent : components) {
-                        SRAssert1Once(pComponent->Valid());
+                        SRAssert1Once(pComponent.Valid());
 
                         if (pComponent->GetMeta()->GetFactoryName() != item.name) {
                             continue;

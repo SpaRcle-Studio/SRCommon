@@ -245,9 +245,7 @@ namespace SR_UTILS_NS::Web {
 
     /// ----------------------------------------------------------------------------------------------------------------
 
-    CSS::CSS()
-        : Super(this, SR_UTILS_NS::SharedPtrPolicy::Automatic)
-    { }
+    CSS::CSS() { }
 
     String CSS::ToString(uint16_t depth) const {
         String result;

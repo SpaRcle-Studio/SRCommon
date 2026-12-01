@@ -7,7 +7,7 @@
 
 #include <Utils/FileSystem/File.h>
 #include <Utils/Common/Singleton.h>
-#include <Utils/Types/SharedPtr.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/SortedVector.h>
 
 #ifdef ReplaceFile

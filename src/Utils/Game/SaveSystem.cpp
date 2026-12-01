@@ -15,7 +15,6 @@ namespace SR_UTILS_NS {
 
     SaveSlot::SaveSlot()
         : Serializable()
-        , SR_HTYPES_NS::SharedPtr<SaveSlot>(this, SharedPtrPolicy::Automatic)
     {
         m_state.SetNull();
         m_metadata.MakeObject();

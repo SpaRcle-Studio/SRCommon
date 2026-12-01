@@ -159,9 +159,9 @@ namespace SR_WORLD_NS {
         }
 
         static auto&& destroySceneFn = [](Scene::Ptr& pScene) {
-            pScene.AutoFree([](SR_WORLD_NS::Scene* pScene, SR_HTYPES_NS::SharedPtrDynamicData* pControl) {
+            pScene.AutoFree([](SR_WORLD_NS::Scene* pScene, SR_HTYPES_NS::RefControlBlock* pControl) {
                 pScene->Destroy();
-                pControl->deleter(static_cast<void*>(pScene));
+                pControl->DeleteObject();
             });
         };
 
@@ -210,9 +210,9 @@ namespace SR_WORLD_NS {
 
         RemoveComponents();
 
-        m_logic.AutoFree([](SceneLogic* pLogic, SR_HTYPES_NS::SharedPtrDynamicData* pControl) {
+        m_logic.AutoFree([](SceneLogic* pLogic, SR_HTYPES_NS::RefControlBlock* pControl) {
             pLogic->Destroy();
-            pControl->deleter(static_cast<void*>(pLogic));
+            pControl->DeleteObject();
         });
 
         if (Debug::Instance().GetLevel() > Debug::Level::None) {
@@ -617,7 +617,7 @@ namespace SR_WORLD_NS {
         }
     }
 
-    const SR_HTYPES_NS::SharedPtr<SR_UTILS_NS::EntityController>& Scene::GetEntityController() const {
+    const SR_HTYPES_NS::Ref<SR_UTILS_NS::EntityController>& Scene::GetEntityController() const {
         return m_pEntityController;
     }
 
