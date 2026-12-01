@@ -181,6 +181,7 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern void ReleaseCursorConfinement(); // TODO: add ability to confine cursor to a specific window
     SR_COMMON_DLL_API extern void SetThreadPriority(void* nativeHandle, ThreadPriority priority);
     SR_COMMON_DLL_API extern void CopyPermissions(const SR_UTILS_NS::Path& source, const SR_UTILS_NS::Path& destination);
+    SR_COMMON_DLL_API extern bool SetExecutablePermission(const SR_UTILS_NS::Path& path);
     /// Writes .ico data into the executable resources (Windows host only).
     SR_COMMON_DLL_API extern bool SetExecutableIcon(const SR_UTILS_NS::Path& executable, SR_UTILS_NS::StringView icon);
 

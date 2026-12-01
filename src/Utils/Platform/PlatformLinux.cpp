@@ -207,6 +207,23 @@ namespace SR_PLATFORM_NS {
         close(destinationHandle);
     }
 
+    bool SetExecutablePermission(const SR_UTILS_NS::Path& path) {
+        struct stat fileStat{};
+        if (stat(path.c_str(), &fileStat) != 0) {
+            SR_ERROR("Platform::SetExecutablePermission() : failed to stat file!\n\tPath: {}\n\tError: {}",
+                path.ToStringView(), SR_UTILS_NS::GetErrorString(errno));
+            return false;
+        }
+
+        if (chmod(path.c_str(), fileStat.st_mode | S_IXUSR | S_IXGRP | S_IXOTH) != 0) {
+            SR_ERROR("Platform::SetExecutablePermission() : failed to change file mode!\n\tPath: {}\n\tError: {}",
+                path.ToStringView(), SR_UTILS_NS::GetErrorString(errno));
+            return false;
+        }
+
+        return true;
+    }
+
     void* GetInstance() {
         SRHaltOnce("Not implemented!");
         return nullptr;

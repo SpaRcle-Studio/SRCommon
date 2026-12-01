@@ -150,6 +150,10 @@ namespace SR_PLATFORM_NS {
         /// do nothing
     }
 
+    bool SetExecutablePermission(const Path& path) {
+        return true;
+    }
+
 #ifndef SR_EMSCRIPTEN
     void AccumulateMouseDelta(const SR_MATH_NS::FVector2& delta) {
         SRHalt("Platform::AccumulateMouseDelta() : not implemented!");

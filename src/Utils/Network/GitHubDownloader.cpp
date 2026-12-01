@@ -321,18 +321,83 @@ namespace SR_NETWORK_NS {
         return m_tree;
     }
 
-    bool GitHubDownloader::CloneRepo(GitHubCloneContext context, StringView targetFolder) {
+    static bool ResolveGitExecutablePath(Path& gitPath) {
     #ifdef SR_WIN32
-        auto&& gitPath = CoreResLoader::GetResPath().Concat("Engine/Utilities/git2.exe");
+        constexpr StringView gitName = "git2.exe";
     #else
-        auto&& gitPath = CoreResLoader::GetResPath().Concat("Engine/Utilities/git2");
+        constexpr StringView gitName = "git2";
     #endif
-        SR_UTILS_NS::VFS::Instance().ResolvePath(gitPath, SR_UTILS_NS::FileMode::Read);
+        static std::mutex extractMutex;
+        static Path extractedPath;
+
+        std::lock_guard lock(extractMutex);
+
+        if (!extractedPath.empty()) {
+            gitPath = extractedPath;
+            return true;
+        }
+
+    #ifndef SR_WIN32
+        if (system("git --version > /dev/null 2>&1") == 0) {
+            extractedPath = "git";
+            gitPath = extractedPath;
+            return true;
+        }
+
+        SR_WARN("GitHubDownloader::ResolveGitExecutablePath() : system git is not found, using bundled \"{}\"...", gitName);
+    #endif
+
+        gitPath = CoreResLoader::GetResPath().Concat("Engine/Utilities").Concat(gitName);
+        if (SR_UTILS_NS::VFS::Instance().ResolvePath(gitPath, SR_UTILS_NS::FileMode::Read, false)) {
+            extractedPath = gitPath;
+            return true;
+        }
+
+        /// в упакованной сборке утилита лежит только во встроенном архиве ресурсов, а запустить можно лишь файл на диске
+        const Path sourcePath = CoreResLoader::GetResPath().Concat("Engine/Utilities").Concat(gitName);
+        const Path cacheFolder = CoreResLoader::GetCachePath().Concat("Utilities");
+        Path cachedPath = cacheFolder.Concat(gitName);
+
+        if (!SR_UTILS_NS::VFS::Instance().CreateDirectories(cacheFolder.ToStringView()) ||
+            !SR_UTILS_NS::VFS::Instance().Copy(sourcePath.ToStringView(), cachedPath.ToStringView()) ||
+            !SR_UTILS_NS::VFS::Instance().ResolvePath(cachedPath, SR_UTILS_NS::FileMode::Read) ||
+            !SR_PLATFORM_NS::SetExecutablePermission(cachedPath)
+        ) {
+            SR_ERROR("GitHubDownloader::ResolveGitExecutablePath() : failed to find or extract \"{}\"!", sourcePath);
+            gitPath.clear();
+            return false;
+        }
+
+        extractedPath = cachedPath;
+        gitPath = cachedPath;
+        return true;
+    }
+
+    bool GitHubDownloader::CloneRepo(GitHubCloneContext context, StringView targetFolder) {
+        Path gitPath;
+        if (!ResolveGitExecutablePath(gitPath)) {
+            return false;
+        }
+
+        if (targetFolder.empty()) {
+            SR_ERROR("GitHubDownloader::CloneRepo() : target folder is empty!");
+            return false;
+        }
 
         String branch = context.branch.empty() ? String() : " -b {} "_format(context.branch);
-        auto&& command = "\"{}\" clone {} {} {} --depth {}"_format(gitPath, context.url, targetFolder, branch, context.depth);
+        auto&& command = "\"{}\" clone {} \"{}\" {} --depth {}"_format(gitPath, context.url, targetFolder, branch, context.depth);
+    #ifdef SR_WIN32
+        /// cmd.exe снимает внешние кавычки, если строка начинается с кавычки и содержит их больше двух
+        command = "\"" + command + "\"";
+    #endif
         SR_SYSTEM_LOG("GitHubDownloader::CloneRepo() : cloning repository...\n\tCommand: " + command);
-        system(command.c_str());
+
+        const int32_t result = system(command.c_str());
+        if (result != 0) {
+            SR_ERROR("GitHubDownloader::CloneRepo() : git exited with code {}!", result);
+            return false;
+        }
+
         return true;
     }
 
