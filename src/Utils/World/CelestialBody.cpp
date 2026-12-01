@@ -185,6 +185,21 @@ namespace SR_UTILS_NS {
         return 2.0 * SR_PI * std::sqrt(m_semiMajorAxis * m_semiMajorAxis * m_semiMajorAxis / pParent->GetGravitationalParameter());
     }
 
+    SR_MATH_NS::FVector3 CelestialBody::GetBodyStarDirectionAt(double_t time) const {
+        auto&& pStar = GetRootBody();
+        if (pStar == this) {
+            return SR_MATH_NS::FVector3();
+        }
+
+        const SR_MATH_NS::Vector3<double_t> toStar = pStar->GetAbsolutePosition(time) - GetAbsolutePosition(time);
+        const double_t distance = toStar.Length();
+        if (distance <= 0.0) {
+            return SR_MATH_NS::FVector3();
+        }
+
+        return InertialToBody(toStar / distance, time).Cast<float_t>();
+    }
+
     float_t CelestialBody::GetAngularRadius() const noexcept {
         if (m_observerDistance <= m_radius) {
             return static_cast<float_t>(SR_PI * 0.5);

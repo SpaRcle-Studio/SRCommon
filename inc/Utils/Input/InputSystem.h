@@ -11,6 +11,7 @@
 #include <Utils/Input/KeyCodes.h>
 #include <Utils/Math/Rect.h>
 #include <Utils/Math/Vector2.h>
+#include <Utils/Types/String.h>
 
 namespace SR_UTILS_NS {
     SR_ENUM_NS_CLASS_T(CursorLockMode, uint8_t, Everywhere, Editor, PlayMode);
@@ -91,6 +92,24 @@ namespace SR_UTILS_NS {
 
         SR_NODISCARD KeyStates GetKeyStates() const { return m_keys; }
 
+        /// Ввод текста забирает клавиатуру: GetKey* (игра, навигация UI) возвращают false, пока владелец
+        /// не отпустит её; владелец читает клавиши через *Raw. Мышь не захватывается
+        void CaptureKeyboard(const void* pOwner);
+        void ReleaseKeyboard(const void* pOwner);
+        /// @method @evaluate
+        SR_NODISCARD bool IsKeyboardCaptured() const { return m_pKeyboardOwner != nullptr; }
+        /// Состояние клавиши без учета захвата клавиатуры
+        /// @method @evaluate
+        SR_NODISCARD bool GetKeyDownRaw(KeyCode key) const;
+        /// @method @evaluate
+        SR_NODISCARD bool GetKeyRaw(KeyCode key) const;
+
+        /// Текст, набранный за кадр (UTF-8, раскладка учтена), без управляющих символов
+        /// @method @evaluate
+        SR_NODISCARD const String& GetTextInput() const noexcept { return m_frameText; }
+        /// Номер кадра ввода: отличает ввод кадра, в котором что-то началось, от следующих
+        SR_NODISCARD uint64_t GetUpdateIndex() const noexcept { return m_updateIndex; }
+
         void LockCursor(CursorLockInfo& info);
         void UnlockCursor(const CursorLockInfo& info);
 
@@ -101,6 +120,7 @@ namespace SR_UTILS_NS {
         void SetCursorVisible(bool isVisible);
         void Reset();
         void SetState(uint16_t keyIndex, State state);
+        SR_NODISCARD bool IsKeyCaptured(KeyCode key) const;
         void UpdateMouse(float_t dt);
         void UpdateKeyboard();
 
@@ -110,6 +130,9 @@ namespace SR_UTILS_NS {
         std::array<Vector<CursorLockInfo>, 3> m_cursorLocks;
         Vector<InputTextEvent> m_textEvents;
         Vector<const void*> m_customCursors;
+        const void* m_pKeyboardOwner = nullptr;
+        String m_frameText;
+        uint64_t m_updateIndex = 0;
 
         SR_MATH_NS::FVector2 m_mouseDrag;
         SR_MATH_NS::FVector2 m_mouse;

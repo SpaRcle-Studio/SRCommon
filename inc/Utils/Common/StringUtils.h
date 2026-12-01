@@ -54,6 +54,23 @@ namespace SR_UTILS_NS {
         String FloatToString(float_t value, uint32_t precision);
         /// @method @evaluate
         String IntToString(int64_t value);
+        /// @method @evaluate
+        String DoubleToString(double_t value, uint32_t precision);
+
+        /// Слова - части строки между пробельными символами
+        /// @method @evaluate
+        uint32_t GetWordCount(StringView source);
+        /// Слово с номером index, пустая строка - слов меньше
+        /// @method @evaluate
+        String GetWord(StringView source, uint32_t index);
+        /// Остаток строки начиная со слова index, без пробелов по краям
+        /// @method @evaluate
+        String GetWordsFrom(StringView source, uint32_t index);
+        /// Строка целиком - число (целое, дробное, с экспонентой)
+        /// @method @evaluate
+        bool IsNumber(StringView source);
+        /// @method @evaluate
+        double_t ToDouble(StringView source, double_t fallback);
 
         void Base64Decode(StringView source, String& base64);
         void Base64Encode(StringView base64, String& result);

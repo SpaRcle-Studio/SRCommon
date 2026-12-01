@@ -10,6 +10,7 @@
 
 namespace SR_UTILS_NS {
     /// Время вселенной и система отсчета для небесных тел (CelestialBody) сцены.
+    /// Время вселенной = эпоха сцены (universeTime) + игровое время (GameClock): скорость и пауза - у часов.
     /// Сцена живет в осях опорного тела: оно неподвижно, его центр - CelestialBody::GetSceneCenter, оси - оси сцены.
     /// Суточное вращение и орбита опорного тела переносятся на остальные тела (направления на них) и на небо
     /// (GetSkyRotation - поворот осей сцены в инерциальные, для звезд). Без опорного тела оси сцены - инерциальные.
@@ -32,18 +33,18 @@ namespace SR_UTILS_NS {
         /// Считает тела и в редакторе: положение светил видно и меняется правкой universeTime
         SR_NODISCARD bool ExecuteInEditMode() const override { return true; }
 
-        /// isRunning - сцена симулируется (время идет, опорное тело может смениться), иначе время стоит,
-        /// кроме simulateInEditMode
+        /// isRunning - сцена симулируется (игровое время идет, опорное тело может смениться). Вне симуляции
+        /// игровое время стоит, а simulateInEditMode двигает эпоху сцены
         void Update(const SR_MATH_NS::FVector3& observerPosition, float_t dt, bool isRunning);
 
         /// @method @evaluate
-        SR_NODISCARD double_t GetUniverseTime() const noexcept { return m_universeTime; }
-        /// @method
-        void SetUniverseTime(double_t time) noexcept { m_universeTime = time; }
+        SR_NODISCARD double_t GetUniverseTime() const noexcept;
+        /// Время вселенной в момент игрового времени gameTime (GameClock)
         /// @method @evaluate
-        SR_NODISCARD float_t GetTimeScale() const noexcept { return m_timeScale; }
+        SR_NODISCARD double_t GetUniverseTimeAt(double_t gameTime) const noexcept { return m_universeTime + gameTime; }
+        /// Сдвигает эпоху сцены так, чтобы текущее время вселенной стало time
         /// @method
-        void SetTimeScale(float_t timeScale) noexcept { m_timeScale = SR_MAX(timeScale, 0.f); }
+        void SetUniverseTime(double_t time) noexcept;
 
         SR_NODISCARD CelestialBody* GetReferenceBody() const noexcept { return m_referenceBody.GetRaw(); }
 
@@ -106,10 +107,10 @@ namespace SR_UTILS_NS {
 
         /// @property @tooltip(Body the scene is attached to: it does not move or rotate, everything else moves around it)
         EntityRef<CelestialBody> m_referenceBody;
-        /// @property @tooltip(Universe time, seconds. Positions of all bodies are defined by it)
+        /// @property @tooltip(Universe time at the game time 0, seconds. Positions of all bodies are defined by the universe time = this + game time)
         double_t m_universeTime = 0.0;
-        /// @property @tooltip(Universe seconds per game second)
-        float_t m_timeScale = 1.f;
+        /// @property @tooltip(Universe seconds per real second when simulating outside of the play mode)
+        float_t m_editTimeScale = 1.f;
         /// @property @tooltip(Advance the universe time outside of the play mode too (editor))
         bool m_simulateInEditMode = false;
         /// @property @tooltip(Oriented objects (lights) are rotated only when the direction changes by more than this angle, degrees)
@@ -123,6 +124,9 @@ namespace SR_UTILS_NS {
 
         SR_MATH_NS::FVector4 m_skyRotation = SR_MATH_NS::FVector4(0.f, 0.f, 0.f, 1.f);
         SR_MATH_NS::FVector3 m_referenceStarDirection;
+        /// Время прошлого Update: игровые часы двигаются до него, шаг виден только по разнице
+        double_t m_lastUniverseTime = 0.0;
+        bool m_hasLastUniverseTime = false;
 
     };
 }

@@ -633,6 +633,104 @@ namespace SR_UTILS_NS {
         return "{}"_format(value);
     }
 
+    String StringUtils::DoubleToString(double_t value, uint32_t precision) {
+        return "{:.{}f}"_format(value, precision);
+    }
+
+    uint32_t StringUtils::GetWordCount(StringView source) {
+        uint32_t count = 0;
+        bool isInWord = false;
+
+        for (SizeType i = 0; i < source.size(); ++i) {
+            const bool isSpace = std::isspace(static_cast<unsigned char>(source[i])) != 0;
+            if (!isSpace && !isInWord) {
+                ++count;
+            }
+            isInWord = !isSpace;
+        }
+
+        return count;
+    }
+
+    String StringUtils::GetWord(StringView source, uint32_t index) {
+        uint32_t current = 0;
+        SizeType i = 0;
+
+        while (i < source.size()) {
+            while (i < source.size() && std::isspace(static_cast<unsigned char>(source[i])) != 0) {
+                ++i;
+            }
+
+            const SizeType begin = i;
+            while (i < source.size() && std::isspace(static_cast<unsigned char>(source[i])) == 0) {
+                ++i;
+            }
+
+            if (begin == i) {
+                break;
+            }
+
+            if (current == index) {
+                return String(source.substr(begin, i - begin));
+            }
+
+            ++current;
+        }
+
+        return String();
+    }
+
+    String StringUtils::GetWordsFrom(StringView source, uint32_t index) {
+        uint32_t current = 0;
+        SizeType i = 0;
+
+        while (i < source.size()) {
+            while (i < source.size() && std::isspace(static_cast<unsigned char>(source[i])) != 0) {
+                ++i;
+            }
+
+            if (i >= source.size()) {
+                break;
+            }
+
+            if (current == index) {
+                SizeType end = source.size();
+                while (end > i && std::isspace(static_cast<unsigned char>(source[end - 1])) != 0) {
+                    --end;
+                }
+                return String(source.substr(i, end - i));
+            }
+
+            while (i < source.size() && std::isspace(static_cast<unsigned char>(source[i])) == 0) {
+                ++i;
+            }
+
+            ++current;
+        }
+
+        return String();
+    }
+
+    bool StringUtils::IsNumber(StringView source) {
+        if (source.empty()) {
+            return false;
+        }
+
+        const String buffer(source);
+        char* pEnd = nullptr;
+        std::strtod(buffer.c_str(), &pEnd);
+        return pEnd == buffer.c_str() + buffer.size();
+    }
+
+    double_t StringUtils::ToDouble(StringView source, double_t fallback) {
+        if (!IsNumber(source)) {
+            return fallback;
+        }
+
+        const String buffer(source);
+        return std::strtod(buffer.c_str(), nullptr);
+    }
+
     String GetErrorString(int err) {
         char buf[256]{};
     #ifdef _WIN32

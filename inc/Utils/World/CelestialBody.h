@@ -60,6 +60,13 @@ namespace SR_UTILS_NS {
         /// Период обращения вокруг родителя (закон Кеплера), 0 - не обращается
         /// @method @evaluate
         SR_NODISCARD double_t GetOrbitalPeriod() const;
+        /// Звездный период вращения, 0 - не вращается
+        /// @method @evaluate
+        SR_NODISCARD double_t GetRotationPeriod() const noexcept { return m_rotationPeriod; }
+        /// Направление от тела на звезду системы в осях тела (полюс +Y) на момент time, у звезды - ноль.
+        /// Широта направления - склонение звезды (сезоны), долгота - местное время суток
+        /// @method @evaluate
+        SR_NODISCARD SR_MATH_NS::FVector3 GetBodyStarDirectionAt(double_t time) const;
 
         /// @method @evaluate
         SR_NODISCARD double_t GetGravitationalParameter() const noexcept { return m_gravitationalParameter; }

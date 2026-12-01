@@ -6,6 +6,7 @@
 #include <Utils/World/Scene.h>
 #include <Utils/ECS/GameObject.h>
 #include <Utils/ECS/Transform.h>
+#include <Utils/Types/GameClock.h>
 
 #include <Codegen/CelestialSystem.generated.hpp>
 
@@ -64,12 +65,14 @@ namespace SR_UTILS_NS {
 
         SR_TRACY_ZONE;
 
-        const double_t previousTime = m_universeTime;
-        if (isRunning || m_simulateInEditMode) {
-            m_universeTime += static_cast<double_t>(dt) * static_cast<double_t>(m_timeScale);
+        if (!isRunning && m_simulateInEditMode) {
+            m_universeTime += static_cast<double_t>(dt) * static_cast<double_t>(m_editTimeScale);
         }
 
-        const double_t time = m_universeTime;
+        const double_t time = GetUniverseTime();
+        const double_t previousTime = m_hasLastUniverseTime ? m_lastUniverseTime : time;
+        m_lastUniverseTime = time;
+        m_hasLastUniverseTime = true;
 
         if (isRunning) {
             KeepFreeObjectsInertial(previousTime, time);
@@ -128,8 +131,16 @@ namespace SR_UTILS_NS {
         }
     }
 
+    double_t CelestialSystem::GetUniverseTime() const noexcept {
+        return GetUniverseTimeAt(SR_HTYPES_NS::GameClock::Instance().GetTime());
+    }
+
+    void CelestialSystem::SetUniverseTime(double_t time) noexcept {
+        m_universeTime = time - SR_HTYPES_NS::GameClock::Instance().GetTime();
+    }
+
     void CelestialSystem::SwitchReference(CelestialBody* pBody) {
-        SwitchReference(pBody, m_universeTime);
+        SwitchReference(pBody, GetUniverseTime());
     }
 
     bool CelestialSystem::SwitchReferenceByName(StringAtom bodyName) {
@@ -141,7 +152,7 @@ namespace SR_UTILS_NS {
             auto&& pBody = static_cast<CelestialBody*>(pComponent);
             auto&& pGameObject = pBody->GetGameObject();
             if (pGameObject && pGameObject->GetName() == bodyName) {
-                SwitchReference(pBody, m_universeTime);
+                SwitchReference(pBody, GetUniverseTime());
                 return true;
             }
         }

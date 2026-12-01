@@ -48,7 +48,8 @@ namespace SR_UTILS_NS {
 
         auto&& mouseState = SR_PLATFORM_NS::GetMouseState();
 
-        m_mouseScroll = m_mouseScrollCurrent;
+        /// Прокрутка приходит и окну без фокуса, если курсор над ним
+        m_mouseScroll = IsAppFocused() ? m_mouseScrollCurrent : SR_MATH_NS::FVector2(0, 0);
         m_mouseScrollCurrent = SR_MATH_NS::FVector2(0, 0);
 
         auto&& pActiveLock = GetActiveLock();
@@ -121,7 +122,8 @@ namespace SR_UTILS_NS {
             SR_PLATFORM_NS::SetCursorLockActive(false);
         #endif
             SetCursorVisible(m_customCursors.empty() || !IsAppFocused());
-            m_mouseDrag = (m_mouse - m_mousePrev);
+            /// Позиция системная: без фокуса курсор ходит по чужим окнам, и его сдвиг - не ввод приложения
+            m_mouseDrag = IsAppFocused() ? (m_mouse - m_mousePrev) : SR_MATH_NS::FVector2(0, 0);
         }
 
         for (uint8_t i = 0; i < 5; ++i) {
@@ -202,7 +204,12 @@ namespace SR_UTILS_NS {
             m_init = true;
         }
 
+        ++m_updateIndex;
+        m_frameText.clear();
+
         for (auto&& event : m_textEvents) {
+            m_frameText.append(event.GetText());
+
             SubscriptionMessage msg;
             msg.SetPointer(INPUT_TEXT_EVENT_DATA_ID, &event);
             Broadcast(INPUT_TEXT_EVENT_ID, msg);
@@ -223,11 +230,29 @@ namespace SR_UTILS_NS {
         PointerInput::Instance().BeginFrame();
     }
 
-    bool Input::GetKeyDown(KeyCode key) { return SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Down); }
+    bool Input::GetKeyDown(KeyCode key) { return !IsKeyCaptured(key) && GetKeyDownRaw(key); }
 
-    bool Input::GetKeyUp(KeyCode key) { return SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Up); }
+    bool Input::GetKeyUp(KeyCode key) { return !IsKeyCaptured(key) && SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Up); }
 
-    bool Input::GetKey(KeyCode key) { return SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Down) || SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Pressed); }
+    bool Input::GetKey(KeyCode key) { return !IsKeyCaptured(key) && GetKeyRaw(key); }
+
+    bool Input::IsKeyCaptured(KeyCode key) const {
+        return m_pKeyboardOwner && static_cast<uint8_t>(key) > static_cast<uint8_t>(KeyCode::MouseButton5);
+    }
+
+    bool Input::GetKeyDownRaw(KeyCode key) const { return SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Down); }
+
+    bool Input::GetKeyRaw(KeyCode key) const { return SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Down) || SR_MATH_NS::IsMaskIncludedSubMask(m_keys[(int)key], State::Pressed); }
+
+    void Input::CaptureKeyboard(const void* pOwner) {
+        m_pKeyboardOwner = pOwner;
+    }
+
+    void Input::ReleaseKeyboard(const void* pOwner) {
+        if (m_pKeyboardOwner == pOwner) {
+            m_pKeyboardOwner = nullptr;
+        }
+    }
 
     SR_MATH_NS::FVector2 Input::GetMouseDrag() { return m_mouseDrag; }
 
@@ -358,6 +383,7 @@ namespace SR_UTILS_NS {
 
     void Input::AddTextEvent(InputTextEvent&& event) {
         SR_TRACY_ZONE;
+        SR_LOCK_GUARD;
         constexpr size_t maxTextEvents = 16;
         if (m_textEvents.size() >= maxTextEvents) {
             m_textEvents.erase(m_textEvents.begin());
