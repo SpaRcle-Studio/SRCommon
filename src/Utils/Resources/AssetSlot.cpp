@@ -91,6 +91,13 @@ namespace SR_UTILS_NS {
         static_cast<AssetSlot&>(clone).CopyFrom(*this);
     }
 
+    SRClass* AssetSlot::GetPropertiesObject() const {
+        if (m_mode == AssetSlotMode::Embedded && m_embedded) {
+            return const_cast<AssetData*>(m_embedded.Get());
+        }
+        return Super::GetPropertiesObject();
+    }
+
     void AssetSlot::Reset() {
         ReleaseAsset();
         m_mode = AssetSlotMode::None;
