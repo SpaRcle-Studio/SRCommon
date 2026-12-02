@@ -32,6 +32,13 @@ namespace SR_UTILS_NS::StringScriptApi {
 
     /// @scriptExtend(graphemeCount) @scriptOwners(String, StringView)
     SR_COMMON_DLL_API uint32_t GraphemeCount(StringView self);
+    /// Байтовые смещения начал графем, за один проход: число графем префикса длины n - количество начал меньше n
+    /// @scriptExtend @scriptOwners(String, StringView)
+    SR_COMMON_DLL_API Vector<uint32_t> GraphemeStarts(StringView self);
+
+    /// FNV-1a 64 по байтам UTF-8: не зависит от платформы и запуска, годится для сохранений
+    /// @scriptExtend @scriptOwners(String, StringView)
+    SR_COMMON_DLL_API uint64_t Fnv1a64(StringView self);
 
     /// @scriptExtend(starts_with) @scriptOwners(String, StringView)
     SR_COMMON_DLL_API bool StartsWith(StringView self, StringView prefix);
@@ -109,6 +116,9 @@ namespace SR_UTILS_NS::StringScriptApi {
     SR_COMMON_DLL_API String FromFloat(double_t value, uint32_t precision);
     /// @script @scriptNamespace(String)
     SR_COMMON_DLL_API String Join(const Vector<String>& parts, StringView separator);
+    /// Шестнадцатеричная запись в нижнем регистре, дополненная нулями слева до width цифр
+    /// @script @scriptNamespace(String)
+    SR_COMMON_DLL_API String ToHex(uint64_t value, uint32_t width = 16);
 
     /// Дописывает текст без разделителя, в отличие от Path::Concat
     /// @scriptExtend @scriptOperator(Add)

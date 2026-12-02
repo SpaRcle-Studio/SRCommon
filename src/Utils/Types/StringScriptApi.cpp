@@ -61,6 +61,33 @@ namespace SR_UTILS_NS::StringScriptApi {
         return count;
     }
 
+    Vector<uint32_t> GraphemeStarts(StringView self) {
+        static thread_local Vector<Localization::GraphemeCodepoint> codepoints;
+        uint32_t count = 0;
+        Vector<uint32_t> starts;
+        if (!Localization::DecodeGraphemes(self, codepoints, count)) {
+            Reflection::RaiseNativeError("Invalid UTF-8 string");
+            return starts;
+        }
+
+        starts.reserve(count);
+        for (auto&& codepoint : codepoints) {
+            if (codepoint.grapheme == starts.size()) {
+                starts.emplace_back(static_cast<uint32_t>(codepoint.byteOffset));
+            }
+        }
+        return starts;
+    }
+
+    uint64_t Fnv1a64(StringView self) {
+        uint64_t hash = 0xcbf29ce484222325ull;
+        for (SizeType i = 0; i < self.size(); ++i) {
+            hash ^= static_cast<uint8_t>(self[i]);
+            hash *= 0x100000001b3ull;
+        }
+        return hash;
+    }
+
     bool StartsWith(StringView self, StringView prefix) {
         return self.starts_with(prefix);
     }
@@ -317,6 +344,10 @@ namespace SR_UTILS_NS::StringScriptApi {
             result += parts[i];
         }
         return result;
+    }
+
+    String ToHex(uint64_t value, uint32_t width) {
+        return "{:0{}x}"_format(value, width);
     }
 
     Path Append(const Path& self, const String& suffix) {
