@@ -42,15 +42,7 @@ namespace SR_MATH_NS {
     }
 
     float_t MathUtils::LerpAngle(float_t a, float_t b, float_t t) const {
-        auto delta = std::fmod(b - a, 360.f);
-        if (delta > 180.f) {
-            delta -= 360.f;
-        }
-        else if (delta < -180.f) {
-            delta += 360.f;
-        }
-
-        return a + delta * t;
+        return SR_MATH_NS::LerpAngle(a, b, t);
     }
 
     Quaternion MathUtils::QuaternionFromEulerAngles(float_t pitch, float_t yaw, float_t roll) const {

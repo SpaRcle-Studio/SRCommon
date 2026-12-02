@@ -72,11 +72,11 @@
 
 namespace SR_MATH_NS {
     /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
-    template<typename T> SR_NODISCARD constexpr std::enable_if_t<std::is_arithmetic_v<T>, T> Min(T a, T b) noexcept { return a < b ? a : b; }
+    template<typename T> SR_NODISCARD constexpr T Min(T a, T b) noexcept requires std::is_arithmetic_v<T> { return a < b ? a : b; }
     /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
-    template<typename T> SR_NODISCARD constexpr std::enable_if_t<std::is_arithmetic_v<T>, T> Max(T a, T b) noexcept { return a > b ? a : b; }
+    template<typename T> SR_NODISCARD constexpr T Max(T a, T b) noexcept requires std::is_arithmetic_v<T> { return a > b ? a : b; }
     /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
-    template<typename T> SR_NODISCARD constexpr std::enable_if_t<std::is_arithmetic_v<T>, T> Pow(T a, T b) noexcept { return static_cast<T>(std::pow(static_cast<double_t>(a), static_cast<double_t>(b))); }
+    template<typename T> SR_NODISCARD constexpr T Pow(T a, T b) noexcept requires std::is_arithmetic_v<T> { return static_cast<T>(std::pow(static_cast<double_t>(a), static_cast<double_t>(b))); }
 
     SR_COMMON_DLL_API extern bool HasSSE41();
 
@@ -261,6 +261,19 @@ namespace SR_MATH_NS {
     /// @script(Lerp) @scriptNamespace(Math)
     static SR_FORCE_INLINE float_t Mix(float_t a, float_t b, float_t t) {
         return static_cast<float_t>(Mix(static_cast<double_t>(a), static_cast<double_t>(b), static_cast<double_t>(t)));
+    }
+
+    /// @script @scriptNamespace(Math)
+    static SR_FORCE_INLINE float_t LerpAngle(float_t fromDegrees, float_t toDegrees, float_t t) {
+        float_t delta = std::fmod(toDegrees - fromDegrees, 360.f);
+        if (delta > 180.f) {
+            delta -= 360.f;
+        }
+        else if (delta < -180.f) {
+            delta += 360.f;
+        }
+
+        return fromDegrees + delta * t;
     }
 
     template<typename T, bool = std::is_enum_v<T>>
