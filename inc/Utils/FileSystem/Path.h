@@ -38,8 +38,10 @@ namespace SR_UTILS_NS {
         Path& operator=(const StringView& path);
         Path& operator=(const char* path);
         Path& operator=(std::string_view path);
+        /// @script
         bool operator==(const Path& path) const noexcept;
         char operator[](size_t index) const noexcept;
+        /// @script
         bool operator<(const Path& path) const noexcept;
         bool operator>(const Path& path) const noexcept;
 
@@ -49,6 +51,7 @@ namespace SR_UTILS_NS {
 
         bool CreateDirectories() const;
 
+        /// @script
         void Normalize();
 
         void clear();
@@ -58,6 +61,7 @@ namespace SR_UTILS_NS {
 
         SR_NODISCARD bool Copy(const Path& destination) const;
 
+        /// @script
         SR_NODISCARD String ToString() const;
         SR_NODISCARD String ConvertToFileName() const;
         SR_NODISCARD const String& ToStringRef() const;
@@ -72,33 +76,46 @@ namespace SR_UTILS_NS {
         SR_NODISCARD uint64_t size() const;
         SR_NODISCARD String& GetInternalUnsafeString();
 
+        /// @script
         SR_NODISCARD Path GetPrevious() const;
+        /// @script
         SR_NODISCARD Path GetFolder() const;
 
         SR_NODISCARD Path Concat(StringAtom path) const;
         SR_NODISCARD Path Concat(std::string_view path) const;
         SR_NODISCARD Path Concat(StringView path) const;
         SR_NODISCARD Path Concat(const char* path) const;
+        /// @script
         SR_NODISCARD Path Concat(const Path& path) const;
+        /// @script
         SR_NODISCARD Path Concat(const String& path) const;
 
         SR_NODISCARD Path ConcatExt(std::string_view ext) const;
         SR_NODISCARD Path ConcatExt(StringView ext) const;
+        /// @script
         SR_NODISCARD Path ConcatExt(const String& ext) const;
         SR_NODISCARD Path ConcatExt(const char* ext) const;
         SR_NODISCARD Path ConcatExt(SR_UTILS_NS::StringAtom ext) const;
 
+        /// @script
         SR_NODISCARD Path RemoveSubPath(const Path& subPath) const;
 
         SR_NODISCARD bool empty() const;
+        /// @script
         SR_NODISCARD bool IsSubPath(const Path& subPath) const;
         SR_NODISCARD bool Contains(const std::string_view& str) const;
+        /// @script
         SR_NODISCARD bool IsHidden() const;
 
+        /// @script
         SR_NODISCARD bool IsDir() const;
+        /// @script
         SR_NODISCARD bool IsFile() const;
+        /// @script
         SR_NODISCARD bool IsExists() const;
+        /// @script
         SR_NODISCARD bool IsAbs() const;
+        /// @script
         SR_NODISCARD bool IsEmpty() const;
 
         SR_NODISCARD bool IsDirectoryEmpty() const;
@@ -110,11 +127,15 @@ namespace SR_UTILS_NS {
         SR_NODISCARD std::string_view GetExtensionView() const;
         SR_NODISCARD std::string_view GetBaseNameView() const;
         SR_NODISCARD std::string_view View() const;
+        /// @script
         SR_NODISCARD String GetExtension() const;
+        /// @script
         SR_NODISCARD String GetBaseName() const;
+        /// @script
         SR_NODISCARD String GetBaseNameAndExt() const;
         SR_NODISCARD std::string_view GetBaseNameAndExtView() const;
         SR_NODISCARD std::string_view GetWithoutExtensionView() const;
+        /// @script
         SR_NODISCARD String GetWithoutExtension() const;
 
     private:
