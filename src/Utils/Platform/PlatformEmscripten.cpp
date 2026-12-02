@@ -20,6 +20,7 @@
 #include <emscripten/html5.h>
 #include <emscripten/heap.h>
 #include <filesystem>
+#include <unistd.h>
 
 #include "../Network/HTTP/EmscriptenHTTPClient.cpp"
 
@@ -652,6 +653,10 @@ namespace SR_PLATFORM_NS {
 
     std::optional<Path> GetApplicationLogPath() {
         return Path("/Persistent/Logs");
+    }
+
+    uint32_t GetCurrentProcessId() {
+        return static_cast<uint32_t>(::getpid());
     }
 
     String GetApplicationName() {

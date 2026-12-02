@@ -20,9 +20,15 @@ namespace SR_HTYPES_NS {
         void Update();
 
         void SetDeltaTime(float_t dt) { m_deltaTime = dt; }
+        void SetRawDeltaTime(float_t dt) { m_rawDeltaTime = dt; }
         void SetFixedDeltaTime(float_t dt) { m_fixedDeltaTime = dt; }
         void SetFixedAlpha(float_t alpha) { m_fixedAlpha = alpha; }
+        void AdvanceFixedTick() noexcept { ++m_fixedTick; }
+        void ResetFixedTick() noexcept { m_fixedTick = 0; }
 
+        /// Номер фиксированного шага симуляции с её запуска. Растет только пока симуляция идет (не на паузе)
+        /// @method @evaluate
+        SR_NODISCARD uint64_t FixedTick() const noexcept { return m_fixedTick; }
         /// @method @evaluate
         SR_NODISCARD float_t FixedDeltaTime() const noexcept { return m_fixedDeltaTime; }
         /// Доля времени от последнего фиксированного шага до следующего (0..1), для интерполяции физики между шагами
@@ -30,6 +36,8 @@ namespace SR_HTYPES_NS {
         SR_NODISCARD float_t FixedAlpha() const noexcept { return m_fixedAlpha; }
         /// @method @evaluate
         SR_NODISCARD float_t DeltaTime() const noexcept { return m_deltaTime; }
+        /// Реальное время кадра без ограничения сверху, в отличие от DeltaTime
+        SR_NODISCARD float_t RawDeltaTime() const noexcept { return m_rawDeltaTime; }
         /// @method @evaluate
         SR_NODISCARD uint64_t Count() const noexcept { return m_timeInfo.load().m_point.time_since_epoch().count(); }
 
@@ -44,8 +52,10 @@ namespace SR_HTYPES_NS {
 
     private:
         float_t m_deltaTime = 0.f;
+        float_t m_rawDeltaTime = 0.f;
         float_t m_fixedDeltaTime = 0.f;
         float_t m_fixedAlpha = 1.f;
+        uint64_t m_fixedTick = 0;
 
         struct TimeInfo {
             TimeInfo() = default;

@@ -67,8 +67,3 @@ if (SR_COMMON_ASIO)
     target_link_libraries(Utils PUBLIC asio)
     target_compile_definitions(Utils PUBLIC SR_COMMON_ASIO)
 endif()
-
-if (SR_COMMON_GNS)
-    target_link_libraries(Utils PUBLIC GameNetworkingSockets_s)
-    target_compile_definitions(Utils PUBLIC SR_COMMON_GNS)
-endif()

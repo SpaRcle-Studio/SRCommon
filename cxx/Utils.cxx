@@ -5,11 +5,7 @@
 #endif
 
 #ifdef SR_COMMON_ASIO
-    #include "../src/Utils/Network/Asio/AsioContext.cpp"
-    #include "../src/Utils/Network/Asio/AsioTCPSocket.cpp"
-    #include "../src/Utils/Network/Asio/AsioTCPAcceptor.cpp"
-    #include "../src/Utils/Network/Asio/AsioPinger.cpp"
-    #include "../src/Utils/Network/Asio/AsioICMPSocket.cpp"
+    #include "../src/Utils/Network/Asio/AsioSocketBackend.cpp"
 #endif
 
 #if defined(SR_LINUX) || defined(SR_ANDROID)

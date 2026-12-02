@@ -312,6 +312,10 @@ namespace SR_UTILS_NS::Platform {
         return Path(pAndroidInstance->activity->externalDataPath);
     }
 
+    uint32_t GetCurrentProcessId() {
+        return static_cast<uint32_t>(::getpid());
+    }
+
     String GetApplicationName() {
         return "SREngine";
     }

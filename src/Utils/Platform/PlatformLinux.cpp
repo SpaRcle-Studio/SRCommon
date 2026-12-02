@@ -95,7 +95,7 @@ namespace SR_PLATFORM_NS {
 
     void StdHandler() { SegmentationHandler(1); }
 
-    uint16_t GetCurrentProcessId() { return ::getpid(); }
+    uint32_t GetCurrentProcessId() { return static_cast<uint32_t>(::getpid()); }
 
     void InitSegmentationHandler() {
         signal(SIGSEGV, SegmentationHandler);
