@@ -48,6 +48,7 @@ namespace SR_NETWORK_NS {
 
         SR_NODISCARD uint16_t GetListenPort() const;
         SR_NODISCARD bool IsDatagramActive(ConnectionId connection) const override;
+        SR_NODISCARD uint32_t GetMaxDatagramMessageSize(ConnectionId) const override { return MAX_DATAGRAM_SIZE - DATAGRAM_HEADER_SIZE; }
 
     private:
         /// Меняется при несовместимых изменениях формата кадров

@@ -74,6 +74,10 @@ namespace SR_NETWORK_NS {
         /// Ненадежные сообщения соединения сейчас идут датаграммами, отдельно от надежных
         SR_NODISCARD virtual bool IsDatagramActive(ConnectionId connection) const { return false; }
 
+        /// Самое большое ненадежное сообщение, которое доходит одной датаграммой; больше идет вместе с надежными.
+        /// 0 - ограничения нет
+        SR_NODISCARD virtual uint32_t GetMaxDatagramMessageSize(ConnectionId connection) const { return 0; }
+
     };
 }
 

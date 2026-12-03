@@ -149,6 +149,10 @@ namespace SR_NETWORK_NS {
         return m_pTransport->IsDatagramActive(connection);
     }
 
+    uint32_t SimulatedTransport::GetMaxDatagramMessageSize(ConnectionId connection) const {
+        return m_pTransport->GetMaxDatagramMessageSize(connection);
+    }
+
     double_t SimulatedTransport::GetTime() const {
         return std::chrono::duration<double_t>(SR_HTYPES_NS::Time::ClockT::now() - m_startTime).count();
     }

@@ -44,6 +44,7 @@ namespace SR_NETWORK_NS {
         /// С добавленной задержкой
         SR_NODISCARD float_t GetRoundTripTime(ConnectionId connection) const override;
         SR_NODISCARD bool IsDatagramActive(ConnectionId connection) const override;
+        SR_NODISCARD uint32_t GetMaxDatagramMessageSize(ConnectionId connection) const override;
 
     private:
         struct DelayedMessage {

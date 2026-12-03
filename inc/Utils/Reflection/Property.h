@@ -12,6 +12,7 @@
 #include <Utils/Types/RefObject.h>
 #include <Utils/Types/ArrayVector.h>
 #include <Utils/Types/Function.h>
+#include <Utils/Types/Pair.h>
 #include <Utils/Reflection/Value.h>
 
 namespace SR_UTILS_NS::Reflection {
@@ -21,12 +22,16 @@ namespace SR_UTILS_NS::Reflection {
     class SR_COMMON_DLL_API EditorPropertyParams {
     public:
         using EnumFilterFn = bool(*)(SR_UTILS_NS::SRClass* pClass, SR_UTILS_NS::StringAtom enumValue);
-        using RangeType = std::optional<std::pair<float_t, float_t>>;
+        using RangeType = Pair<float_t, float_t>;
 
         EditorPropertyParams() = default;
 
         EditorPropertyParams& SetEnumFilter(EnumFilterFn filter) noexcept { m_enumFilter = filter; return *this; }
-        EditorPropertyParams& SetRange(float_t min, float_t max) noexcept { m_range = std::make_pair(min, max); return *this; }
+        EditorPropertyParams& SetRange(float_t min, float_t max) noexcept {
+            m_range = RangeType(min, max);
+            m_hasRange = true;
+            return *this;
+        }
         EditorPropertyParams& SetNoHeader() noexcept { m_noHeader = true; return *this; }
         EditorPropertyParams& SetNotNull() noexcept { m_notNull = true; return *this; }
         EditorPropertyParams& SetDontInitNull() noexcept { m_dontInitNull = true; return *this; }
@@ -47,7 +52,8 @@ namespace SR_UTILS_NS::Reflection {
         }
 
         SR_NODISCARD EnumFilterFn GetEnumFilter() const noexcept { return m_enumFilter; }
-        SR_NODISCARD RangeType GetRange() const noexcept { return m_range; }
+        SR_NODISCARD bool HasRange() const noexcept { return m_hasRange; }
+        SR_NODISCARD const RangeType& GetRange() const noexcept { return m_range; }
         SR_NODISCARD StringAtom GetTooltip() const noexcept { return m_tooltip; }
         SR_NODISCARD StringAtom GetGroup() const noexcept { return m_group; }
         SR_NODISCARD float_t GetDragSpeed() const noexcept { return m_dragSpeed; }
@@ -79,13 +85,21 @@ namespace SR_UTILS_NS::Reflection {
         SR_UTILS_NS::StringAtom m_group;
         float_t m_editorWidth = 0.f;
         float_t m_dragSpeed = 1.f;
-        RangeType m_range;
+        RangeType m_range = RangeType(0.f, 0.f);
+        bool m_hasRange = false;
         bool m_noHeader     : 2 = false;
         bool m_notNull      : 2 = false;
         bool m_dontInitNull : 2 = false;
         bool m_debugOnly    : 2 = false;
         Vector<CustomArg> m_customArgs;
 
+    };
+
+    /// Тег свойства: "@replicated", "@repNotify(OnChanged)" в C++ (кодоген) или "[replicated, repNotify(OnChanged)]"
+    /// в скриптах. Что тег значит, знает система, которая его читает (PropertyTags.h)
+    struct PropertyTag {
+        StringAtom name;
+        String argument;
     };
 
     class SR_COMMON_DLL_API Property {
@@ -169,9 +183,25 @@ namespace SR_UTILS_NS::Reflection {
         }
         Property& SetDontScript(bool dontScript) noexcept { m_dontScript = dontScript; return *this; }
         Property& SetDisplayName(const StringAtom& displayName) noexcept { m_displayName = displayName; return *this; }
+        Property& AddTag(const StringAtom& name, StringView argument = StringView()) {
+            m_tags.emplace_back(PropertyTag { name, String(argument) });
+            return *this;
+        }
+
+        SR_NODISCARD const Vector<PropertyTag>& GetTags() const noexcept { return m_tags; }
+        SR_NODISCARD bool HasTag(const StringAtom& name) const noexcept { return FindTag(name) != nullptr; }
+        SR_NODISCARD const PropertyTag* FindTag(const StringAtom& name) const noexcept {
+            for (auto&& tag : m_tags) {
+                if (tag.name == name) {
+                    return &tag;
+                }
+            }
+            return nullptr;
+        }
 
     private:
         EditorPropertyParams m_editorParams;
+        Vector<PropertyTag> m_tags;
         mutable RawPointerHolder<Reflection::Value> m_defaultValue;
         mutable RawPointerHolder<Reflection::Value> m_resetValue;
         StringAtom m_name;
