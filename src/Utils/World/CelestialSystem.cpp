@@ -148,17 +148,60 @@ namespace SR_UTILS_NS {
             return false;
         }
 
-        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
-            auto&& pBody = static_cast<CelestialBody*>(pComponent);
-            auto&& pGameObject = pBody->GetGameObject();
-            if (pGameObject && pGameObject->GetName() == bodyName) {
-                SwitchReference(pBody, GetUniverseTime());
-                return true;
-            }
+        if (auto&& pBody = FindBody(bodyName)) {
+            SwitchReference(pBody, GetUniverseTime());
+            return true;
         }
 
         SR_WARN("CelestialSystem::SwitchReferenceByName() : body \"{}\" not found!", bodyName.ToStringView());
         return false;
+    }
+
+    CelestialBody* CelestialSystem::FindBody(StringAtom bodyName) const {
+        if (!m_pRegisteredScene) {
+            return nullptr;
+        }
+
+        for (auto&& pComponent : m_pRegisteredScene->GetActiveComponents<CelestialBody>()) {
+            auto&& pBody = static_cast<CelestialBody*>(pComponent);
+            auto&& pGameObject = pBody->GetGameObject();
+            if (pGameObject && pGameObject->GetName() == bodyName) {
+                return pBody;
+            }
+        }
+
+        return nullptr;
+    }
+
+    SR_MATH_NS::Vector3<double_t> CelestialSystem::SceneToBody(const CelestialBody* pBody, const SR_MATH_NS::FVector3& point) const {
+        auto&& pReference = GetReferenceBody();
+        if (pBody == pReference) {
+            return (point - GetReferenceCenter()).CastToDouble();
+        }
+
+        const double_t time = GetUniverseTime();
+        const SR_MATH_NS::Vector3<double_t> offset = SceneToInertial(pReference, point, time) - pBody->GetAbsolutePosition(time);
+        return HasRotatingAxes(pBody) ? pBody->InertialToBody(offset, time) : offset;
+    }
+
+    SR_MATH_NS::FVector3 CelestialSystem::BodyToScene(const CelestialBody* pBody, const SR_MATH_NS::Vector3<double_t>& point) const {
+        auto&& pReference = GetReferenceBody();
+        if (pBody == pReference) {
+            return GetReferenceCenter() + point.Cast<float_t>();
+        }
+
+        const double_t time = GetUniverseTime();
+        return InertialToScene(pReference, pBody->GetAbsolutePosition(time) + SceneDirectionToInertial(pBody, point, time), time);
+    }
+
+    SR_MATH_NS::Quaternion CelestialSystem::SceneToBodyRotation(const CelestialBody* pBody, const SR_MATH_NS::Quaternion& rotation) const {
+        auto&& pReference = GetReferenceBody();
+        return pBody == pReference ? rotation : ConvertRotation(pReference, pBody, rotation, GetUniverseTime());
+    }
+
+    SR_MATH_NS::Quaternion CelestialSystem::BodyToSceneRotation(const CelestialBody* pBody, const SR_MATH_NS::Quaternion& rotation) const {
+        auto&& pReference = GetReferenceBody();
+        return pBody == pReference ? rotation : ConvertRotation(pBody, pReference, rotation, GetUniverseTime());
     }
 
     SR_MATH_NS::FVector3 CelestialSystem::GetReferenceCenter() const {
@@ -385,6 +428,12 @@ namespace SR_UTILS_NS {
 
     SR_MATH_NS::FVector3 CelestialSystem::InertialDirectionToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time) {
         return (HasRotatingAxes(pReference) ? pReference->InertialToBody(direction, time) : direction).Cast<float_t>();
+    }
+
+    SR_MATH_NS::Quaternion CelestialSystem::ConvertRotation(const CelestialBody* pFrom, const CelestialBody* pTo, const SR_MATH_NS::Quaternion& rotation, double_t time) {
+        const SR_MATH_NS::FVector3 forward = InertialDirectionToScene(pTo, SceneDirectionToInertial(pFrom, rotation * SR_MATH_NS::FVector3::Forward(), time), time);
+        const SR_MATH_NS::FVector3 up = InertialDirectionToScene(pTo, SceneDirectionToInertial(pFrom, rotation * SR_MATH_NS::FVector3::Up(), time), time);
+        return MakeRotation(forward, up);
     }
 
     bool CelestialSystem::HasRotatingAxes(const CelestialBody* pReference) {
