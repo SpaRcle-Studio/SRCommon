@@ -3,6 +3,7 @@
 //
 
 #include <Utils/Network/SocketTransport.h>
+#include <Utils/Common/Numeric.h>
 
 namespace SR_NETWORK_NS {
     SocketTransport::SocketTransport(const SocketTransportSettings& settings)
@@ -22,7 +23,16 @@ namespace SR_NETWORK_NS {
             return false;
         }
 
-        return m_pBackend->Listen(port);
+        if (!m_pBackend->Listen(port)) {
+            return false;
+        }
+
+        /// Номер порта тот же, что у TCP: клиент берет его из адреса соединения
+        if (!m_pBackend->IsDatagramsOpen() && !m_pBackend->OpenDatagrams(m_pBackend->GetListenPort())) {
+            SR_WARN("SocketTransport::Listen() : unreliable messages will go over TCP");
+        }
+
+        return true;
     }
 
     ConnectionId SocketTransport::Connect(StringView address, uint16_t port) {
@@ -73,6 +83,11 @@ namespace SR_NETWORK_NS {
             return false;
         }
 
+        if (channel == NetworkChannel::Unreliable && CanSendDatagram(pConnection, size)) {
+            SendDatagram(pConnection, DatagramType::Message, pData, size);
+            return true;
+        }
+
         const FrameType type = channel == NetworkChannel::Reliable ? FrameType::Reliable : FrameType::Unreliable;
         return SendFrame(pConnection, type, pData, size);
     }
@@ -115,6 +130,7 @@ namespace SR_NETWORK_NS {
     void SocketTransport::Shutdown() {
         if (m_pBackend) {
             m_pBackend->StopListening();
+            m_pBackend->CloseDatagrams();
         }
 
         for (auto&& pConnection : m_connections) {
@@ -141,6 +157,11 @@ namespace SR_NETWORK_NS {
         return m_pBackend ? m_pBackend->GetListenPort() : static_cast<uint16_t>(0);
     }
 
+    bool SocketTransport::IsDatagramActive(ConnectionId connection) const {
+        Connection* pConnection = FindConnection(connection);
+        return pConnection && pConnection->state == ConnectionState::Open && pConnection->isDatagramActive;
+    }
+
     double_t SocketTransport::GetTime() const {
         return std::chrono::duration<double_t>(SR_HTYPES_NS::Time::ClockT::now() - m_startTime).count();
     }
@@ -158,6 +179,16 @@ namespace SR_NETWORK_NS {
     SocketTransport::Connection* SocketTransport::FindConnectionBySocket(SocketId socket) const {
         for (auto&& pConnection : m_connections) {
             if (pConnection->socket == socket && !pConnection->isClosed) {
+                return pConnection;
+            }
+        }
+
+        return nullptr;
+    }
+
+    SocketTransport::Connection* SocketTransport::FindConnectionByToken(uint64_t token) const {
+        for (auto&& pConnection : m_connections) {
+            if (pConnection->token == token && !pConnection->isClosed) {
                 return pConnection;
             }
         }
@@ -194,6 +225,11 @@ namespace SR_NETWORK_NS {
     void SocketTransport::HandleSocketEvent(SocketEvent& event) {
         if (event.type == SocketEventType::Accepted) {
             AddConnection(event.socket, ConnectionState::Handshake, true);
+            return;
+        }
+
+        if (event.type == SocketEventType::Datagram) {
+            HandleDatagram(event);
             return;
         }
 
@@ -306,8 +342,8 @@ namespace SR_NETWORK_NS {
                 }
                 break;
             case FrameType::Welcome:
-                if (!pConnection->isIncoming && isHandshake && size == 0) {
-                    OpenConnection(pConnection);
+                if (!pConnection->isIncoming && isHandshake && size == WELCOME_SIZE) {
+                    HandleWelcome(pConnection, pData);
                     return;
                 }
                 break;
@@ -379,8 +415,34 @@ namespace SR_NETWORK_NS {
             return;
         }
 
-        SendFrame(pConnection, FrameType::Welcome, nullptr, 0);
+        pConnection->token = m_pBackend->IsDatagramsOpen() ? GenerateToken() : 0;
+
+        std::array<uint8_t, WELCOME_SIZE> welcome { };
+        WriteLittleEndian(welcome.data(), pConnection->token, WELCOME_SIZE);
+        SendFrame(pConnection, FrameType::Welcome, welcome.data(), WELCOME_SIZE);
+
         OpenConnection(pConnection);
+    }
+
+    void SocketTransport::HandleWelcome(Connection* pConnection, const uint8_t* pData) {
+        OpenConnection(pConnection);
+
+        const uint64_t token = ReadLittleEndian(pData, WELCOME_SIZE);
+        if (token == 0) {
+            return;
+        }
+
+        if (!m_pBackend->IsDatagramsOpen() && !m_pBackend->OpenDatagrams(0)) {
+            SR_WARN("SocketTransport::HandleWelcome() : unreliable messages of connection {} will go over TCP", pConnection->id);
+            return;
+        }
+
+        if (!m_pBackend->GetRemoteAddress(pConnection->socket, pConnection->datagramAddress)) {
+            return;
+        }
+
+        pConnection->token = token;
+        UpdateDatagrams(pConnection, GetTime());
     }
 
     void SocketTransport::UpdateRoundTripTime(Connection* pConnection, const uint8_t* pData) {
@@ -418,6 +480,10 @@ namespace SR_NETWORK_NS {
                     else if (now - pConnection->lastPingTime >= m_settings.pingInterval) {
                         SendPing(pConnection, now);
                     }
+
+                    if (!pConnection->isClosed && pConnection->token != 0) {
+                        UpdateDatagrams(pConnection, now);
+                    }
                     break;
                 case ConnectionState::Closing:
                     if (now - pConnection->stateTime > CLOSE_TIMEOUT) {
@@ -426,6 +492,115 @@ namespace SR_NETWORK_NS {
                     break;
             }
         }
+    }
+
+    void SocketTransport::HandleDatagram(SocketEvent& event) {
+        auto&& data = event.data;
+        if (data.size() < DATAGRAM_HEADER_SIZE) {
+            return;
+        }
+
+        const uint64_t token = ReadLittleEndian(data.data(), 8);
+        const auto type = static_cast<DatagramType>(data[8]);
+
+        /// Чужие и запоздавшие датаграммы закрытых соединений просто не нужны
+        Connection* pConnection = token == 0 ? nullptr : FindConnectionByToken(token);
+        if (!pConnection || pConnection->state != ConnectionState::Open) {
+            return;
+        }
+
+        pConnection->lastDatagramReceiveTime = GetTime();
+
+        const bool wasActive = pConnection->isDatagramActive;
+
+        if (pConnection->isIncoming) {
+            /// NAT мог сменить внешний порт клиента
+            pConnection->datagramAddress = event.address;
+            /// Привязку клиент шлет, только пока не получает датаграммы сервера
+            pConnection->isDatagramActive = type != DatagramType::Bind;
+
+            if (type == DatagramType::Bind) {
+                SendDatagram(pConnection, DatagramType::BindAck, nullptr, 0);
+            }
+        }
+        else if (!wasActive) {
+            pConnection->isDatagramActive = true;
+            /// Что его датаграммы доходят, сервер узнает только от клиента
+            SendDatagram(pConnection, DatagramType::Keepalive, nullptr, 0);
+        }
+
+        if (!wasActive && pConnection->isDatagramActive) {
+            SR_LOG("SocketTransport::HandleDatagram() : unreliable messages of connection {} go over UDP", pConnection->id);
+        }
+
+        if (type != DatagramType::Message) {
+            return;
+        }
+
+        TransportEvent transportEvent;
+        transportEvent.type = TransportEventType::Message;
+        transportEvent.connection = pConnection->id;
+        transportEvent.channel = NetworkChannel::Unreliable;
+        transportEvent.data.resize(data.size() - DATAGRAM_HEADER_SIZE);
+
+        if (!transportEvent.data.empty()) {
+            memcpy(transportEvent.data.data(), data.data() + DATAGRAM_HEADER_SIZE, transportEvent.data.size());
+        }
+
+        m_events.emplace_back(std::move(transportEvent));
+    }
+
+    void SocketTransport::UpdateDatagrams(Connection* pConnection, double_t now) {
+        if (pConnection->isDatagramActive && now - pConnection->lastDatagramReceiveTime > DATAGRAM_TIMEOUT) {
+            SR_LOG("SocketTransport::UpdateDatagrams() : UDP of connection {} does not respond, unreliable messages go over TCP", pConnection->id);
+            pConnection->isDatagramActive = false;
+        }
+
+        /// Сервер знает адрес клиента только после его первой датаграммы
+        if (pConnection->isIncoming) {
+            if (pConnection->datagramAddress.IsValid() && now - pConnection->lastDatagramSendTime >= m_settings.pingInterval) {
+                SendDatagram(pConnection, DatagramType::Keepalive, nullptr, 0);
+            }
+            return;
+        }
+
+        if (pConnection->isDatagramActive) {
+            if (now - pConnection->lastDatagramSendTime >= m_settings.pingInterval) {
+                SendDatagram(pConnection, DatagramType::Keepalive, nullptr, 0);
+            }
+            return;
+        }
+
+        if (now - pConnection->lastDatagramSendTime >= DATAGRAM_BIND_INTERVAL) {
+            SendDatagram(pConnection, DatagramType::Bind, nullptr, 0);
+        }
+    }
+
+    bool SocketTransport::CanSendDatagram(const Connection* pConnection, uint32_t size) const {
+        return pConnection->isDatagramActive && static_cast<uint64_t>(size) + DATAGRAM_HEADER_SIZE <= MAX_DATAGRAM_SIZE;
+    }
+
+    void SocketTransport::SendDatagram(Connection* pConnection, DatagramType type, const void* pData, uint32_t size) {
+        m_datagram.resize(DATAGRAM_HEADER_SIZE + size);
+        WriteLittleEndian(m_datagram.data(), pConnection->token, 8);
+        m_datagram[8] = static_cast<uint8_t>(type);
+
+        if (size > 0) {
+            memcpy(m_datagram.data() + DATAGRAM_HEADER_SIZE, pData, size);
+        }
+
+        m_pBackend->SendDatagram(pConnection->datagramAddress, m_datagram.data(), m_datagram.size());
+        pConnection->lastDatagramSendTime = GetTime();
+    }
+
+    uint64_t SocketTransport::GenerateToken() const {
+        /// По токену находится соединение датаграммы: он не должен совпадать с токеном другого соединения
+        uint64_t token = 0;
+        while (token == 0 || FindConnectionByToken(token)) {
+            token = SR_UTILS_NS::Random::Instance().UInt64();
+        }
+
+        return token;
     }
 
     void SocketTransport::OpenConnection(Connection* pConnection) {

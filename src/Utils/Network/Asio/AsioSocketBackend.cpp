@@ -20,6 +20,7 @@ namespace SR_NETWORK_NS {
         : ISocketBackend()
         , m_acceptor(m_context)
         , m_resolver(m_context)
+        , m_datagramSocket(m_context)
     { }
 
     AsioSocketBackend::~AsioSocketBackend() {
@@ -157,6 +158,69 @@ namespace SR_NETWORK_NS {
         }
     }
 
+    bool AsioSocketBackend::GetRemoteAddress(SocketId id, SocketAddress& address) const {
+        Socket* pSocket = FindSocket(id);
+        if (!pSocket || !pSocket->isConnected) {
+            return false;
+        }
+
+        asio::error_code error;
+        const asio::ip::tcp::endpoint endpoint = pSocket->socket.remote_endpoint(error);
+        if (error) {
+            return false;
+        }
+
+        address = ToSocketAddress(endpoint.address(), endpoint.port());
+
+        return true;
+    }
+
+    bool AsioSocketBackend::OpenDatagrams(uint16_t port) {
+        if (m_datagramSocket.is_open()) {
+            SR_ERROR("AsioSocketBackend::OpenDatagrams() : the datagram socket is already open!");
+            return false;
+        }
+
+        const asio::ip::udp::endpoint endpoint(asio::ip::udp::v4(), port);
+
+        asio::error_code error;
+        m_datagramSocket.open(endpoint.protocol(), error);
+
+        if (!error) {
+            m_datagramSocket.bind(endpoint, error);
+        }
+
+        /// Отправка не ждет буфер ОС: датаграмма, которую некуда положить, теряется
+        if (!error) {
+            m_datagramSocket.non_blocking(true, error);
+        }
+
+        if (error) {
+            SR_WARN("AsioSocketBackend::OpenDatagrams() : failed to open a datagram socket on port {}: {}", port, error.message());
+            asio::error_code ignored;
+            m_datagramSocket.close(ignored);
+            return false;
+        }
+
+        StartReceiveDatagram();
+
+        return true;
+    }
+
+    void AsioSocketBackend::CloseDatagrams() {
+        asio::error_code ignored;
+        m_datagramSocket.close(ignored);
+    }
+
+    void AsioSocketBackend::SendDatagram(const SocketAddress& address, const void* pData, SizeType size) {
+        if (!m_datagramSocket.is_open() || !address.IsValid() || size == 0) {
+            return;
+        }
+
+        asio::error_code ignored;
+        m_datagramSocket.send_to(asio::buffer(pData, size), ToEndpoint(address), 0, ignored);
+    }
+
     void AsioSocketBackend::Poll(Vector<SocketEvent>& events) {
         if (m_context.stopped()) {
             m_context.restart();
@@ -165,6 +229,7 @@ namespace SR_NETWORK_NS {
         m_context.poll();
 
         StartAccept();
+        StartReceiveDatagram();
 
         for (SizeType i = 0; i < m_sockets.size(); ) {
             Socket* pSocket = m_sockets[i];
@@ -358,6 +423,46 @@ namespace SR_NETWORK_NS {
         }
     }
 
+    void AsioSocketBackend::StartReceiveDatagram() {
+        if (m_isReceivingDatagram || !m_datagramSocket.is_open()) {
+            return;
+        }
+
+        m_isReceivingDatagram = true;
+
+        m_datagramSocket.async_receive_from(asio::buffer(m_datagramBuffer), m_datagramSender, [this](const asio::error_code& error, SizeType bytes) {
+            OnDatagramReceived(error, bytes);
+        });
+    }
+
+    void AsioSocketBackend::OnDatagramReceived(const asio::error_code& error, SizeType bytes) {
+        m_isReceivingDatagram = false;
+
+        /// Windows сообщает в прием о недоступном порте получателя прошлых датаграмм (ICMP), а слишком длинная
+        /// датаграмма обрезается - это ошибки одной датаграммы, а не сокета
+        const bool isDatagramError = error == asio::error::connection_reset || error == asio::error::connection_refused ||
+            error == asio::error::message_size;
+
+        if (error && !isDatagramError) {
+            /// Прием возобновляется в следующем Poll, иначе poll может зациклиться на ошибке
+            if (error != asio::error::operation_aborted) {
+                SR_WARN("AsioSocketBackend::OnDatagramReceived() : failed to receive a datagram: {}", error.message());
+            }
+            return;
+        }
+
+        if (!error && bytes > 0) {
+            SocketEvent event;
+            event.type = SocketEventType::Datagram;
+            event.address = ToSocketAddress(m_datagramSender.address(), m_datagramSender.port());
+            event.data.resize(bytes);
+            memcpy(event.data.data(), m_datagramBuffer.data(), bytes);
+            m_events.emplace_back(std::move(event));
+        }
+
+        StartReceiveDatagram();
+    }
+
     void AsioSocketBackend::PushEvent(SocketEventType type, SocketId id, SocketCloseReason reason) {
         SocketEvent event;
         event.type = type;
@@ -374,6 +479,7 @@ namespace SR_NETWORK_NS {
     void AsioSocketBackend::CloseAll() {
         asio::error_code ignored;
         m_acceptor.close(ignored);
+        m_datagramSocket.close(ignored);
         m_resolver.cancel();
 
         for (auto&& pSocket : m_sockets) {
@@ -398,5 +504,40 @@ namespace SR_NETWORK_NS {
         }
 
         return SocketCloseReason::Error;
+    }
+
+    SocketAddress AsioSocketBackend::ToSocketAddress(const asio::ip::address& ip, uint16_t port) {
+        SocketAddress address;
+        address.port = port;
+
+        /// IPv4 в IPv6-сокете (::ffff:a.b.c.d) - тот же адрес, что и у IPv4-сокета
+        if (ip.is_v6() && ip.to_v6().is_v4_mapped()) {
+            return ToSocketAddress(asio::ip::make_address_v4(asio::ip::v4_mapped, ip.to_v6()), port);
+        }
+
+        if (ip.is_v4()) {
+            const auto bytes = ip.to_v4().to_bytes();
+            memcpy(address.ip.data(), bytes.data(), bytes.size());
+            address.ipSize = static_cast<uint8_t>(bytes.size());
+        }
+        else {
+            const auto bytes = ip.to_v6().to_bytes();
+            memcpy(address.ip.data(), bytes.data(), bytes.size());
+            address.ipSize = static_cast<uint8_t>(bytes.size());
+        }
+
+        return address;
+    }
+
+    asio::ip::udp::endpoint AsioSocketBackend::ToEndpoint(const SocketAddress& address) {
+        if (address.ipSize == 4) {
+            asio::ip::address_v4::bytes_type bytes;
+            memcpy(bytes.data(), address.ip.data(), bytes.size());
+            return asio::ip::udp::endpoint(asio::ip::address_v4(bytes), address.port);
+        }
+
+        asio::ip::address_v6::bytes_type bytes;
+        memcpy(bytes.data(), address.ip.data(), bytes.size());
+        return asio::ip::udp::endpoint(asio::ip::address_v6(bytes), address.port);
     }
 }

@@ -9,6 +9,7 @@
 
 #include <asio/io_context.hpp>
 #include <asio/ip/tcp.hpp>
+#include <asio/ip/udp.hpp>
 
 namespace SR_NETWORK_NS {
     class AsioSocketBackend : public ISocketBackend {
@@ -28,10 +29,19 @@ namespace SR_NETWORK_NS {
         void ShutdownSend(SocketId socket) override;
         void Close(SocketId socket) override;
 
+        bool GetRemoteAddress(SocketId socket, SocketAddress& address) const override;
+
+        bool OpenDatagrams(uint16_t port) override;
+        void CloseDatagrams() override;
+        SR_NODISCARD bool IsDatagramsOpen() const override { return m_datagramSocket.is_open(); }
+        void SendDatagram(const SocketAddress& address, const void* pData, SizeType size) override;
+
         void Poll(Vector<SocketEvent>& events) override;
 
     private:
         static constexpr SizeType READ_CHUNK_SIZE = 16 * 1024;
+        /// Больше любой датаграммы, которую шлет транспорт: длиннее - обрезаются и отбрасываются
+        static constexpr SizeType DATAGRAM_BUFFER_SIZE = 2048;
 
         struct Socket {
             explicit Socket(asio::io_context& context);
@@ -66,6 +76,9 @@ namespace SR_NETWORK_NS {
         void StartWrite(Socket* pSocket);
         void OnWrite(Socket* pSocket, const asio::error_code& error);
 
+        void StartReceiveDatagram();
+        void OnDatagramReceived(const asio::error_code& error, SizeType bytes);
+
         void PushEvent(SocketEventType type, SocketId id, SocketCloseReason reason);
         void Fail(Socket* pSocket, SocketCloseReason reason);
         void CloseAll();
@@ -73,16 +86,24 @@ namespace SR_NETWORK_NS {
         static void CloseSocket(Socket* pSocket);
         SR_NODISCARD static SocketCloseReason GetReason(const asio::error_code& error);
 
+        SR_NODISCARD static SocketAddress ToSocketAddress(const asio::ip::address& ip, uint16_t port);
+        SR_NODISCARD static asio::ip::udp::endpoint ToEndpoint(const SocketAddress& address);
+
     private:
         asio::io_context m_context;
         asio::ip::tcp::acceptor m_acceptor;
         asio::ip::tcp::resolver m_resolver;
+
+        asio::ip::udp::socket m_datagramSocket;
+        asio::ip::udp::endpoint m_datagramSender;
+        std::array<uint8_t, DATAGRAM_BUFFER_SIZE> m_datagramBuffer { };
 
         Vector<Socket*> m_sockets;
         Vector<SocketEvent> m_events;
 
         SocketId m_nextSocketId = 1;
         bool m_isAccepting = false;
+        bool m_isReceivingDatagram = false;
 
     };
 }

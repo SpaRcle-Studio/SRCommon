@@ -65,9 +65,19 @@ namespace SR_UTILS_NS {
         for (size_t i = 0; i < args.size(); ++i) {
             const String& arg = args[i];
 
-            const bool hasValue = i + 1 < args.size() && !args[i + 1].starts_with("--");
+            const bool hasValue = i + 1 < args.size() && !args[i + 1].starts_with("--") && !args[i + 1].starts_with("+");
 
-            if (flags.count(arg) > 0) {
+            if (arg.starts_with("+") && arg.size() > 1) {
+                /// Параметры команды - следующие аргументы до очередного "+" или "-"
+                String command = arg.substr(1);
+                while (i + 1 < args.size() && !args[i + 1].starts_with("+") && !args[i + 1].starts_with("-")) {
+                    command += " ";
+                    command += args[++i];
+                }
+
+                m_launchCommands.emplace_back(std::move(command));
+            }
+            else if (flags.count(arg) > 0) {
                 // Check if a value follows the flag
                 if (hasValue) {
                     SR_PLATFORM_NS::WriteConsoleWarn(SR_FORMAT("CLIManager::Init() : unexpected value for flag '{}': '{}'"
@@ -93,7 +103,7 @@ namespace SR_UTILS_NS {
                 m_projectPath = SR_UTILS_NS::Path(arg);
                 if (!SR_PLATFORM_NS::IsFileExists(m_projectPath->ToStringView())) {
                     SR_PLATFORM_NS::WriteConsoleWarn(SR_FORMAT("CLIManager::Init() : project path is not a file: '{}'\n", *m_projectPath));
-                    m_projectPath = std::nullopt;
+                    m_projectPath = Optional<Path>();
                 }
                 else {
                     SR_PLATFORM_NS::WriteConsoleLog(SR_FORMAT("CLIManager::Init() : loading project from path: '{}'\n", *m_projectPath));
@@ -112,13 +122,13 @@ namespace SR_UTILS_NS {
         }
     }
 
-    std::optional<String> CLIManager::GetOptionValue(CLIOptions option) {
+    Optional<String> CLIManager::GetOptionValue(CLIOptions option) {
         auto&& it = m_options.find(option);
         if (it != m_options.end()) {
             return it->second;
         }
 
-        return std::nullopt;
+        return Optional<String>();
     }
 
     bool CLIManager::IsFlagPresent(CLIFlags flag) const {
