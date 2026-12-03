@@ -19,7 +19,7 @@
 namespace SR_UTILS_NS {
     SR_MAYBE_UNUSED_VAR Input::Instance();
 
-    std::string_view InputTextEvent::GetText() const { return std::string_view(text, length); }
+    StringView InputTextEvent::GetText() const { return StringView(text, length); }
 
     uint8_t KeyStateToIndex(Input::State state) {
         switch (state) {
@@ -33,7 +33,7 @@ namespace SR_UTILS_NS {
         }
     }
 
-    void InputTextEvent::SetText(std::string_view newText) {
+    void InputTextEvent::SetText(StringView newText) {
         if (newText.size() > sizeof(this->text) - 1) {
             SRHalt("InputTextEvent::SetText() : text size exceeds maximum length!");
             return;
@@ -377,7 +377,7 @@ namespace SR_UTILS_NS {
         m_mouseScrollCurrent = {(float_t)xOffset, (float_t)yOffset};
     }
 
-    void Input::SetFocusedWindowRect(const std::optional<SR_MATH_NS::FRect>& rect) { m_focusedWindowRect = rect; }
+    void Input::SetFocusedWindowRect(const Optional<SR_MATH_NS::FRect>& rect) { m_focusedWindowRect = rect; }
 
     void Input::SetPlayMode(bool isPlayMode) { m_isPlayMode = isPlayMode; }
 
@@ -413,7 +413,7 @@ namespace SR_UTILS_NS {
         return nullptr;
     }
 
-    CursorLock::CursorLock(CursorLockMode lockMode, std::optional<SR_MATH_NS::FRect> lockRect)
+    CursorLock::CursorLock(CursorLockMode lockMode, Optional<SR_MATH_NS::FRect> lockRect)
         : Super()
         , m_isLock(true) {
         m_info.lockMode = lockMode;

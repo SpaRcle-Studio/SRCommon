@@ -552,7 +552,7 @@ namespace SR_PLATFORM_NS {
         EM_ASM({ Module['srWriteClipboard']?.(UTF8ToString($0)); }, text.c_str());
     }
 
-    void CopyFilesToClipboard(std::list<SR_UTILS_NS::Path> paths) {
+    void CopyFilesToClipboard(const Vector<SR_UTILS_NS::Path>& paths) {
         FILE_CLIPBOARD.clear();
         for (const auto& path : paths) { FILE_CLIPBOARD.emplace_back(path); }
     }
@@ -642,15 +642,15 @@ namespace SR_PLATFORM_NS {
         return GetApplicationPath();
     }
 
-    std::optional<Path> GetApplicationCachePath() {
+    Optional<Path> GetApplicationCachePath() {
         return Path("/Persistent/Cache");
     }
 
-    std::optional<Path> GetApplicationDataPath() {
+    Optional<Path> GetApplicationDataPath() {
         return Path("/Persistent/Data");
     }
 
-    std::optional<Path> GetApplicationLogPath() {
+    Optional<Path> GetApplicationLogPath() {
         return Path("/Persistent/Logs");
     }
 
@@ -668,7 +668,7 @@ namespace SR_PLATFORM_NS {
     }
 
     bool IsAbsolutePath(const StringView path) {
-        return std::filesystem::path(std::string_view(path)).is_absolute();
+        return std::filesystem::path(path.begin(), path.end()).is_absolute();
     }
 
     SR_MATH_NS::UVector2 GetScreenResolution() {
@@ -679,7 +679,7 @@ namespace SR_PLATFORM_NS {
         return 96.0 * emscripten_get_device_pixel_ratio();
     }
 
-    void SetEnvironmentVar(const std::string_view& name, const std::string_view& value) {
+    void SetEnvironmentVar(StringView name, StringView value) {
 
     }
 

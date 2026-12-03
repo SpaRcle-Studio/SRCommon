@@ -108,7 +108,7 @@ namespace SR_UTILS_NS::Platform {
     }
 
     /*bool ReadFile(const Path& path, String& buffer) {
-        std::string_view pathView = path.ToStringView();
+        StringView pathView = path.ToStringView();
         if (!RemoveAssetsPrefix(pathView)) {
             // Открываем файл в бинарном режиме и сразу получаем размер
             std::ifstream file(path.c_str(), std::ios::binary | std::ios::ate);
@@ -173,7 +173,7 @@ namespace SR_UTILS_NS::Platform {
         SRHaltOnce("Not implemented!");
     }
 
-    void CopyFilesToClipboard(std::list<SR_UTILS_NS::Path> paths) {
+    void CopyFilesToClipboard(const Vector<SR_UTILS_NS::Path>& paths) {
         SRHaltOnce("Not implemented!");
     }
 
@@ -298,17 +298,17 @@ namespace SR_UTILS_NS::Platform {
         return Path(pAndroidInstance->activity->internalDataPath);
     }
 
-    std::optional<Path> GetApplicationCachePath() {
+    Optional<Path> GetApplicationCachePath() {
         /// кеш лежит внутри ресурсов, как и на остальных платформах, а корень записи задаёт
         /// внутреннее хранилище приложения (см. GetApplicationDataPath)
-        return std::nullopt;
+        return {};
     }
 
-    std::optional<Path> GetApplicationDataPath() {
+    Optional<Path> GetApplicationDataPath() {
         return Path(pAndroidInstance->activity->internalDataPath);
     }
 
-    std::optional<Path> GetApplicationLogPath() {
+    Optional<Path> GetApplicationLogPath() {
         return Path(pAndroidInstance->activity->externalDataPath);
     }
 
@@ -360,8 +360,10 @@ namespace SR_UTILS_NS::Platform {
         return static_cast<double_t>(dpi);
     }
 
-    void SetEnvironmentVar(const std::string_view& name, const std::string_view& value) {
-        setenv(name.data(), value.data(), 1);
+    void SetEnvironmentVar(StringView name, StringView value) {
+        const String nameString(name);
+        const String valueString(value);
+        setenv(nameString.c_str(), valueString.c_str(), 1);
     }
 
     String ExecuteCommand(const String& command, const Vector<String>& env) {

@@ -9,6 +9,7 @@
 #include <Utils/FileSystem/Path.h>
 #include <Utils/Math/Vector2.h>
 #include <Utils/Platform/PlatformType.h>
+#include <Utils/Types/Optional.h>
 
 #ifdef SR_WIN32
     #define SR_GMTIME(time, calendar) (gmtime_s(&(calendar), &(time)) == 0)
@@ -99,10 +100,10 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern void SetApplicationInfo(const ApplicationInfo& info);
     SR_COMMON_DLL_API extern void ResetApplicationInfo();
     SR_COMMON_DLL_API extern const ApplicationInfo& GetApplicationInfo();
-    SR_COMMON_DLL_API extern void SetOverriddenMouseState(const std::optional<MouseState>& mouseState);
-    SR_COMMON_DLL_API extern std::optional<MouseState> GetOverriddenMouseState();
-    SR_COMMON_DLL_API extern void SetOverriddenKeyboardState(const std::optional<KeyboardState>& keyboardState);
-    SR_COMMON_DLL_API extern std::optional<KeyboardState> GetOverriddenKeyboardState();
+    SR_COMMON_DLL_API extern void SetOverriddenMouseState(const Optional<MouseState>& mouseState);
+    SR_COMMON_DLL_API extern Optional<MouseState> GetOverriddenMouseState();
+    SR_COMMON_DLL_API extern void SetOverriddenKeyboardState(const Optional<KeyboardState>& keyboardState);
+    SR_COMMON_DLL_API extern Optional<KeyboardState> GetOverriddenKeyboardState();
 
     SR_NORETURN SR_COMMON_DLL_API extern void Terminate(bool isError = true);
 
@@ -121,9 +122,9 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern void ShowWindow(void* pHandle, ShowWindowActionType action);
 
     SR_COMMON_DLL_API extern String ExecuteCommand(const String& command, const Vector<String>& env = {});
-    SR_COMMON_DLL_API extern void SetEnvironmentVar(const std::string_view& name, const std::string_view& value);
+    SR_COMMON_DLL_API extern void SetEnvironmentVar(StringView name, StringView value);
     SR_COMMON_DLL_API extern void TextToClipboard(const String& text);
-    SR_COMMON_DLL_API extern void CopyFilesToClipboard(std::list<SR_UTILS_NS::Path> paths);
+    SR_COMMON_DLL_API extern void CopyFilesToClipboard(const Vector<SR_UTILS_NS::Path>& paths);
     SR_COMMON_DLL_API extern void SetCurrentProcessDirectory(const SR_UTILS_NS::Path& directory);
     SR_COMMON_DLL_API extern void PasteFilesFromClipboard(const SR_UTILS_NS::Path& topath);
     SR_COMMON_DLL_API extern void ClearClipboard();
@@ -168,12 +169,12 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern bool FileIsHidden(const Path& path);
     SR_COMMON_DLL_API extern bool IsAbsolutePath(const StringView path);
     SR_COMMON_DLL_API extern bool IsRunningUnderDebugger();
-    SR_COMMON_DLL_API extern std::optional<Path> GetApplicationCachePath();
+    SR_COMMON_DLL_API extern Optional<Path> GetApplicationCachePath();
     /// Папка, в которую приложение может писать. На платформах, где рядом с исполняемым файлом
     /// писать нельзя (например, android), ресурсы монтируются только на чтение, а всё изменяемое
     /// уходит в этот путь.
-    SR_COMMON_DLL_API extern std::optional<Path> GetApplicationDataPath();
-    SR_COMMON_DLL_API extern std::optional<Path> GetApplicationLogPath();
+    SR_COMMON_DLL_API extern Optional<Path> GetApplicationDataPath();
+    SR_COMMON_DLL_API extern Optional<Path> GetApplicationLogPath();
 
     SR_COMMON_DLL_API extern void SetMousePos(const SR_MATH_NS::IVector2& pos);
     SR_COMMON_DLL_API extern void SetCursorVisible(bool isVisible);
@@ -211,8 +212,24 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern Vector<String> GetWebCommandLineArgs();
 #endif
 
-    extern std::atomic<std::optional<MouseState>> g_overriddenMouseState;
-    extern std::atomic<std::optional<KeyboardState>> g_overriddenKeyboardState;
+#ifdef SR_LINUX
+    struct WaylandPlatformCallbacks {
+        void* pUserData = nullptr;
+        void (*SetCursorVisible)(void* pUserData, bool isVisible) = nullptr;
+        void (*ShowWindow)(void* pUserData, void* pHandle, ShowWindowActionType action) = nullptr;
+        void (*TextToClipboard)(void* pUserData, const String& text) = nullptr;
+        String (*GetClipboardText)(void* pUserData) = nullptr;
+        void (*ClearClipboard)(void* pUserData) = nullptr;
+        void (*CopyFilesToClipboard)(void* pUserData, const Vector<Path>& paths) = nullptr;
+        void (*PasteFilesFromClipboard)(void* pUserData, const Path& destination) = nullptr;
+        SR_MATH_NS::UVector2 (*GetScreenResolution)(void* pUserData) = nullptr;
+        Vector<SR_MATH_NS::UVector2> (*GetScreenResolutions)(void* pUserData) = nullptr;
+        double_t (*GetScreenDPI)(void* pUserData) = nullptr;
+    };
+
+    SR_COMMON_DLL_API extern void SetWaylandPlatformCallbacks(const WaylandPlatformCallbacks& callbacks);
+    SR_COMMON_DLL_API extern void ResetWaylandPlatformCallbacks(const void* pUserData);
+#endif
 } // namespace SR_UTILS_NS::Platform
 
 #endif // SR_ENGINE_UTILS_PLATFORM_H

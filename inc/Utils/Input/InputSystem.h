@@ -11,13 +11,14 @@
 #include <Utils/Input/KeyCodes.h>
 #include <Utils/Math/Rect.h>
 #include <Utils/Math/Vector2.h>
+#include <Utils/Types/Optional.h>
 #include <Utils/Types/String.h>
 
 namespace SR_UTILS_NS {
     SR_ENUM_NS_CLASS_T(CursorLockMode, uint8_t, Everywhere, Editor, PlayMode);
 
     struct SR_COMMON_DLL_API CursorLockInfo {
-        std::optional<SR_MATH_NS::FRect> lockRect;
+        Optional<SR_MATH_NS::FRect> lockRect;
         CursorLockMode lockMode = CursorLockMode::Everywhere;
         uint64_t id = 0;
     };
@@ -27,8 +28,8 @@ namespace SR_UTILS_NS {
         uint8_t length = 0;
         void* pSource = nullptr;
 
-        SR_NODISCARD std::string_view GetText() const;
-        void SetText(std::string_view text);
+        SR_NODISCARD StringView GetText() const;
+        void SetText(StringView text);
     };
 
     static const StringAtom INPUT_TEXT_EVENT_DATA_ID = "InputTextEventData";
@@ -48,7 +49,7 @@ namespace SR_UTILS_NS {
         using KeyStates = std::array<State, 256>;
     public:
         void SetMouseScroll(double_t xOffset, double_t yOffset);
-        void SetFocusedWindowRect(const std::optional<SR_MATH_NS::FRect>& rect);
+        void SetFocusedWindowRect(const Optional<SR_MATH_NS::FRect>& rect);
 
         void Update(float_t dt);
         void Reload();
@@ -140,7 +141,7 @@ namespace SR_UTILS_NS {
         SR_MATH_NS::FVector2 m_mouseScroll;
         SR_MATH_NS::FVector2 m_mouseScrollCurrent;
 
-        std::optional<SR_MATH_NS::FRect> m_focusedWindowRect;
+        Optional<SR_MATH_NS::FRect> m_focusedWindowRect;
 
         std::atomic<bool> m_init = false;
         std::atomic<bool> m_isLocked = false;
@@ -155,7 +156,7 @@ namespace SR_UTILS_NS {
         SR_CLASS()
     public:
         CursorLock() = default;
-        explicit CursorLock(CursorLockMode lockMode, std::optional<SR_MATH_NS::FRect> lockRect = std::nullopt);
+        explicit CursorLock(CursorLockMode lockMode, Optional<SR_MATH_NS::FRect> lockRect = {});
         ~CursorLock() override;
 
         CursorLock(CursorLock&& other) noexcept;

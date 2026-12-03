@@ -118,29 +118,6 @@ namespace SR_UTILS_NS::Platform {
         return "{} {}"_format(dateUtf8, timeUtf8);
     }
 
-    std::wstring ConvertToUnicode(const String& str) {
-        UINT codePage = CP_ACP;
-        DWORD flags = 0;
-        int resultSize = MultiByteToWideChar
-                (codePage     // CodePage
-                        , flags        // dwFlags
-                        , str.c_str()  // lpMultiByteStr
-                        , str.length() // cbMultiByte
-                        , NULL         // lpWideCharStr
-                        , 0            // cchWideChar
-                );
-        Vector<wchar_t> result(static_cast<SizeType>(resultSize + 1), L'\0');
-        MultiByteToWideChar
-                (codePage     // CodePage
-                        , flags        // dwFlags
-                        , str.c_str()  // lpMultiByteStr
-                        , str.length() // cbMultiByte
-                        , &result[0]   // lpWideCharStr
-                        , resultSize   // cchWideChar
-                );
-        return &result[0];
-    }
-
     void WriteConsoleLog(StringView msg) {
         std::lock_guard lock(g_platformLogMutex);
         std::cout << msg.c_str() << std::flush;
@@ -557,7 +534,7 @@ namespace SR_UTILS_NS::Platform {
     }
 
     ///функция для копирования файла/файлов в буфер обмена
-    void CopyFilesToClipboard(std::list<SR_UTILS_NS::Path> paths) {
+    void CopyFilesToClipboard(const Vector<SR_UTILS_NS::Path>& paths) {
 
         // calculate *bytes* needed for memory allocation
         int clpSize = sizeof(DROPFILES);
@@ -605,7 +582,7 @@ namespace SR_UTILS_NS::Platform {
         }
 
         if (IsClipboardFormatAvailable(CF_HDROP)) { ///CF_HDROP - формат списка файлов
-            std::list<SR_UTILS_NS::Path> paths;
+            Vector<SR_UTILS_NS::Path> paths;
 
             OpenClipboard(NULL);
             HDROP hDrop = static_cast<HDROP>(GetClipboardData(CF_HDROP));
@@ -793,16 +770,16 @@ namespace SR_UTILS_NS::Platform {
         return GetApplicationPath().GetFolder();
     }
 
-    std::optional<Path> GetApplicationCachePath() {
-        return std::nullopt;
+    Optional<Path> GetApplicationCachePath() {
+        return {};
     }
 
-    std::optional<Path> GetApplicationDataPath() {
-        return std::nullopt;
+    Optional<Path> GetApplicationDataPath() {
+        return {};
     }
 
-    std::optional<Path> GetApplicationLogPath() {
-        return std::nullopt;
+    Optional<Path> GetApplicationLogPath() {
+        return {};
     }
 
     String GetApplicationName() {
@@ -946,8 +923,10 @@ namespace SR_UTILS_NS::Platform {
         return PlatformType::Windows;
     }
 
-    void SetEnvironmentVar(const std::string_view& name, const std::string_view& value) {
-        SetEnvironmentVariableA(name.data(), value.data());
+    void SetEnvironmentVar(StringView name, StringView value) {
+        const String nameString(name);
+        const String valueString(value);
+        SetEnvironmentVariableA(nameString.c_str(), valueString.c_str());
     }
 
     String ExecuteCommand(const String& command, const Vector<String>& env) {

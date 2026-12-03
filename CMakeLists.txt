@@ -400,6 +400,11 @@ if (UNIX AND NOT APPLE AND NOT SR_EMSCRIPTEN AND NOT ANDROID_NDK)
 endif()
 
 if (NOT ANDROID_NDK AND UNIX AND NOT APPLE AND NOT SR_EMSCRIPTEN)
+    if (SR_COMMON_USE_NATIVE_WAYLAND)
+        find_library(SR_WAYLAND_CLIENT_LIBRARY wayland-client REQUIRED)
+        target_link_libraries(Utils PUBLIC ${SR_WAYLAND_CLIENT_LIBRARY})
+    endif()
+
     target_link_libraries(Utils PUBLIC ${X11_LIBRARIES})
     target_link_libraries(Utils PUBLIC ${X11_Xrandr_LIB})
     SR_UTILS_INCLUDE_DIRECTORIES_APPEND(${X11_Xrandr_INCLUDE_PATH})

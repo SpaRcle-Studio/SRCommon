@@ -243,7 +243,7 @@ namespace SR_PLATFORM_NS {
         return keyStates[static_cast<uint8_t>(key)];
     }
 
-    std::optional<ApplicationInfo> g_applicationInfo;
+    Optional<ApplicationInfo> g_applicationInfo;
 
     void SetApplicationInfo(const ApplicationInfo& info) {
         g_applicationInfo = info;
@@ -265,20 +265,28 @@ namespace SR_PLATFORM_NS {
         return g_applicationInfo.value();
     }
 
-    void SetOverriddenMouseState(const std::optional<MouseState>& mouseState) {
-        g_overriddenMouseState.store(mouseState);
+    static std::mutex g_overriddenInputMutex;
+    static Optional<MouseState> g_overriddenMouseState;
+    static Optional<KeyboardState> g_overriddenKeyboardState;
+
+    void SetOverriddenMouseState(const Optional<MouseState>& mouseState) {
+        std::lock_guard lock(g_overriddenInputMutex);
+        g_overriddenMouseState = mouseState;
     }
 
-    std::optional<MouseState> GetOverriddenMouseState() {
-        return g_overriddenMouseState.load();
+    Optional<MouseState> GetOverriddenMouseState() {
+        std::lock_guard lock(g_overriddenInputMutex);
+        return g_overriddenMouseState;
     }
 
-    void SetOverriddenKeyboardState(const std::optional<KeyboardState>& keyboardState) {
-        g_overriddenKeyboardState.store(keyboardState);
+    void SetOverriddenKeyboardState(const Optional<KeyboardState>& keyboardState) {
+        std::lock_guard lock(g_overriddenInputMutex);
+        g_overriddenKeyboardState = keyboardState;
     }
 
-    std::optional<KeyboardState> GetOverriddenKeyboardState() {
-        return g_overriddenKeyboardState.load();
+    Optional<KeyboardState> GetOverriddenKeyboardState() {
+        std::lock_guard lock(g_overriddenInputMutex);
+        return g_overriddenKeyboardState;
     }
 
     Path GetApplicationResourcesPath() {

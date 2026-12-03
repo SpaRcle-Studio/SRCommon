@@ -3,13 +3,14 @@
 //
 
 #include <Utils/Platform/Platform.h>
-#include <Utils/Common/StringFormat.h>
 #include <Utils/Common/Breakpoint.h>
 #include <Utils/Common/StringFormat.h>
 #include <Utils/Debug.h>
 #include <Utils/FileSystem/FileSystem.h>
-#include <Utils/Platform/Platform.h>
+#include <Utils/Network/Download.h>
+#include <Utils/Platform/Process.h>
 #include <Utils/Platform/Stacktrace.h>
+#include <Utils/Types/RawPointerHolder.h>
 
 #include <X11/Xlib-xcb.h>
 #include <X11/Xlib.h>
@@ -25,13 +26,19 @@
 #include <errno.h>
 
 #include <fcntl.h>
+#include <pthread.h>
 #include <spawn.h>
 #include <termios.h>
 #include <unistd.h>
 
+#ifdef SR_COMMON_USE_NATIVE_WAYLAND
+    #include <wayland-client.h>
+#endif
+
 #include <Utils/Platform/XKeySymToKeyCode.h>
 
 #include <sys/sendfile.h>
+#include <sys/resource.h>
 #include <sys/wait.h>
 
 #include <climits>
@@ -42,6 +49,136 @@ namespace SR_PLATFORM_NS {
     static std::mutex g_mouseDeltaMutex;
     static SR_MATH_NS::FVector2 g_accumulatedMouseDelta = {};
     static std::atomic<bool> g_waylandCursorLockActive = false;
+
+    static std::mutex g_waylandCallbacksMutex;
+    static WaylandPlatformCallbacks g_waylandPlatformCallbacks;
+
+    void SetWaylandPlatformCallbacks(const WaylandPlatformCallbacks& callbacks) {
+        std::lock_guard lock(g_waylandCallbacksMutex);
+        g_waylandPlatformCallbacks = callbacks;
+    }
+
+    void ResetWaylandPlatformCallbacks(const void* pUserData) {
+        std::lock_guard lock(g_waylandCallbacksMutex);
+        if (g_waylandPlatformCallbacks.pUserData == pUserData) {
+            g_waylandPlatformCallbacks = {};
+        }
+    }
+
+    static WaylandPlatformCallbacks GetWaylandPlatformCallbacks() {
+        std::lock_guard lock(g_waylandCallbacksMutex);
+        return g_waylandPlatformCallbacks;
+    }
+
+#ifdef SR_COMMON_USE_NATIVE_WAYLAND
+    namespace Details {
+        struct OutputInfo {
+            wl_output* pOutput = nullptr;
+            SR_MATH_NS::UVector2 resolution;
+            int32_t physicalWidth = 0;
+            int32_t physicalHeight = 0;
+        };
+
+        struct DisplayInfo {
+            Vector<RawPointerHolder<OutputInfo>> outputs;
+        };
+
+        void OutputGeometry(
+            void* pData, wl_output*, int32_t, int32_t, int32_t physicalWidth, int32_t physicalHeight, int32_t,
+            const char*, const char*, int32_t
+        ) {
+            auto&& pOutput = static_cast<OutputInfo*>(pData);
+            pOutput->physicalWidth = physicalWidth;
+            pOutput->physicalHeight = physicalHeight;
+        }
+
+        void OutputMode(void* pData, wl_output*, uint32_t flags, int32_t width, int32_t height, int32_t) {
+            if ((flags & WL_OUTPUT_MODE_CURRENT) && width > 0 && height > 0) {
+                static_cast<OutputInfo*>(pData)->resolution = {static_cast<uint32_t>(width), static_cast<uint32_t>(height)};
+            }
+        }
+
+        void OutputDone(void*, wl_output*) { }
+        void OutputScale(void*, wl_output*, int32_t) { }
+
+        static const wl_output_listener outputListener = {
+            .geometry = OutputGeometry,
+            .mode = OutputMode,
+            .done = OutputDone,
+            .scale = OutputScale
+        };
+
+        void RegistryGlobal(void* pData, wl_registry* pRegistry, uint32_t name, const char* pInterface, uint32_t version) {
+            if (strcmp(pInterface, wl_output_interface.name) != 0) {
+                return;
+            }
+
+            auto&& pDisplayInfo = static_cast<DisplayInfo*>(pData);
+            auto&& output = pDisplayInfo->outputs.emplace_back(new OutputInfo());
+            const uint32_t outputVersion = version < 2 ? version : 2;
+            output->pOutput = static_cast<wl_output*>(wl_registry_bind(pRegistry, name, &wl_output_interface, outputVersion));
+            wl_output_add_listener(output->pOutput, &outputListener, output.Get());
+        }
+
+        void RegistryGlobalRemove(void*, wl_registry*, uint32_t) { }
+
+        static const wl_registry_listener registryListener = {
+            .global = RegistryGlobal,
+            .global_remove = RegistryGlobalRemove
+        };
+
+        bool QueryOutputs(DisplayInfo& displayInfo) {
+            wl_display* pDisplay = wl_display_connect(nullptr);
+            if (!pDisplay) {
+                return false;
+            }
+
+            wl_registry* pRegistry = wl_display_get_registry(pDisplay);
+            if (!pRegistry) {
+                wl_display_disconnect(pDisplay);
+                return false;
+            }
+
+            wl_registry_add_listener(pRegistry, &registryListener, &displayInfo);
+            const bool success = wl_display_roundtrip(pDisplay) >= 0 && wl_display_roundtrip(pDisplay) >= 0;
+
+            for (auto&& output : displayInfo.outputs) {
+                if (output->pOutput) {
+                    wl_output_destroy(output->pOutput);
+                }
+            }
+            wl_registry_destroy(pRegistry);
+            wl_display_disconnect(pDisplay);
+
+            return success;
+        }
+
+        SR_MATH_NS::UVector2 GetBestResolution(const DisplayInfo& displayInfo) {
+            SR_MATH_NS::UVector2 best;
+            uint64_t bestArea = 0;
+            for (auto&& output : displayInfo.outputs) {
+                const uint64_t area = static_cast<uint64_t>(output->resolution.x) * output->resolution.y;
+                if (!output->resolution.HasZero() && area >= bestArea) {
+                    bestArea = area;
+                    best = output->resolution;
+                }
+            }
+            return best;
+        }
+
+        double_t GetDPI(const DisplayInfo& displayInfo) {
+            for (auto&& output : displayInfo.outputs) {
+                if (output->physicalWidth <= 0 || output->physicalHeight <= 0 || output->resolution.HasZero()) {
+                    continue;
+                }
+                const double_t dpiX = output->resolution.x * 25.4 / output->physicalWidth;
+                const double_t dpiY = output->resolution.y * 25.4 / output->physicalHeight;
+                return (dpiX + dpiY) / 2.0;
+            }
+            return 96.0;
+        }
+    }
+#endif
 
     void AccumulateMouseDelta(const SR_MATH_NS::FVector2& delta) {
         std::lock_guard lock(g_mouseDeltaMutex);
@@ -68,17 +205,24 @@ namespace SR_PLATFORM_NS {
     }
 
     bool IsConsoleFocused() {
-        SRHaltOnce("Not implemented!");
         return true;
     }
 
     void SetCursorVisible(bool isVisible) {
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            auto&& callbacks = GetWaylandPlatformCallbacks();
+            if (callbacks.SetCursorVisible) {
+                callbacks.SetCursorVisible(callbacks.pUserData, isVisible);
+            }
+            return;
+        }
+
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
         }
 
         if (!gLinuxPlatformDisplayPtr) {
-            SR_ERROR("Platform::SetMousePos() : failed to open display.");
+            SR_ERROR("Platform::SetCursorVisible() : failed to open display.");
             return;
         }
 
@@ -103,17 +247,20 @@ namespace SR_PLATFORM_NS {
     }
 
     void SetCrashDumpDirectory(const SR_UTILS_NS::Path& directory) {
-
+        /// Linux crash dumps are routed by the system core dump configuration.
+        (void)directory;
     }
 
     WindowProtocolType GetWindowProtocolType() {
-        if (std::getenv("WAYLAND_DISPLAY")) {
+    #ifdef SR_COMMON_USE_NATIVE_WAYLAND
+        if (const char* pWaylandDisplay = std::getenv("WAYLAND_DISPLAY"); pWaylandDisplay && pWaylandDisplay[0] != '\0') {
             return WindowProtocolType::Wayland;
         }
-        if (std::getenv("DISPLAY")) {
+    #endif
+        if (const char* pDisplay = std::getenv("DISPLAY"); pDisplay && pDisplay[0] != '\0') {
             return WindowProtocolType::X11;
         }
-        if (std::getenv("MIR_SOCKET")) {
+        if (const char* pMirSocket = std::getenv("MIR_SOCKET"); pMirSocket && pMirSocket[0] != '\0') {
             return WindowProtocolType::MirSocket;
         }
         return WindowProtocolType::Unknown;
@@ -225,13 +372,16 @@ namespace SR_PLATFORM_NS {
     }
 
     void* GetInstance() {
-        SRHaltOnce("Not implemented!");
         return nullptr;
     }
 
-    void SetInstance(void* pInstance) { SRHaltOnce("Not implemented!"); }
+    void SetInstance(void* pInstance) { (void)pInstance; }
 
     void SetMousePos(const SR_MATH_NS::IVector2& pos) {
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            return;
+        }
+
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
         }
@@ -250,8 +400,17 @@ namespace SR_PLATFORM_NS {
     }
 
     void ConfineCursor() {
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            return;
+        }
+
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
+        }
+
+        if (!gLinuxPlatformDisplayPtr) {
+            SR_ERROR("Platform::ConfineCursor() : failed to open display.");
+            return;
         }
 
         Window root = DefaultRootWindow(gLinuxPlatformDisplayPtr);
@@ -269,15 +428,28 @@ namespace SR_PLATFORM_NS {
     }
 
     void ReleaseCursorConfinement() {
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            return;
+        }
+
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
+        }
+
+        if (!gLinuxPlatformDisplayPtr) {
+            return;
         }
 
         XUngrabPointer(gLinuxPlatformDisplayPtr, CurrentTime);
     }
 
     void ShowWindow(void* pHandle, ShowWindowActionType action) {
-
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            auto&& callbacks = GetWaylandPlatformCallbacks();
+            if (callbacks.ShowWindow) {
+                callbacks.ShowWindow(callbacks.pUserData, pHandle, action);
+            }
+        }
     }
 
     void OpenFile(const SR_UTILS_NS::Path& path) {
@@ -307,32 +479,82 @@ namespace SR_PLATFORM_NS {
         std::cerr << msg.c_str() << std::flush;
     }
 
-    void TextToClipboard(const String& text) { SRHaltOnce("Not implemented!"); }
+    void TextToClipboard(const String& text) {
+        auto&& callbacks = GetWaylandPlatformCallbacks();
+        if (callbacks.TextToClipboard) {
+            callbacks.TextToClipboard(callbacks.pUserData, text);
+        }
+    }
 
-    void CopyFilesToClipboard(std::list<SR_UTILS_NS::Path> paths) { SRHaltOnce("Not implemented!"); }
+    void CopyFilesToClipboard(const Vector<SR_UTILS_NS::Path>& paths) {
+        auto&& callbacks = GetWaylandPlatformCallbacks();
+        if (callbacks.CopyFilesToClipboard) {
+            callbacks.CopyFilesToClipboard(callbacks.pUserData, paths);
+        }
+    }
 
-    void SetCurrentProcessDirectory(const SR_UTILS_NS::Path& directory) { SRHaltOnce("Not implemented!"); }
+    void SetCurrentProcessDirectory(const SR_UTILS_NS::Path& directory) {
+        if (chdir(directory.c_str()) != 0) {
+            SR_ERROR(
+                "Platform::SetCurrentProcessDirectory() : failed to change directory! Path: {}\n\tError: {}",
+                directory, SR_UTILS_NS::GetErrorString(errno)
+            );
+        }
+    }
 
-    void PasteFilesFromClipboard(const SR_UTILS_NS::Path& topath) { SRHaltOnce("Not implemented!"); }
+    void PasteFilesFromClipboard(const SR_UTILS_NS::Path& topath) {
+        auto&& callbacks = GetWaylandPlatformCallbacks();
+        if (callbacks.PasteFilesFromClipboard) {
+            callbacks.PasteFilesFromClipboard(callbacks.pUserData, topath);
+        }
+    }
 
     String GetClipboardText() {
-        SRHaltOnce("Not implemented!");
+        auto&& callbacks = GetWaylandPlatformCallbacks();
+        if (callbacks.GetClipboardText) {
+            return callbacks.GetClipboardText(callbacks.pUserData);
+        }
         return String();
     }
 
     void DeInitializePlatform() {
+        {
+            std::lock_guard lock(g_waylandCallbacksMutex);
+            g_waylandPlatformCallbacks = {};
+        }
+        SetOverriddenMouseState({});
+        SetOverriddenKeyboardState({});
+        SetCursorLockActive(false);
 
+        {
+            std::lock_guard lock(g_mouseDeltaMutex);
+            g_accumulatedMouseDelta = {};
+        }
+
+        if (gLinuxPlatformDisplayPtr) {
+            XCloseDisplay(gLinuxPlatformDisplayPtr);
+            gLinuxPlatformDisplayPtr = nullptr;
+        }
     }
 
     void InitializePlatform() {
         SR_PLATFORM_NS::WriteConsoleLog("Platform::InitializePlatform() : initializing Linux platform...\n");
     }
 
-    void ClearClipboard() { SRHaltOnce("Not implemented!"); }
+    void ClearClipboard() {
+        auto&& callbacks = GetWaylandPlatformCallbacks();
+        if (callbacks.ClearClipboard) {
+            callbacks.ClearClipboard(callbacks.pUserData);
+        }
+    }
 
     MouseState GetMouseState() {
         if (auto&& overridden = GetOverriddenMouseState()) {
             return overridden.value();
+        }
+
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            return {};
         }
 
         if (!gLinuxPlatformDisplayPtr) {
@@ -373,12 +595,16 @@ namespace SR_PLATFORM_NS {
             return state.value();
         }
 
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            return {};
+        }
+
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
         }
 
         if (!gLinuxPlatformDisplayPtr) {
-            SR_ERROR("Platform::GetMousePos() : failed to open display.");
+            SR_ERROR("Platform::GetSystemKeyboardState() : failed to open display.");
             return KeyboardState();
         }
 
@@ -432,7 +658,31 @@ namespace SR_PLATFORM_NS {
         return result;
     }
 
-    void SetThreadPriority(void* nativeHandle, ThreadPriority priority) { SRHaltOnce("Not implemented!"); }
+    void SetThreadPriority(void* nativeHandle, ThreadPriority priority) {
+        if (!nativeHandle) {
+            return;
+        }
+
+        int32_t niceValue = 0;
+        switch (priority) {
+            case ThreadPriority::SR_THREAD_PRIORITY_ABOVE_NORMAL: niceValue = -5; break;
+            case ThreadPriority::SR_THREAD_PRIORITY_BELOW_NORMAL: niceValue = 5; break;
+            case ThreadPriority::SR_THREAD_PRIORITY_HIGHEST: niceValue = -10; break;
+            case ThreadPriority::SR_THREAD_PRIORITY_IDLE: niceValue = 19; break;
+            case ThreadPriority::SR_THREAD_PRIORITY_LOWEST: niceValue = 10; break;
+            case ThreadPriority::SR_THREAD_PRIORITY_NORMAL: niceValue = 0; break;
+            case ThreadPriority::SR_THREAD_PRIORITY_TIME_CRITICAL: niceValue = -20; break;
+            default:
+                SR_WARN("Platform::SetThreadPriority() : unknown priority!");
+                return;
+        }
+
+        const pthread_t thread = reinterpret_cast<pthread_t>(nativeHandle);
+        const pid_t threadId = pthread_gettid_np(thread);
+        if (setpriority(PRIO_PROCESS, static_cast<id_t>(threadId), niceValue) != 0) {
+            SR_ERROR("Platform::SetThreadPriority() : failed to set priority! Error: {}", SR_UTILS_NS::GetErrorString(errno));
+        }
+    }
 
     void Terminate(bool isError) {
         if (isError) {
@@ -449,7 +699,11 @@ namespace SR_PLATFORM_NS {
         }
     }
 
-    void OpenWithAssociatedApp(const Path& filepath) { SRHaltOnce("Not implemented!"); }
+    void OpenWithAssociatedApp(const Path& filepath) {
+        if (!OpenAssociated(filepath.ToStringView())) {
+            SR_ERROR("Platform::OpenWithAssociatedApp() : failed to open path: {}", filepath);
+        }
+    }
 
     static void BuildArgv(const String& command, Vector<String>& args, Vector<char*>& argv) {
         String token;
@@ -537,10 +791,38 @@ namespace SR_PLATFORM_NS {
 
     Path GetApplicationDirectory() { return GetApplicationPath().GetFolder(); }
 
-    std::optional<Path> GetApplicationCachePath() { return std::nullopt; }
-    std::optional<Path> GetApplicationDataPath() { return std::nullopt; }
+    static Optional<Path> GetXdgApplicationPath(const char* pVariable, StringView fallback) {
+        Path root;
+        if (const char* pDirectory = getenv(pVariable); pDirectory && pDirectory[0] == '/') {
+            root = Path(pDirectory);
+        }
+        else if (const char* pHome = getenv("HOME"); pHome && pHome[0] == '/') {
+            root = Path(pHome).Concat(fallback);
+        }
 
-    std::optional<Path> GetApplicationLogPath() { return std::nullopt; }
+        if (root.empty()) {
+            return {};
+        }
+
+        auto&& info = GetApplicationInfo();
+        return root.Concat(info.organization).Concat(info.name);
+    }
+
+    Optional<Path> GetApplicationCachePath() {
+        return GetXdgApplicationPath("XDG_CACHE_HOME", ".cache");
+    }
+
+    Optional<Path> GetApplicationDataPath() {
+        return GetXdgApplicationPath("XDG_DATA_HOME", ".local/share");
+    }
+
+    Optional<Path> GetApplicationLogPath() {
+        auto&& path = GetXdgApplicationPath("XDG_STATE_HOME", ".local/state");
+        if (!path) {
+            return {};
+        }
+        return path->Concat("Logs");
+    }
 
     String GetApplicationName() {
         FILE* pCommFile = fopen("/proc/self/comm", "r");
@@ -560,18 +842,23 @@ namespace SR_PLATFORM_NS {
         return String(name);
     }
 
-    bool FileIsHidden(const Path& path) { return path.GetBaseNameView()[0] == '.'; }
+    bool FileIsHidden(const Path& path) {
+        const auto baseName = path.GetBaseNameView();
+        return !baseName.empty() && baseName[0] == '.';
+    }
 
     void SelfOpen() {
         auto&& applicationPath = GetApplicationPath();
+        const pid_t pid = fork();
 
-        pid_t pid;
-        pid = fork();
+        if (pid < 0) {
+            SR_ERROR("Platform::SelfOpen() : failed to create a new process. Error: {}", SR_UTILS_NS::GetErrorString(errno));
+            return;
+        }
 
         if (pid == 0) {
-            execl(applicationPath.c_str(), nullptr);
-        } else {
-            SR_WARN("Platform::SelfOpen() : failed to create a new process.");
+            execl(applicationPath.c_str(), applicationPath.c_str(), nullptr);
+            _exit(127);
         }
     }
 
@@ -584,59 +871,133 @@ namespace SR_PLATFORM_NS {
     }
 
     SR_MATH_NS::UVector2 GetScreenResolution() {
-        SRHaltOnce("Not implemented!");
-        return SR_MATH_NS::UVector2();
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            auto&& callbacks = GetWaylandPlatformCallbacks();
+            if (callbacks.GetScreenResolution) {
+                const auto resolution = callbacks.GetScreenResolution(callbacks.pUserData);
+                if (!resolution.HasZero()) {
+                    return resolution;
+                }
+            }
+
+        #ifdef SR_COMMON_USE_NATIVE_WAYLAND
+            Details::DisplayInfo displayInfo;
+            if (Details::QueryOutputs(displayInfo)) {
+                return Details::GetBestResolution(displayInfo);
+            }
+        #endif
+            return {};
+        }
+
+        if (!gLinuxPlatformDisplayPtr) {
+            gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
+        }
+        if (!gLinuxPlatformDisplayPtr) {
+            return {};
+        }
+
+        const int32_t screen = DefaultScreen(gLinuxPlatformDisplayPtr);
+        return {
+            static_cast<uint32_t>(DisplayWidth(gLinuxPlatformDisplayPtr, screen)),
+            static_cast<uint32_t>(DisplayHeight(gLinuxPlatformDisplayPtr, screen))
+        };
     }
 
     double_t GetScreenDPI() {
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            auto&& callbacks = GetWaylandPlatformCallbacks();
+            if (callbacks.GetScreenDPI) {
+                return callbacks.GetScreenDPI(callbacks.pUserData);
+            }
+
+        #ifdef SR_COMMON_USE_NATIVE_WAYLAND
+            Details::DisplayInfo displayInfo;
+            if (Details::QueryOutputs(displayInfo)) {
+                return Details::GetDPI(displayInfo);
+            }
+        #endif
+            return 96.0;
+        }
+
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);
+        }
+        if (!gLinuxPlatformDisplayPtr) {
+            return 96.0;
         }
 
         auto&& screen = DefaultScreen(gLinuxPlatformDisplayPtr);
 
-        // Get the screen width and height in pixels
-        int screenWidth = DisplayWidth(gLinuxPlatformDisplayPtr, screen);
-        int screenHeight = DisplayHeight(gLinuxPlatformDisplayPtr, screen);
+        const int32_t screenWidth = DisplayWidth(gLinuxPlatformDisplayPtr, screen);
+        const int32_t screenHeight = DisplayHeight(gLinuxPlatformDisplayPtr, screen);
+        const int32_t screenWidthMM = DisplayWidthMM(gLinuxPlatformDisplayPtr, screen);
+        const int32_t screenHeightMM = DisplayHeightMM(gLinuxPlatformDisplayPtr, screen);
+        if (screenWidthMM <= 0 || screenHeightMM <= 0) {
+            return 96.0;
+        }
 
-        // Get the screen's physical dimensions (in millimeters)
-        int screenWidthMM = DisplayWidthMM(gLinuxPlatformDisplayPtr, screen);
-        int screenHeightMM = DisplayHeightMM(gLinuxPlatformDisplayPtr, screen);
-
-        // Calculate DPI (dots per inch)
-        double dpiX = screenWidth / (screenWidthMM / 25.4); // 25.4 mm in an inch
-        double dpiY = screenHeight / (screenHeightMM / 25.4);
-
-        // You can return either dpiX or dpiY (assuming they are close to each other)
-        return (dpiX + dpiY) / 2;
+        const double_t dpiX = screenWidth * 25.4 / screenWidthMM;
+        const double_t dpiY = screenHeight * 25.4 / screenHeightMM;
+        return (dpiX + dpiY) / 2.0;
     }
 
     Vector<SR_MATH_NS::UVector2> GetScreenResolutions() {
-        Vector<SR_MATH_NS::UVector2> resolutions;
-        if (auto&& pDisplay = XOpenDisplay(":0")) {
-            XRRScreenResources* screen;
-            XRRCrtcInfo* crtc_info;
-
-            screen = XRRGetScreenResources(pDisplay, DefaultRootWindow(pDisplay));
-
-            for (int32_t i = 0; i < ScreenCount(pDisplay); ++i) {
-                crtc_info = XRRGetCrtcInfo(pDisplay, screen, screen->crtcs[i]);
-                resolutions.emplace_back(crtc_info->width, crtc_info->height);
+        if (GetWindowProtocolType() == WindowProtocolType::Wayland) {
+            auto&& callbacks = GetWaylandPlatformCallbacks();
+            if (callbacks.GetScreenResolutions) {
+                auto resolutions = callbacks.GetScreenResolutions(callbacks.pUserData);
+                if (!resolutions.empty()) {
+                    return resolutions;
+                }
             }
 
+            Vector<SR_MATH_NS::UVector2> resolutions;
+        #ifdef SR_COMMON_USE_NATIVE_WAYLAND
+            Details::DisplayInfo displayInfo;
+            if (Details::QueryOutputs(displayInfo)) {
+                for (auto&& output : displayInfo.outputs) {
+                    if (!output->resolution.HasZero()) {
+                        resolutions.emplace_back(output->resolution);
+                    }
+                }
+            }
+        #endif
+            return resolutions;
+        }
+
+        Vector<SR_MATH_NS::UVector2> resolutions;
+        if (auto&& pDisplay = XOpenDisplay(nullptr)) {
+            XRRScreenResources* pScreen = XRRGetScreenResources(pDisplay, DefaultRootWindow(pDisplay));
+            if (pScreen) {
+                for (int32_t i = 0; i < pScreen->ncrtc; ++i) {
+                    XRRCrtcInfo* pCrtcInfo = XRRGetCrtcInfo(pDisplay, pScreen, pScreen->crtcs[i]);
+                    if (!pCrtcInfo) {
+                        continue;
+                    }
+                    if (pCrtcInfo->width > 0 && pCrtcInfo->height > 0) {
+                        resolutions.emplace_back(pCrtcInfo->width, pCrtcInfo->height);
+                    }
+                    XRRFreeCrtcInfo(pCrtcInfo);
+                }
+                XRRFreeScreenResources(pScreen);
+            }
             XCloseDisplay(pDisplay);
         }
 
         if (resolutions.empty()) {
-            SR_LOG("Platform::GetScreenResolutions() : failed to get screen resolutions, returning default 400x400");
+            SR_WARN("Platform::GetScreenResolutions() : failed to get screen resolutions, returning default 800x800");
             resolutions.emplace_back(SR_MATH_NS::UVector2(800, 800));
         }
 
         return resolutions;
     }
 
-    void SetEnvironmentVar(const std::string_view& name, const std::string_view& value) {
-        setenv(name.data(), value.data(), 1);
+    void SetEnvironmentVar(StringView name, StringView value) {
+        const String nameString(name);
+        const String valueString(value);
+        if (setenv(nameString.c_str(), valueString.c_str(), 1) != 0) {
+            SR_ERROR("Platform::SetEnvironmentVar() : failed to set variable! Error: {}", SR_UTILS_NS::GetErrorString(errno));
+        }
     }
 
     static String GetLastErrorAsString() {
@@ -649,8 +1010,10 @@ namespace SR_PLATFORM_NS {
     }
 
     bool DownloadFile(const String& url, const Path& outputPath) {
-        SRHaltOnce("Not implemented!");
-        return false;
+        SR_NETWORK_NS::DownloadRequest request;
+        request.url = url;
+        request.destination = outputPath;
+        return SR_NETWORK_NS::Download(request);
     }
 
     PlatformType GetType() { return PlatformType::Linux; }
