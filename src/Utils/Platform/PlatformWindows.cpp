@@ -207,8 +207,8 @@ namespace SR_UTILS_NS::Platform {
         SegmentationHandler(1);
     }
 
-    uint16_t GetCurrentProcessId() {
-        return ::GetCurrentProcessId();
+    uint32_t GetCurrentProcessId() {
+        return static_cast<uint32_t>(::GetCurrentProcessId());
     }
 
     void InitSegmentationHandler() {

@@ -71,15 +71,19 @@
 #define DEG3(v) ((v).Degrees())
 
 namespace SR_MATH_NS {
-    template<typename T> SR_NODISCARD constexpr std::enable_if_t<std::is_arithmetic_v<T>, T> Min(T a, T b) noexcept { return a < b ? a : b; }
-    template<typename T> SR_NODISCARD constexpr std::enable_if_t<std::is_arithmetic_v<T>, T> Max(T a, T b) noexcept { return a > b ? a : b; }
-    template<typename T> SR_NODISCARD constexpr std::enable_if_t<std::is_arithmetic_v<T>, T> Pow(T a, T b) noexcept { return static_cast<T>(std::pow(static_cast<double_t>(a), static_cast<double_t>(b))); }
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
+    template<typename T> SR_NODISCARD constexpr T Min(T a, T b) noexcept requires std::is_arithmetic_v<T> { return a < b ? a : b; }
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
+    template<typename T> SR_NODISCARD constexpr T Max(T a, T b) noexcept requires std::is_arithmetic_v<T> { return a > b ? a : b; }
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
+    template<typename T> SR_NODISCARD constexpr T Pow(T a, T b) noexcept requires std::is_arithmetic_v<T> { return static_cast<T>(std::pow(static_cast<double_t>(a), static_cast<double_t>(b))); }
 
     SR_COMMON_DLL_API extern bool HasSSE41();
 
     constexpr float Deg2Rad = 0.01745329f;
     constexpr float Rad2Deg = 57.29578f;
 
+    /// @script @scriptNamespace(Math)
     static SR_FORCE_INLINE float Ceiling(float value) {
         return std::ceil(value);
     }
@@ -134,42 +138,52 @@ namespace SR_MATH_NS {
 
     constexpr Unit UnitMAX = FloatMAX;
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Sin(T value) {
        return static_cast<T>(sin(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Cos(T value) {
         return static_cast<T>(cos(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Tan(T value) {
         return static_cast<T>(tan(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Acos(T value) {
        return static_cast<T>(acos(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Asin(T value) {
         return static_cast<T>(asin(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Atan(T value) {
         return static_cast<T>(atan(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Atan2(T y, T x) {
         return static_cast<T>(atan2(static_cast<double_t>(y), static_cast<double_t>(x)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Sqrt(T value) {
         return static_cast<T>(sqrt(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Round(T value) {
         return static_cast<T>(std::round(static_cast<double_t>(value)));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_FORCE_INLINE T Clamp(T value, T lower, T upper) {
         if (std::is_same_v<T, float_t> || std::is_same_v<T, float>) {
             if (static_cast<double_t>(value) < static_cast<double_t>(lower)) {
@@ -199,10 +213,12 @@ namespace SR_MATH_NS {
         return static_cast<T>(static_cast<double_t>(value) > 0.0 ? 1.f : -1.f);
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_FORCE_INLINE T ToRad(T degrees) {
         return static_cast<T>(static_cast<double_t>(degrees) * static_cast<double_t>(SR_PI / 180.0));
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_FORCE_INLINE T ToDeg(T radians) {
         return static_cast<T>(static_cast<double_t>(radians) * static_cast<double_t>(180.0 / SR_PI));
     }
@@ -212,6 +228,7 @@ namespace SR_MATH_NS {
         return SR_ACOS(c);
     }
 
+    /// @script @scriptNamespace(Math) @scriptTemplateArgs(T: float_t)
     template<typename T> SR_NODISCARD SR_FORCE_INLINE static constexpr T Abs(T value) {
         if constexpr (std::is_same_v<T, bool>) {
             return value;
@@ -224,6 +241,7 @@ namespace SR_MATH_NS {
         }
     }
 
+    /// @script @scriptNamespace(Math)
     static SR_FORCE_INLINE Unit Sign(Unit value) {
         return value >= static_cast<Unit>(0) ? static_cast<Unit>(1) : static_cast<Unit>(-1);
     }
@@ -240,8 +258,22 @@ namespace SR_MATH_NS {
         return a + (b - a) * t;
     }
 
+    /// @script(Lerp) @scriptNamespace(Math)
     static SR_FORCE_INLINE float_t Mix(float_t a, float_t b, float_t t) {
         return static_cast<float_t>(Mix(static_cast<double_t>(a), static_cast<double_t>(b), static_cast<double_t>(t)));
+    }
+
+    /// @script @scriptNamespace(Math)
+    static SR_FORCE_INLINE float_t LerpAngle(float_t fromDegrees, float_t toDegrees, float_t t) {
+        float_t delta = std::fmod(toDegrees - fromDegrees, 360.f);
+        if (delta > 180.f) {
+            delta -= 360.f;
+        }
+        else if (delta < -180.f) {
+            delta += 360.f;
+        }
+
+        return fromDegrees + delta * t;
     }
 
     template<typename T, bool = std::is_enum_v<T>>
@@ -277,6 +309,7 @@ namespace SR_MATH_NS {
         return std::sqrt(value);
     }
 
+    /// @script @scriptNamespace(Math)
     static SR_FORCE_INLINE Unit SR_FASTCALL InverseSqrt(Unit value) {
         return static_cast<Unit>(1.0 / std::sqrt(value));
     }

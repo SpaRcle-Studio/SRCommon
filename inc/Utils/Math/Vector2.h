@@ -9,6 +9,7 @@
 #include <Utils/Math/Axis.h>
 
 namespace SR_MATH_NS {
+    /// @script(Vector2<Unit>)
     template<typename T> struct Vector2 {
     public:
         using ValueType = T;
@@ -33,6 +34,7 @@ namespace SR_MATH_NS {
             y = 0;
         }
 
+        /// @script
         constexpr SR_FORCE_INLINE Vector2(T p_x, T p_y) {
             x = p_x;
             y = p_y;
@@ -43,7 +45,9 @@ namespace SR_MATH_NS {
             y = p;
         }
 
+        /// @script
         static constexpr Vector2<T> Zero() { return Vector2(static_cast<T>(0)); }
+        /// @script
         static constexpr Vector2<T> One() { return Vector2(static_cast<T>(1)); }
 
         template<typename U> SR_NODISCARD Vector2<U> SR_FASTCALL Cast() const noexcept { return Vector2<U>(
@@ -64,11 +68,13 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD bool IsFinite() const noexcept {
             /// если будет inf или nan, то вернет false
             return std::isfinite(x) && std::isfinite(y);
         }
 
+        /// @script
         SR_NODISCARD T Distance(const Vector2& vec) const noexcept {
             if constexpr (std::is_same_v<T, float_t> || std::is_same_v<T, float>) {
                 return static_cast<T>(sqrtf(powf(vec.x - x, 2) + powf(vec.y - y, 2)));
@@ -78,6 +84,7 @@ namespace SR_MATH_NS {
             }
         }
 
+        /// @script
         SR_NODISCARD T Length() const noexcept {
             return Distance(Vector2<T>());
         }
@@ -96,6 +103,7 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD Vector2 Lerp(const Vector2& to, Unit t) const {
             return Lerp(*this, to, t);
         }
@@ -104,6 +112,7 @@ namespace SR_MATH_NS {
             return Lerp(*this, to, t);
         }
 
+        /// @script
         SR_NODISCARD Vector2 Abs() const {
             /// if its unsigned type, then abs is not needed
             if constexpr (std::is_unsigned_v<T>) {
@@ -116,8 +125,10 @@ namespace SR_MATH_NS {
 
         SR_NODISCARD Vector2 InverseX() const { return Vector2(static_cast<T>(-x), y); }
         SR_NODISCARD Vector2 InverseY() const { return Vector2(x, static_cast<T>(-y)); }
+        /// @script
         SR_NODISCARD Vector2 Inverse() const { return Vector2(static_cast<T>(-x), static_cast<T>(-y)); }
 
+        /// @script
         SR_NODISCARD Vector2 Round() const {
             if constexpr (std::is_same_v<T, float> || std::is_same_v<T, float_t>) {
                 return Vector2(static_cast<T>(std::roundf(x)), static_cast<T>(std::roundf(y)));
@@ -153,6 +164,7 @@ namespace SR_MATH_NS {
         SR_NODISCARD Vector2<uint32_t> CastToUInt() const noexcept { return Cast<uint32_t>(); }
         SR_NODISCARD Vector2<uint16_t> CastToUSInt() const noexcept { return Cast<uint16_t>(); }
 
+        /// @script
         SR_FORCE_INLINE Vector2 operator-() const { return Vector2(-x, -y); }
         SR_FORCE_INLINE Vector2 operator+() const { return *this; }
 
@@ -168,30 +180,36 @@ namespace SR_MATH_NS {
         SR_FORCE_INLINE bool operator==(T p_scalar) const { return *this == Vector2<T>(p_scalar); }
         SR_FORCE_INLINE bool operator!=(T p_scalar) const { return *this != Vector2<T>(p_scalar); }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator*(const U &scalar) const noexcept {
             return Vector2(x * scalar, y * scalar);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator+(const Vector2<U> &p_v) const {
             return Vector2(x + p_v.x, y + p_v.y);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator-(const Vector2<U> &p_v) const {
             return Vector2(x - p_v.x, y - p_v.y);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator*=(const U& value) {
             this->x *= value;
             this->y *= value;
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator*=(const Vector2<U>& value) {
             this->x *= value.x;
             this->y *= value.y;
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE bool operator==(const Vector2<U> &p_v) const {
             return SR_EQUALS(x, p_v.x) && SR_EQUALS(y, p_v.y);
         }
@@ -200,36 +218,43 @@ namespace SR_MATH_NS {
             return !SR_EQUALS(x, p_v.x) || !SR_EQUALS(y, p_v.y);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator*(const Vector2<U> &p_v) const {
             return Vector2(x * p_v.x, y * p_v.y);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator/(const Vector2<U> &p_v) const {
             return Vector2(x / p_v.x, y / p_v.y);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 operator/(const U &v) const {
             return Vector2(x / v, y / v);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 &operator/=(U p_scalar) {
             x /= p_scalar;
             y /= p_scalar;
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 &operator/=(const Vector2<U> &p_v) {
             x /= p_v.x;
             y /= p_v.y;
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 &operator-=(const Vector2<U> &p_v) {
             x -= p_v.x;
             y -= p_v.y;
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector2 &operator+=(Vector2<U> v) {
             x += v.x;
             y += v.y;

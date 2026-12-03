@@ -50,7 +50,9 @@ namespace SR_UTILS_NS {
         String& operator=(StringAtom str);
         String& operator=(String&& other) noexcept;
 
+        /// @script
         String& operator+=(const String& rhs);
+        /// @script
         String& operator+=(StringView rhs);
         String& operator+=(StringAtom rhs);
         String& operator+=(const char* rhs);
@@ -147,10 +149,13 @@ namespace SR_UTILS_NS {
         void reserve(SizeType newSize);
         void resize(SizeType newSize);
         void resize(SizeType newSize, char fillChar);
+        /// @script
         void clear();
         void shrink_to_fit();
 
+        /// @script
         void ToLowerInPlace();
+        /// @script
         void ToUpperInPlace();
         void SubStrInPlace(SizeType pos, SizeType count = npos);
 

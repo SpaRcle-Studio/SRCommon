@@ -41,9 +41,13 @@ option(SR_COMMON_SDL "" OFF)
 option(SR_COMMON_CURL "" OFF)
 option(SR_COMMON_MYHTML "" OFF)
 option(SR_COMMON_LITEHTML "" OFF)
-option(SR_COMMON_ASIO "" OFF)
-option(SR_COMMON_GNS "" OFF)
+option(SR_COMMON_ASIO "" ON)
 option(SR_COMMON_MESHOPTIMIZER "" ON)
+
+if (SR_EMSCRIPTEN)
+    # В браузере нет сокетов, сеть там только через WebSocket
+    set(SR_COMMON_ASIO OFF CACHE BOOL "" FORCE)
+endif()
 
 option(SR_COMMON_DLL_EXPORTS "" ON)
 option(SR_COMMON_GIT_METADATA "" ON)
@@ -78,10 +82,6 @@ else()
     set(SR_COMMON_USE_NATIVE_WAYLAND OFF)
 endif()
 
-
-if (SR_COMMON_GNS AND WIN32)
-    include(cmake/InstallProtobuf.cmake)
-endif()
 
 include(cmake/Linker.cmake)
 include(cmake/CopyDLLToExeFolder.cmake)
@@ -303,29 +303,6 @@ if (SR_COMMON_ASIO)
     add_library(asio INTERFACE)
     target_include_directories(asio INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/libs/asio/asio/include)
     target_include_directories(asio INTERFACE ${CMAKE_CURRENT_BINARY_DIR}/libs/asio/asio/include)
-endif()
-
-if (SR_COMMON_GNS)
-    message(STATUS "GameNetworkingSockets will be included in the build.")
-
-    add_compile_definitions(SR_COMMON_GNS)
-    set(BUILD_SHARED_LIB OFF CACHE INTERNAL "" FORCE)
-    set(BUILD_STATIC_LIB ON CACHE INTERNAL "" FORCE)
-    set(BUILD_EXAMPLES OFF CACHE INTERNAL "" FORCE)
-    set(BUILD_TESTS OFF CACHE INTERNAL "" FORCE)
-    set(BUILD_TOOLS OFF CACHE INTERNAL "" FORCE)
-    set(ENABLE_ICE OFF CACHE INTERNAL "" FORCE)
-    set(USE_STEAMWEBRTC OFF CACHE INTERNAL "" FORCE)
-    set(LTO OFF CACHE INTERNAL "" FORCE)
-
-    if (WIN32)
-        set(USE_CRYPTO "BCrypt" CACHE STRING "" FORCE)
-    else()
-        set(USE_CRYPTO "OpenSSL" CACHE STRING "" FORCE)
-    endif()
-
-    add_subdirectory(libs/GameNetworkingSockets)
-    SR_UTILS_INCLUDE_DIRECTORIES_APPEND(${CMAKE_CURRENT_SOURCE_DIR}/libs/GameNetworkingSockets/include)
 endif()
 
 if (SR_EFSW_USE)

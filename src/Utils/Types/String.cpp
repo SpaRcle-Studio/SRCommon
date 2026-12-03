@@ -853,8 +853,9 @@ namespace SR_UTILS_NS {
         if (m_size != rhs.m_size) {
             return false;
         }
-        if (m_data == rhs.m_data) {
-            return true; // same pointer, considered equal
+        /// пустой String отдаёт view с nullptr, литерал "" - с ненулевым указателем
+        if (m_size == 0 || m_data == rhs.m_data) {
+            return true;
         }
         return m_data && rhs.m_data && memcmp(m_data, rhs.m_data, m_size) == 0;
     }
@@ -868,20 +869,14 @@ namespace SR_UTILS_NS {
     bool StringView::operator==(std::string_view rhs) const noexcept { return *this == StringView(rhs); }
     bool StringView::operator!=(std::string_view rhs) const noexcept { return !(*this == rhs); }
     bool StringView::operator<(const StringView& other) const noexcept {
-        if (m_data == other.m_data) {
-            return false; // same pointer, considered equal
+        const SizeType common = std::min(m_size, other.m_size);
+        if (common > 0 && m_data != other.m_data) {
+            const int32_t cmp = memcmp(m_data, other.m_data, common);
+            if (cmp != 0) {
+                return cmp < 0;
+            }
         }
-        if (!m_data) {
-            return true; // null is less than non-null
-        }
-        if (!other.m_data) {
-            return false; // non-null is greater than null
-        }
-        int cmp = memcmp(m_data, other.m_data, std::min(m_size, other.m_size));
-        if (cmp == 0) {
-            return m_size < other.m_size; // shorter string is less if prefixes are equal
-        }
-        return cmp < 0;
+        return m_size < other.m_size;
     }
     bool StringView::operator>(const StringView& other) const noexcept { return other < *this; }
 

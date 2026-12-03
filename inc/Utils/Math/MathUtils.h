@@ -9,7 +9,7 @@
 #include <Utils/TypeTraits/SRClass.h>
 
 namespace SR_MATH_NS {
-    /// @noCopyable @noMovable
+    /// @noCopyable @noMovable @dontScript
     class SR_COMMON_DLL_API MathUtils : public SR_UTILS_NS::Singleton<MathUtils>, public SRClass {
         SR_REGISTER_SINGLETON(MathUtils);
         SR_CLASS()

@@ -67,6 +67,18 @@ namespace SR_UTILS_NS {
         /// Поворот осей сцены в инерциальные, кватернион (x, y, z, w)
         SR_NODISCARD const SR_MATH_NS::FVector4& GetSkyRotation() const noexcept { return m_skyRotation; }
 
+        /// Тело по имени его объекта, nullptr - такого нет
+        SR_NODISCARD CelestialBody* FindBody(StringAtom bodyName) const;
+
+        /// Точка сцены в системе отсчета тела: смещение от центра тела в его осях (в тех, что были бы у сцены, будь тело
+        /// опорным). Не зависит от плавающего начала и опорного тела сцены, поэтому так точки передаются между сценами.
+        /// Для другого тела, кроме опорного, - через инерциальную систему на текущее время вселенной
+        SR_NODISCARD SR_MATH_NS::Vector3<double_t> SceneToBody(const CelestialBody* pBody, const SR_MATH_NS::FVector3& point) const;
+        SR_NODISCARD SR_MATH_NS::FVector3 BodyToScene(const CelestialBody* pBody, const SR_MATH_NS::Vector3<double_t>& point) const;
+        /// Поворот из осей сцены в оси тела и обратно
+        SR_NODISCARD SR_MATH_NS::Quaternion SceneToBodyRotation(const CelestialBody* pBody, const SR_MATH_NS::Quaternion& rotation) const;
+        SR_NODISCARD SR_MATH_NS::Quaternion BodyToSceneRotation(const CelestialBody* pBody, const SR_MATH_NS::Quaternion& rotation) const;
+
         /// Активная система сцены, nullptr - небесных тел нет
         SR_NODISCARD static CelestialSystem* Find(const SR_WORLD_NS::Scene* pScene);
         /// Поворот неба сцены (без системы - нулевой кватернион: шейдер считает его отсутствием поворота)
@@ -99,6 +111,8 @@ namespace SR_UTILS_NS {
         /// стоять не на чем, а вращение осей уводило бы свободные объекты по кругу. Иначе оси сцены - инерциальные
         SR_NODISCARD static bool HasRotatingAxes(const CelestialBody* pReference);
         SR_NODISCARD static SR_MATH_NS::FVector3 InertialDirectionToScene(const CelestialBody* pReference, const SR_MATH_NS::Vector3<double_t>& direction, double_t time);
+        /// Поворот из осей сцены с опорным pFrom в оси сцены с опорным pTo
+        SR_NODISCARD static SR_MATH_NS::Quaternion ConvertRotation(const CelestialBody* pFrom, const CelestialBody* pTo, const SR_MATH_NS::Quaternion& rotation, double_t time);
         /// Поворот, при котором Forward объекта = forward, а верх близок к upHint
         SR_NODISCARD static SR_MATH_NS::Quaternion MakeRotation(const SR_MATH_NS::FVector3& forward, const SR_MATH_NS::FVector3& upHint);
 

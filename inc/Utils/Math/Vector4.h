@@ -11,6 +11,7 @@
 namespace SR_MATH_NS {
     class Matrix4x4;
 
+    /// @script(Vector4<Unit>)
     template<typename T> struct Vector4 {
     public:
         using ValueType = T;
@@ -36,54 +37,80 @@ namespace SR_MATH_NS {
     public:
         Vector4();
         Vector4(T scalar);
+        /// @script
         Vector4(T _x, T _y, T _z, T _w);
+        /// @script
         Vector4(const Vector3<T>& v, T w);
 
     public:
+        /// @script
         SR_NODISCARD Vector4 Normalize() const;
 
         const T& operator[](int32_t axis) const;
         T& operator[](int32_t axis);
 
+        /// @script
         bool operator==(const Vector4& v) const;
         bool operator!=(const Vector4& v) const;
 
+        /// @script
         template<typename U> Vector4& operator*=(U p_scalar);
+        /// @script
         template<typename U> Vector4& operator/=(U p_scalar);
+        /// @script
         template<typename U> Vector4& operator*=(const Vector4<U>& p_v);
+        /// @script
         template<typename U> Vector4 operator-(const Vector4<U> &p_v) const;
+        /// @script
         template<typename U> Vector4& operator/=(const Vector4<U>& p_v);
         template<typename U> Vector4 &operator%=(const Vector4<U> &p_v);
+        /// @script
         template<typename U> Vector4 operator/(const U& v) const;
+        /// @script
         template<typename U> Vector4 operator*(const Vector4<U> &p_v) const;
+        /// @script
         template<typename U> Vector4 operator+(const Vector4<U>& v) const;
 
         SR_NODISCARD Vector4 Cross(const Vector4& v) const;
+        /// @script
         SR_NODISCARD Vector4 Round() const;
+        /// @script
         SR_NODISCARD T SqrMagnitude() const;
 
+        /// @script
         static Vector4<T> UnitX();
+        /// @script
         static Vector4<T> UnitY();
+        /// @script
         static Vector4<T> UnitZ();
+        /// @script
         static Vector4<T> UnitW();
 
+        /// @script
         Vector4 operator-() const;
 
+        /// @script
         template<typename U> Vector4 operator*(U p_scalar) const;
 
+        /// @script
         SR_NODISCARD Vector3<T> XYZ() const noexcept;
+        /// @script
         SR_NODISCARD Vector2<T> XY() const noexcept;
 
+        /// @script
         SR_NODISCARD T Dot3(const Vector3<T>& v) const;
 
         template<typename U> SR_NODISCARD Vector4<U> SR_FASTCALL Cast() const noexcept;
 
         SR_NODISCARD Unit DistanceToPlane(const SR_MATH_NS::FVector3& point) const;
 
+        /// @script
         SR_NODISCARD bool IsFinite() const noexcept;
 
+        /// @script
         SR_NODISCARD T Dot(const Vector4<T>& v) const;
 
+        /// @script
         SR_NODISCARD T Length() const;
 
         template<typename U, typename Y> SR_NODISCARD Vector4 Clamp(U _max, Y _min) const;
@@ -115,42 +142,65 @@ namespace SR_MATH_NS {
         FColor(const FColor& color);
         FColor(FColor&& color);
         FColor(double_t _x, double_t _y, double_t _z, double_t _w = 1.0);
+        /// @script
         FColor(float_t _x, float_t _y, float_t _z, float_t _w = 1.f);
         FColor(int32_t _x, int32_t _y, int32_t _z, int32_t _w = 1);
 
+        /// @script
         SR_NODISCARD FVector3 RGB() const noexcept;
 
         FColor& operator=(const FColor& color);
         FColor& operator=(FColor&& color);
 
+        /// @script
         bool operator==(const FColor& v) const;
         bool operator!=(const FColor& v) const;
 
+        /// @script
         FColor& operator*=(Unit p_scalar);
+        /// @script
         FColor& operator/=(Unit p_scalar);
+        /// @script
         FColor& operator*=(const FColor& p_v);
+        /// @script
         FColor operator-(const FColor &p_v) const;
+        /// @script
         FColor& operator/=(const FColor& p_v);
         FColor &operator%=(const FColor &p_v);
+        /// @script
         FColor operator/(const Unit& v) const;
+        /// @script
         FColor operator*(const FColor &p_v) const;
+        /// @script
         FColor operator/(const FColor& v) const;
+        /// @script
         FColor operator+(const FColor& v) const;
 
+        /// @script
         SR_NODISCARD float_t RelativeLuminance() const;
 
+        /// @script
         static FColor HSVtoRGB(float h, float s, float v);
         static FColor RGBFromHash(SRHashType hash);
         static FColor PrettyRGBFromString(StringView str);
 
+        /// @script
         static FColor Red();
+        /// @script
         static FColor Green();
+        /// @script
         static FColor Blue();
+        /// @script
         static FColor White();
+        /// @script
         static FColor Black();
+        /// @script
         static FColor Yellow();
+        /// @script
         static FColor Cyan();
+        /// @script
         static FColor Magenta();
+        /// @script
         static FColor Alpha();
     };
 

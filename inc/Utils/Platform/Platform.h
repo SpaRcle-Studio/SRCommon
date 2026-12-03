@@ -152,7 +152,7 @@ namespace SR_UTILS_NS::Platform {
 
     SR_COMMON_DLL_API extern Path::Type GetPathType(StringView path);
     SR_COMMON_DLL_API extern uint64_t GetProcessUsedMemory();
-    SR_COMMON_DLL_API extern uint16_t GetCurrentProcessId();
+    SR_COMMON_DLL_API extern uint32_t GetCurrentProcessId();
     SR_COMMON_DLL_API extern SR_MATH_NS::FVector2 GetMousePos();
     SR_COMMON_DLL_API extern MouseState GetMouseState();
     SR_COMMON_DLL_API extern KeyboardState GetSystemKeyboardState();

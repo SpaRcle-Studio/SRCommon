@@ -13,7 +13,6 @@ namespace SR_UTILS_NS {
     class SR_COMMON_DLL_API StringAtom {
         static StringHashInfo* DEFAULT_STRING_INFO;
     public:
-        /// @constructor
         StringAtom();
 
         StringAtom(const StringAtom& other) = default;
@@ -29,29 +28,23 @@ namespace SR_UTILS_NS {
     public:
         operator std::string_view() const noexcept; /// NOLINT
         operator StringView() const noexcept; /// NOLINT
-        /// @operator
         bool operator==(const StringAtom& rhs) const noexcept;
         bool operator==(const std::string& rhs) const noexcept;
         bool operator==(const std::string_view& rhs) const noexcept;
         bool operator==(const String& rhs) const noexcept;
         bool operator==(StringView rhs) const noexcept;
-        /// @operator
         bool operator==(const char* rhs) const noexcept;
         StringAtom& operator=(const std::string& str);
         StringAtom& operator=(const String& str);
         StringAtom& operator=(const std::string_view& str);
         StringAtom& operator=(const StringView& str);
-        /// @operator
         StringAtom& operator=(const char* str);
 
-        /// @operator
         bool operator<(const StringAtom& other) const noexcept;
-        /// @operator
         bool operator<(uint64_t hash) const noexcept;
 
         SR_NODISCARD operator uint64_t() const noexcept;
 
-        /// @operator
         SR_NODISCARD char operator[](size_t index) const noexcept;
 
     public:

@@ -9,6 +9,7 @@
 #include <Utils/Math/Quaternion.h>
 
 namespace SR_MATH_NS {
+    /// @script(Vector3<Unit>)
     template<typename T> struct Vector3 {
     public:
         using ValueType = T;
@@ -20,6 +21,7 @@ namespace SR_MATH_NS {
         };
     public:
         SR_CONSTEXPR Vector3() { x = static_cast<T>(0); y = static_cast<T>(0); z = static_cast<T>(0); }
+        /// @script
         SR_CONSTEXPR Vector3(T p_x, T p_y, T p_z) { x = p_x; y = p_y; z = p_z; }
         SR_CONSTEXPR Vector3(T p) { x = p; y = p; z = p; }
         SR_CONSTEXPR Vector3(const Vector3<T>& vec) = default;
@@ -62,16 +64,25 @@ namespace SR_MATH_NS {
             return Vector3<T>(static_cast<T>(value), static_cast<T>(v.x), static_cast<T>(v.y));
         }
 
+        /// @script
         static Vector3<T> Zero() { return Vector3(static_cast<T>(0)); }
+        /// @script
         static Vector3<T> One() { return Vector3(static_cast<T>(1)); }
 
+        /// @script
         static Vector3<T> UnitX() { return Vector3(static_cast<T>(1), static_cast<T>(0), static_cast<T>(0)); }
+        /// @script
         static Vector3<T> UnitY() { return Vector3(static_cast<T>(0), static_cast<T>(1), static_cast<T>(0)); }
+        /// @script
         static Vector3<T> UnitZ() { return Vector3(static_cast<T>(0), static_cast<T>(0), static_cast<T>(1)); }
 
+        /// @script
         static Vector3<T> Right() { return UnitX(); }
+        /// @script
         static Vector3<T> Up() { return UnitY(); }
+        /// @script
         static Vector3<T> Forward() { return UnitZ(); }
+        /// @script
         static Vector3<T> Back() { return UnitZ() * static_cast<T>(-1); }
 
         static Vector3<T> AxisByIndex(uint8_t axis) {
@@ -84,6 +95,7 @@ namespace SR_MATH_NS {
             }
         }
 
+        /// @script
         SR_NODISCARD bool IsZero() const {
         #if SR_SIMD_SUPPORT && 0
             __m128 vec = _mm_loadu_ps(&x);
@@ -129,7 +141,9 @@ namespace SR_MATH_NS {
         SR_NODISCARD T& Y() noexcept { return y; }
         SR_NODISCARD T& Z() noexcept { return z; }
 
+        /// @script
         SR_NODISCARD Vector2<T> XY() const { return Vector2<T>(x, y); }
+        /// @script
         SR_NODISCARD Vector2<T> XZ() const { return Vector2<T>(x, z); }
         SR_NODISCARD Vector2<T> YZ() const { return Vector2<T>(y, z); }
 
@@ -146,7 +160,9 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD T Max() const { return x > y && x > z ? x : y > x && y > z ? y : z; }
+        /// @script
         SR_NODISCARD T Min() const { return x < y && x < z ? x : y < x && y < z ? y : z; }
 
         SR_NODISCARD Vector3<T> Max3() const { return Vector3<T>(Max()); }
@@ -164,6 +180,7 @@ namespace SR_MATH_NS {
             return (x == UnitMAX && y == UnitMAX && z == UnitMAX); // TODO
         }
 
+        /// @script
         SR_NODISCARD Vector3 Min(const Vector3& v) const {
             return Vector3(
                 x < v.x ? x : v.x,
@@ -172,6 +189,7 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD Vector3 Max(const Vector3& v) const {
             return Vector3(
                 x > v.x ? x : v.x,
@@ -180,9 +198,11 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD Vector3 Radians() const noexcept {
             return { static_cast<T>(SR_RAD(x)), static_cast<T>(SR_RAD(y)), static_cast<T>(SR_RAD(z)) };
         }
+        /// @script
         SR_NODISCARD Vector3 Degrees() const noexcept {
             return { static_cast<T>(SR_DEG(x)), static_cast<T>(SR_DEG(y)), static_cast<T>(SR_DEG(z)) };
         }
@@ -232,6 +252,7 @@ namespace SR_MATH_NS {
             }
         }
 
+        /// @script
         SR_NODISCARD T SqrMagnitude() const {
             return static_cast<T>(
                 static_cast<double_t>(x) * static_cast<double_t>(x) +
@@ -240,6 +261,7 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD static Vector3<T> Project(const Vector3<T>& vector, const Vector3<T>& onNormal) {
             const float_t num1 = Vector3<T>::Dot(onNormal, onNormal);
             if (static_cast<double_t>(num1) < static_cast<double_t>(1.401298E-45f)) {
@@ -249,6 +271,7 @@ namespace SR_MATH_NS {
             return Vector3<T>(onNormal.x * num2 / num1, onNormal.y * num2 / num1, onNormal.z * num2 / num1);
         }
 
+        /// @script
         SR_NODISCARD Unit Angle(const Vector3<T>& to) const {
             if constexpr (std::is_same_v<T, bool>) {
                 return static_cast<T>(0); /// NOT SUPPORTED
@@ -275,6 +298,7 @@ namespace SR_MATH_NS {
             return num1 * num5;
         }
 
+        /// @script
         SR_NODISCARD Vector3<T> ProjectOnPlane(const Vector3<T>& planeNormal) const {
             if constexpr (std::is_same_v<T, bool>) {
                 return static_cast<T>(0); /// NOT SUPPORTED
@@ -320,6 +344,7 @@ namespace SR_MATH_NS {
             }
         }
 
+        /// @script
         SR_NODISCARD T SignedAngle(const Vector3& to, const Vector3& axis) const {
             const T unsignedAngle = Angle(to);
 
@@ -344,6 +369,7 @@ namespace SR_MATH_NS {
             return "(" + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(z) + ")";
         }
 
+        /// @script
         SR_NODISCARD Unit SR_FASTCALL Distance(const Vector3& point) const {
             const Unit num1 = x - point.x;
             const Unit num2 = y - point.y;
@@ -360,6 +386,7 @@ namespace SR_MATH_NS {
             return a.Distance(b);
         }
 
+        /// @script
         SR_NODISCARD Vector3 Direction(const Vector3& point) const {
             if (point == *this)
                 return Vector3();
@@ -368,6 +395,7 @@ namespace SR_MATH_NS {
             return heading / distance;
         }
 
+        /// @script
         SR_NODISCARD bool IsEquals(const Vector3& value, Unit tolerance) const noexcept {
         #if SR_SIMD_SUPPORT
             // Загружаем компоненты текущего вектора и значения в SIMD регистры
@@ -434,6 +462,7 @@ namespace SR_MATH_NS {
             return Vector3(xd, yd, zd);
         }
 
+        /// @script
         SR_NODISCARD bool IsFinite() const noexcept {
             /// если будет inf или nan, то вернет false
             return std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
@@ -443,6 +472,7 @@ namespace SR_MATH_NS {
             return static_cast<float>(x) == SR_NAN || static_cast<float>(y) == SR_NAN || static_cast<float>(z) == SR_NAN;
         }
 
+        /// @script
         SR_NODISCARD Vector3<T> Inverse() const {
             if constexpr (std::is_same_v<T, bool>) {
                 return static_cast<T>(0); /// NOT SUPPORTED
@@ -519,6 +549,7 @@ namespace SR_MATH_NS {
             return v;
         }
 
+        /// @script
         SR_NODISCARD SR_FORCE_INLINE Vector3<T> SR_FASTCALL Lerp(const Vector3<T>& vector3, float_t t) const noexcept {
             if constexpr (!std::is_same_v<T, float_t> && !std::is_same_v<T, float> && !std::is_same_v<T, double_t> && !std::is_same_v<T, double>) {
                 std::cerr << "Lerp is only supported for floating point types." << std::endl;
@@ -544,6 +575,7 @@ namespace SR_MATH_NS {
             }
         }
 
+        /// @script
         SR_NODISCARD SR_FORCE_INLINE Vector3<T> SR_FASTCALL Slerp(const Vector3<T>& vector3, float_t t) const noexcept {
             if constexpr (!std::is_same_v<T, float_t> && !std::is_same_v<T, float> && !std::is_same_v<T, double_t> && !std::is_same_v<T, double>) {
                 std::cerr << "Slerp is only supported for floating point types." << std::endl;
@@ -573,6 +605,7 @@ namespace SR_MATH_NS {
             return from.Slerp(to, t);
         }
 
+        /// @script
         SR_NODISCARD Vector3<T> Normalized() const {
             return Normalize();
         }
@@ -601,6 +634,7 @@ namespace SR_MATH_NS {
 
         SR_NODISCARD T SquaredNorm() const noexcept { return x * x + y * y + z * z; }
 
+        /// @script
         SR_NODISCARD Vector3<T> Clamp(const Vector3<T>& lover, const Vector3<T>& upper) const {
             return Vector3<T>(
                 SR_CLAMP(x, lover.x, upper.x),
@@ -609,6 +643,7 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD Quaternion ToQuat() const requires(std::is_same_v<T, Unit>) {
             return Quaternion(*this);
         }
@@ -621,10 +656,12 @@ namespace SR_MATH_NS {
             return coord[p_axis];
         }
 
+        /// @script
         SR_NODISCARD SR_FORCE_INLINE T Length() const {
             return Magnitude();
         }
 
+        /// @script
         SR_NODISCARD SR_FORCE_INLINE T LengthSq() const {
             return SqrMagnitude();
         }
@@ -636,6 +673,7 @@ namespace SR_MATH_NS {
                     z == from ? to : z);
         }
 
+        /// @script
         SR_NODISCARD Vector3<T> Abs() const {
             return Vector3(static_cast<T>(SR_ABS(x)), static_cast<T>(SR_ABS(y)), static_cast<T>(SR_ABS(z)));
         }
@@ -648,10 +686,12 @@ namespace SR_MATH_NS {
             return Vector3(SR_COS(x), SR_COS(y), SR_COS(z));
         }
 
+        /// @script
         SR_NODISCARD Vector3<T> Round() const {
             return Vector3(static_cast<T>(std::round(x)), static_cast<T>(std::round(y)), static_cast<T>(std::round(z)));
         }
 
+        /// @script
         SR_NODISCARD T Dot(const Vector3<T>& p_b) const {
             return static_cast<T>(
                 static_cast<double_t>(x) * static_cast<double_t>(p_b.x) +
@@ -660,6 +700,7 @@ namespace SR_MATH_NS {
             );
         }
 
+        /// @script
         SR_NODISCARD Vector3<T> Cross(const Vector3<T>& p_b) const {
             Vector3 ret(
                 static_cast<T>(static_cast<double_t>(y) * static_cast<double_t>(p_b.z) - (static_cast<double_t>(z) * static_cast<double_t>(p_b.y))),
@@ -681,6 +722,7 @@ namespace SR_MATH_NS {
             return *this;
         }
 
+        /// @script
         SR_FORCE_INLINE Vector3<T>& SR_FASTCALL operator+=(const Vector3<float_t>& p_v) { return TemplateOperatorPlusAssign(p_v); }
         SR_FORCE_INLINE Vector3<T>& SR_FASTCALL operator+=(const Vector3<int32_t>& p_v) { return TemplateOperatorPlusAssign(p_v); }
         SR_FORCE_INLINE Vector3<T>& SR_FASTCALL operator+=(const Vector3<uint32_t>& p_v) { return TemplateOperatorPlusAssign(p_v); }
@@ -689,6 +731,7 @@ namespace SR_MATH_NS {
             return Vector3<T>(x + static_cast<T>(p_v.x), y + static_cast<T>(p_v.y), z + static_cast<T>(p_v.z));
         }
 
+        /// @script
         SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<float_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
         SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<double_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
         SR_FORCE_INLINE Vector3<T> SR_FASTCALL operator+(const Vector3<int32_t>& p_v) const noexcept { return TemplateOperatorPlus(p_v); }
@@ -702,15 +745,18 @@ namespace SR_MATH_NS {
                 );
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 &operator-=(const Vector3<U> &p_v) {
             x -= p_v.x;
             y -= p_v.y;
             z -= p_v.z;
             return *this;
         }
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 operator-(const Vector3<U> &p_v) const {
             return Vector3(x - p_v.x, y - p_v.y, z - p_v.z);
         }
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 &operator*=(const Vector3<U> &p_v) {
             x *= p_v.x;
             y *= p_v.y;
@@ -724,20 +770,24 @@ namespace SR_MATH_NS {
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 operator*(const Vector3<U> &p_v) const {
             return Vector3(x * p_v.x, y * p_v.y, z * p_v.z);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 &operator/=(const Vector3<U> &p_v) {
             x /= p_v.x;
             y /= p_v.y;
             z /= p_v.z;
             return *this;
         }
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 operator/(const Vector3<U> &p_v) const {
             return Vector3(x / p_v.x, y / p_v.y, z / p_v.z);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3& operator*=(U p_scalar) {
             x *= p_scalar;
             y *= p_scalar;
@@ -745,10 +795,12 @@ namespace SR_MATH_NS {
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 operator*(U p_scalar) const {
             return Vector3(x * p_scalar, y * p_scalar, z * p_scalar);
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 &operator/=(U p_scalar) {
             x /= p_scalar;
             y /= p_scalar;
@@ -756,6 +808,7 @@ namespace SR_MATH_NS {
             return *this;
         }
 
+        /// @script
         template<typename U> SR_FORCE_INLINE Vector3 operator/(U p_scalar) const {
             return Vector3(x / p_scalar, y / p_scalar, z / p_scalar);
         }
@@ -767,6 +820,7 @@ namespace SR_MATH_NS {
         template<typename U> SR_FORCE_INLINE bool operator==(U p_scalar) const { return *this == Vector3<U>(p_scalar); }
         template<typename U> SR_FORCE_INLINE bool operator!=(U p_scalar) const { return *this != Vector3<U>(p_scalar); }
 
+        /// @script
         SR_FORCE_INLINE Vector3<T> operator-() const {
             if constexpr (std::is_same_v<T, bool>) {
                 return *this;
@@ -777,6 +831,7 @@ namespace SR_MATH_NS {
         }
         SR_FORCE_INLINE Vector3<T> operator+() const { return *this; }
 
+        /// @script
         SR_FORCE_INLINE bool operator==(const Vector3<T>& p_v) const { return SR_EQUALS(x, p_v.x) && SR_EQUALS(y, p_v.y) && SR_EQUALS(z, p_v.z); }
         SR_FORCE_INLINE bool operator!=(const Vector3<T>& p_v) const { return !SR_EQUALS(x, p_v.x) || !SR_EQUALS(y, p_v.y) || !SR_EQUALS(z, p_v.z); }
 

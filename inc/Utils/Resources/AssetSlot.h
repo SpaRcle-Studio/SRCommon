@@ -33,6 +33,8 @@ namespace SR_UTILS_NS {
         void OnPostLoad() override;
         void CloneTo(SRClass& clone) const override;
 
+        SR_NODISCARD SRClass* GetPropertiesObject() const override;
+
         void Reset();
         bool SetFile(const Path& path);
         void SetEmbedded(const AssetData::Ptr& pData);
