@@ -91,6 +91,8 @@ namespace SR_NETWORK_NS {
         virtual bool OpenDatagrams(uint16_t port) = 0;
         virtual void CloseDatagrams() = 0;
         SR_NODISCARD virtual bool IsDatagramsOpen() const = 0;
+        /// 0 - UDP-сокет не открыт
+        SR_NODISCARD virtual uint16_t GetDatagramPort() const = 0;
         /// Без очереди: датаграмма, которую ОС не приняла сразу, теряется
         virtual void SendDatagram(const SocketAddress& address, const void* pData, SizeType size) = 0;
 

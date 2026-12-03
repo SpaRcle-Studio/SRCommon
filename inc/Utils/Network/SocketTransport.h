@@ -70,6 +70,7 @@ namespace SR_NETWORK_NS {
         static constexpr double_t DATAGRAM_BIND_INTERVAL = 0.25;
         /// Без датаграмм от другой стороны дольше этого ненадежные сообщения переходят на TCP
         static constexpr double_t DATAGRAM_TIMEOUT = 3.0;
+        static constexpr uint32_t FREE_PORT_ATTEMPTS = 16;
 
         enum class DatagramType : uint8_t {
             /// Клиент серверу, пока не получает его датаграммы: запомнить адрес и ответить

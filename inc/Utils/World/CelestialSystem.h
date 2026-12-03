@@ -69,6 +69,9 @@ namespace SR_UTILS_NS {
 
         /// Тело по имени его объекта, nullptr - такого нет
         SR_NODISCARD CelestialBody* FindBody(StringAtom bodyName) const;
+        /// То же для скриптов
+        /// @method
+        SR_NODISCARD SR_HTYPES_NS::Ref<CelestialBody> FindBodyByName(StringAtom bodyName) const;
 
         /// Точка сцены в системе отсчета тела: смещение от центра тела в его осях (в тех, что были бы у сцены, будь тело
         /// опорным). Не зависит от плавающего начала и опорного тела сцены, поэтому так точки передаются между сценами.

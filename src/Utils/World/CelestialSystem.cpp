@@ -173,6 +173,10 @@ namespace SR_UTILS_NS {
         return nullptr;
     }
 
+    SR_HTYPES_NS::Ref<CelestialBody> CelestialSystem::FindBodyByName(StringAtom bodyName) const {
+        return FindBody(bodyName);
+    }
+
     SR_MATH_NS::Vector3<double_t> CelestialSystem::SceneToBody(const CelestialBody* pBody, const SR_MATH_NS::FVector3& point) const {
         auto&& pReference = GetReferenceBody();
         if (pBody == pReference) {

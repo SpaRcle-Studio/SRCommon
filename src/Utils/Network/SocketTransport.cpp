@@ -23,11 +23,26 @@ namespace SR_NETWORK_NS {
             return false;
         }
 
+        /// Номер UDP-порта тот же, что у TCP: клиент берет его из адреса соединения. Свободный TCP-порт может быть
+        /// запрещен для UDP (в Windows - исключенные диапазоны портов), поэтому сначала выбирается UDP-порт
+        if (port == 0 && !m_pBackend->IsDatagramsOpen()) {
+            for (uint32_t attempt = 0; attempt < FREE_PORT_ATTEMPTS; ++attempt) {
+                if (!m_pBackend->OpenDatagrams(0)) {
+                    break;
+                }
+
+                if (m_pBackend->Listen(m_pBackend->GetDatagramPort())) {
+                    return true;
+                }
+
+                m_pBackend->CloseDatagrams();
+            }
+        }
+
         if (!m_pBackend->Listen(port)) {
             return false;
         }
 
-        /// Номер порта тот же, что у TCP: клиент берет его из адреса соединения
         if (!m_pBackend->IsDatagramsOpen() && !m_pBackend->OpenDatagrams(m_pBackend->GetListenPort())) {
             SR_WARN("SocketTransport::Listen() : unreliable messages will go over TCP");
         }

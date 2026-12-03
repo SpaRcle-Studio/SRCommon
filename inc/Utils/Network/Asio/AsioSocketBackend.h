@@ -34,6 +34,7 @@ namespace SR_NETWORK_NS {
         bool OpenDatagrams(uint16_t port) override;
         void CloseDatagrams() override;
         SR_NODISCARD bool IsDatagramsOpen() const override { return m_datagramSocket.is_open(); }
+        SR_NODISCARD uint16_t GetDatagramPort() const override;
         void SendDatagram(const SocketAddress& address, const void* pData, SizeType size) override;
 
         void Poll(Vector<SocketEvent>& events) override;

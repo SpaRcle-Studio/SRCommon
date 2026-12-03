@@ -212,6 +212,17 @@ namespace SR_NETWORK_NS {
         m_datagramSocket.close(ignored);
     }
 
+    uint16_t AsioSocketBackend::GetDatagramPort() const {
+        if (!m_datagramSocket.is_open()) {
+            return 0;
+        }
+
+        asio::error_code error;
+        const asio::ip::udp::endpoint endpoint = m_datagramSocket.local_endpoint(error);
+
+        return error ? static_cast<uint16_t>(0) : endpoint.port();
+    }
+
     void AsioSocketBackend::SendDatagram(const SocketAddress& address, const void* pData, SizeType size) {
         if (!m_datagramSocket.is_open() || !address.IsValid() || size == 0) {
             return;
