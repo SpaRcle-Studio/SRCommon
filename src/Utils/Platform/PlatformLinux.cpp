@@ -39,6 +39,7 @@
 
 #include <sys/sendfile.h>
 #include <sys/resource.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 
 #include <climits>
@@ -678,7 +679,20 @@ namespace SR_PLATFORM_NS {
         }
 
         const pthread_t thread = reinterpret_cast<pthread_t>(nativeHandle);
-        const pid_t threadId = pthread_gettid_np(thread);
+        pid_t threadId = -1;
+
+    #if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
+        threadId = pthread_gettid_np(thread);
+    #else
+        if (pthread_equal(thread, pthread_self())) {
+            threadId = static_cast<pid_t>(syscall(SYS_gettid));
+        }
+        else {
+            SR_WARN("Platform::SetThreadPriority() : setting another thread's priority requires glibc 2.34 or newer!");
+            return;
+        }
+    #endif
+
         if (setpriority(PRIO_PROCESS, static_cast<id_t>(threadId), niceValue) != 0) {
             SR_ERROR("Platform::SetThreadPriority() : failed to set priority! Error: {}", SR_UTILS_NS::GetErrorString(errno));
         }
