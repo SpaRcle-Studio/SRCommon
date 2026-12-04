@@ -63,7 +63,7 @@ namespace SR_NETWORK_NS {
         }
 
         if (error) {
-            SR_ERROR("AsioSocketBackend::Listen() : failed to listen on port {}: {}", port, error.message());
+            SR_LOG("AsioSocketBackend::Listen() : failed to listen on port {}: {}", port, error.message());
             asio::error_code ignored;
             m_acceptor.close(ignored);
             return false;
