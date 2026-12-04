@@ -13,14 +13,28 @@ namespace SR_ANIMATIONS_NS {
         /// - thumb_01/thumb_02/thumb_03
         /// - thumb.prox / thumb.inter / thumb.dist
         /// - thumb_metacarpal (treat as proximal)
-        if (name.contains("dist") || name.contains("tip") || name.contains("03") || name.ends_with("3")) {
+        /// - Index4 / index_04 - конец пальца без фаланги, возвращается 0
+        if (name.contains("04") || name.ends_with("4")) {
+            return 0;
+        }
+        if (name.contains("03") || name.ends_with("3")) {
             return 3;
         }
-        if (name.contains("inter") || name.contains("mid") || name.contains("02") || name.ends_with("2")) {
+        if (name.contains("02") || name.ends_with("2")) {
             return 2;
         }
-        if (name.contains("prox") || name.contains("meta") || name.contains("01") || name.ends_with("1")) {
+        if (name.contains("01") || name.ends_with("1")) {
             return 1;
+        }
+        if (name.contains("dist") || name.contains("tip")) {
+            return 3;
+        }
+        if (name.contains("prox") || name.contains("meta")) {
+            return 1;
+        }
+        /// "middle" содержит "mid"
+        if (name.contains("inter") || (name.contains("mid") && !name.contains("middle"))) {
+            return 2;
         }
 
         return 1;
@@ -44,6 +58,7 @@ namespace SR_ANIMATIONS_NS {
         /// Thumb, Index, Middle, Ring, Little
         if (name.contains("thumb")) {
             switch (ExtractFingerSegmentIndex(name)) {
+                case 0:  return HumanoidBoneType::Unknown;
                 case 2:  return leftSide ? HumanoidBoneType::LeftThumbIntermediate : HumanoidBoneType::RightThumbIntermediate;
                 case 3:  return leftSide ? HumanoidBoneType::LeftThumbDistal : HumanoidBoneType::RightThumbDistal;
                 default: return leftSide ? HumanoidBoneType::LeftThumbProximal : HumanoidBoneType::RightThumbProximal;
@@ -51,6 +66,7 @@ namespace SR_ANIMATIONS_NS {
         }
         else if (name.contains("index")) {
             switch (ExtractFingerSegmentIndex(name)) {
+                case 0:  return HumanoidBoneType::Unknown;
                 case 2:  return leftSide ? HumanoidBoneType::LeftIndexIntermediate : HumanoidBoneType::RightIndexIntermediate;
                 case 3:  return leftSide ? HumanoidBoneType::LeftIndexDistal : HumanoidBoneType::RightIndexDistal;
                 default: return leftSide ? HumanoidBoneType::LeftIndexProximal : HumanoidBoneType::RightIndexProximal;
@@ -58,13 +74,15 @@ namespace SR_ANIMATIONS_NS {
         }
         else if (name.contains("middle")) {
             switch (ExtractFingerSegmentIndex(name)) {
+                case 0:  return HumanoidBoneType::Unknown;
                 case 2:  return leftSide ? HumanoidBoneType::LeftMiddleIntermediate : HumanoidBoneType::RightMiddleIntermediate;
                 case 3:  return leftSide ? HumanoidBoneType::LeftMiddleDistal : HumanoidBoneType::RightMiddleDistal;
                 default: return leftSide ? HumanoidBoneType::LeftMiddleProximal : HumanoidBoneType::RightMiddleProximal;
             }
         }
-        else if (name.contains("ring")) {
+        else if (name.contains("ring") && !name.contains("earring")) {
             switch (ExtractFingerSegmentIndex(name)) {
+                case 0:  return HumanoidBoneType::Unknown;
                 case 2:  return leftSide ? HumanoidBoneType::LeftRingIntermediate : HumanoidBoneType::RightRingIntermediate;
                 case 3:  return leftSide ? HumanoidBoneType::LeftRingDistal : HumanoidBoneType::RightRingDistal;
                 default: return leftSide ? HumanoidBoneType::LeftRingProximal : HumanoidBoneType::RightRingProximal;
@@ -72,6 +90,7 @@ namespace SR_ANIMATIONS_NS {
         }
         else if (name.contains("little") || name.contains("pinky")) {
             switch (ExtractFingerSegmentIndex(name)) {
+                case 0:  return HumanoidBoneType::Unknown;
                 case 2:  return leftSide ? HumanoidBoneType::LeftLittleIntermediate : HumanoidBoneType::RightLittleIntermediate;
                 case 3:  return leftSide ? HumanoidBoneType::LeftLittleDistal : HumanoidBoneType::RightLittleDistal;
                 default: return leftSide ? HumanoidBoneType::LeftLittleProximal : HumanoidBoneType::RightLittleProximal;
@@ -152,7 +171,7 @@ namespace SR_ANIMATIONS_NS {
         else if (workingName.contains("spine") || workingName.contains("chest")) {
             return HumanoidBoneType::Spine;
         }
-        else if (workingName == "neck") {
+        else if (workingName.starts_with("neck")) {
             return HumanoidBoneType::Neck;
         }
         else if (workingName == "head") {
