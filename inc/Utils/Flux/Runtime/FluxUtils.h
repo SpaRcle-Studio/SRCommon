@@ -15,8 +15,7 @@ namespace SR_FLUX_NS {
         SR_REGISTER_SINGLETON(FluxUtils)
         SR_CLASS()
     public:
-        void SetActiveFluxComponent(FluxComponent::Ptr pComponent);
-
+        /// Владелец рантайма, исполняющего программу в этом потоке
         /// @method @evaluate
         SR_NODISCARD FluxComponent::Ptr GetActiveFluxComponent() const;
         /// @method @evaluate
@@ -25,9 +24,6 @@ namespace SR_FLUX_NS {
         SR_NODISCARD Reflection::Value VectorAt(const Reflection::Value& vector, uint64_t index) const;
 
         SR_NODISCARD Reflection::Value Cast(const Reflection::Value& value, StringAtom target) const;
-
-    private:
-        FluxComponent::Ptr m_activeFluxComponent = nullptr;
 
     };
 }

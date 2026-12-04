@@ -14,6 +14,7 @@ namespace SR_FLUX_NS {
             switch (instruction.opcode) {
                 case FluxOpcode::Jump:
                 case FluxOpcode::Branch:
+                case FluxOpcode::CallLabel:
                     return 1;
                 case FluxOpcode::Fork:
                     return static_cast<uint32_t>(instruction.operands.size());
@@ -50,6 +51,7 @@ namespace SR_FLUX_NS {
                 case FluxOpcode::Pop:
                 case FluxOpcode::Jump:
                 case FluxOpcode::Branch:
+                case FluxOpcode::CallLabel:
                     return operandCount == 1;
                 case FluxOpcode::Fork:
                     return operandCount >= 1;

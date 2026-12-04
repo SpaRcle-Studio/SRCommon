@@ -7,6 +7,7 @@
 #include <Utils/Flux/Graph/FluxGraphCompiler.h>
 #include <Utils/Flux/IR/FluxProgram.h>
 #include <Utils/Flux/Graph/FluxCompileUtils.h>
+#include <Utils/Common/EnumReflector.h>
 #include <Utils/Memory/Allocator.h>
 #include <Utils/Memory/MemoryLiterals.h>
 #include <Utils/Reflection/Method.h>
@@ -42,6 +43,9 @@ namespace SR_FLUX_NS {
         m_links = Vector<FluxGraphLink>(m_allocator.Get(), other.m_links.begin(), other.m_links.end());
         m_variables = Map<StringAtom, Reflection::Value>(m_allocator.Get(), other.m_variables);
         m_nextNodeId = other.m_nextNodeId;
+        m_domain = other.m_domain;
+        m_functions = other.m_functions;
+        CloneNatives();
     }
 
     FluxGraph& FluxGraph::operator=(const FluxGraph& other) {
@@ -52,9 +56,20 @@ namespace SR_FLUX_NS {
             m_variables = Map<StringAtom, Reflection::Value>(pNewAllocator, other.m_variables);
             m_allocator = pNewAllocator;
             m_nextNodeId = other.m_nextNodeId;
+            m_domain = other.m_domain;
+            m_functions = other.m_functions;
             m_isCompiled = false;
+            CloneNatives();
         }
         return *this;
+    }
+
+    void FluxGraph::CloneNatives() {
+        for (auto&& node : m_nodes) {
+            if (node.GetNative()) {
+                node.SetNative(FluxNativeNode::Clone(*node.GetNative()));
+            }
+        }
     }
 
     void FluxGraph::OnPostLoad() {
@@ -72,10 +87,23 @@ namespace SR_FLUX_NS {
     }
 
     const FluxProgram* FluxGraph::GetProgram() const {
-        if (!m_isCompiled) {
-            m_program = Compile().value_or(FluxProgram());
-            m_isCompiled = true;
+        if (m_isCompiled) {
+            return &m_program;
         }
+
+        m_isCompiled = true;
+
+        FluxProgram program = Compile().value_or(FluxProgram());
+
+        /// правки без влияния на код (перемещение узлов) не должны пересоздавать рантаймы и сбрасывать их состояние
+        String code;
+        program.SaveToString(code);
+        if (m_programRevision == 0 || code != m_programCode) {
+            m_program = std::move(program);
+            m_programCode = std::move(code);
+            ++m_programRevision;
+        }
+
         return &m_program;
     }
 
@@ -151,6 +179,47 @@ namespace SR_FLUX_NS {
                     }
                     context.constantIndices.emplace(MakeFluxValueKey(nodeId, pin), index);
                 }
+                continue;
+            }
+
+            const FluxFunction* pFunction = nullptr;
+            if (node.GetType() == FluxGraphNodeType::CallFunction && context.pRoot) {
+                pFunction = context.pRoot->FindFunction(node.GetName());
+            }
+            else if (node.GetType() == FluxGraphNodeType::FunctionReturn) {
+                pFunction = context.pFunction;
+            }
+
+            if (!pFunction) {
+                continue;
+            }
+
+            auto&& parameters = node.GetType() == FluxGraphNodeType::CallFunction ? pFunction->GetInputs() : pFunction->GetOutputs();
+            for (uint32_t i = 0; i < parameters.size(); ++i) {
+                if (FindInputLink(nodeId, i + 1)) {
+                    continue;
+                }
+                const uint32_t index = AddVariable(context, parameters[i].GetValue(), false);
+                if (index == SR_UINT32_MAX) {
+                    SR_ERROR("FluxGraph::CollectConstants() : parameter \"{}\" of function \"{}\" has no value! Connect pin {} of node {} explicitly.",
+                        parameters[i].GetName(), pFunction->GetName(), i + 1, nodeId);
+                    context.hasErrors = true;
+                    return;
+                }
+                context.constantIndices.emplace(MakeFluxValueKey(nodeId, i + 1), index);
+            }
+        }
+
+        /// выходы функции, поток которой завершился без узла FunctionReturn
+        if (context.pFunction) {
+            for (auto&& output : context.pFunction->GetOutputs()) {
+                const uint32_t index = AddVariable(context, output.GetValue(), false);
+                if (index == SR_UINT32_MAX) {
+                    SR_ERROR("FluxGraph::CollectConstants() : output \"{}\" of function \"{}\" has no value!", output.GetName(), context.pFunction->GetName());
+                    context.hasErrors = true;
+                    return;
+                }
+                context.functionDefaultOutputs.emplace_back(index);
             }
         }
     }
@@ -339,7 +408,138 @@ namespace SR_FLUX_NS {
 
     bool FluxGraphNode::operator==(const FluxGraphNode &other) const {
         return m_id == other.m_id && m_type == other.m_type && m_name == other.m_name && m_position == other.m_position &&
-               m_constant == other.m_constant && m_callableObject == other.m_callableObject && m_callableFunction == other.m_callableFunction;
+               m_constant == other.m_constant && m_callableObject == other.m_callableObject && m_callableFunction == other.m_callableFunction &&
+               m_native == other.m_native;
+    }
+
+    /// ==================================================== Домены =====================================================
+
+    bool FluxGraph::IsNodeAllowed(const FluxGraphDomain domain, const FluxGraphNode& node) {
+        const FluxGraphNodeType type = node.GetType();
+
+        if (type == FluxGraphNodeType::Native) {
+            return node.GetNative() && node.GetNative()->SupportsDomain(domain);
+        }
+
+        if (domain == FluxGraphDomain::Logic) {
+            return true;
+        }
+
+        switch (type) {
+            case FluxGraphNodeType::Constant:
+            case FluxGraphNodeType::ReadVariable:
+                return true;
+            case FluxGraphNodeType::Evaluate:
+                /// чистые вычисления без объектов сцены: анимационный бэкенд исполняет их сам, на любом потоке
+                return node.GetCallable().object == StringAtom("MathUtils");
+            default:
+                return false;
+        }
+    }
+
+    bool FluxGraph::ValidateDomain(Vector<String>* pErrors) const {
+        bool isValid = true;
+
+        auto&& validate = [&](const FluxGraph& graph, const StringAtom functionName) {
+            for (auto&& node : graph.GetNodes()) {
+                if (IsNodeAllowed(m_domain, node)) {
+                    continue;
+                }
+                isValid = false;
+                if (pErrors) {
+                    pErrors->emplace_back(SR_FORMAT("node {} ({}){} is not allowed in {} domain",
+                        node.GetId(),
+                        node.GetType() == FluxGraphNodeType::Native && node.GetNative() ? node.GetNative()->GetTitle() : EnumReflector::ToStringAtom(node.GetType()),
+                        functionName.empty() ? String() : SR_FORMAT(" of function \"{}\"", functionName),
+                        EnumReflector::ToStringAtom(m_domain)
+                    ));
+                }
+            }
+        };
+
+        validate(*this, StringAtom());
+
+        for (auto&& function : m_functions) {
+            if (auto&& pBody = function.GetGraph()) {
+                validate(*pBody, function.GetName());
+            }
+        }
+
+        return isValid;
+    }
+
+    /// =================================================== Функции =====================================================
+
+    const FluxFunction* FluxGraph::FindFunction(const StringAtom name) const {
+        auto&& pIt = m_functions.find_if([name](const FluxFunction& function) { return function.GetName() == name; });
+        return pIt != m_functions.end() ? &*pIt : nullptr;
+    }
+
+    const FluxFunction* FluxGraph::FindFunctionByGraph(const FluxGraph* pBody) const {
+        auto&& pIt = m_functions.find_if([pBody](const FluxFunction& function) { return function.GetGraph() == pBody; });
+        return pIt != m_functions.end() ? &*pIt : nullptr;
+    }
+
+    FluxFunction& FluxGraph::AddFunction(const StringAtom name) {
+        auto&& function = m_functions.emplace_back();
+        function.SetName(name);
+
+        auto&& body = *function.GetGraph();
+        body.SetDomain(m_domain);
+
+        FluxGraphNode entry;
+        entry.SetType(FluxGraphNodeType::FunctionEntry);
+        const uint32_t entryId = body.AddNode(entry);
+
+        FluxGraphNode exit;
+        exit.SetType(FluxGraphNodeType::FunctionReturn);
+        exit.SetPosition(SR_MATH_NS::FVector2(300.f, 0.f));
+        const uint32_t exitId = body.AddNode(exit);
+
+        FluxGraphLink link;
+        link.SetSourceNode(entryId);
+        link.SetTargetNode(exitId);
+        body.AddLink(link);
+
+        Invalidate();
+
+        return function;
+    }
+
+    void FluxGraph::RemoveFunction(const StringAtom name) {
+        std::erase_if(m_functions, [name](const FluxFunction& function) { return function.GetName() == name; });
+        Invalidate();
+    }
+
+    /// ============================================ FluxFunction =====================================================
+
+    FluxFunction::FluxFunction()
+        : Serializable()
+        , m_graph(new FluxGraph())
+    { }
+
+    FluxFunction::~FluxFunction() = default;
+
+    FluxFunction::FluxFunction(const FluxFunction& other)
+        : Serializable()
+        , m_name(other.m_name)
+        , m_inputs(other.m_inputs)
+        , m_outputs(other.m_outputs)
+        , m_graph(other.m_graph ? new FluxGraph(*other.m_graph) : new FluxGraph())
+    { }
+
+    FluxFunction& FluxFunction::operator=(const FluxFunction& other) {
+        if (this != &other) {
+            m_name = other.m_name;
+            m_inputs = other.m_inputs;
+            m_outputs = other.m_outputs;
+            m_graph = other.m_graph ? new FluxGraph(*other.m_graph) : new FluxGraph();
+        }
+        return *this;
+    }
+
+    FluxGraph* FluxFunction::GetGraph() const {
+        return const_cast<FluxGraph*>(m_graph.Get());
     }
 
     bool FluxGraphLink::operator==(const FluxGraphLink &other) const {

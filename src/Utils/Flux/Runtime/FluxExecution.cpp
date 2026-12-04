@@ -9,16 +9,21 @@ namespace SR_FLUX_NS {
         : registers(std::move(other.registers))
         , valueStack(std::move(other.valueStack))
         , callStack(std::move(other.callStack))
+        , frames(std::move(other.frames))
+        , frameDepth(other.frameDepth)
         , instructionPointer(other.instructionPointer)
         , state(other.state)
     {
         other.instructionPointer = 0;
+        other.frameDepth = 0;
     }
 
     FluxExecution::FluxExecution(const FluxExecution& other) noexcept
         : registers(other.registers)
         , valueStack(other.valueStack)
         , callStack(other.callStack)
+        , frames(other.frames)
+        , frameDepth(other.frameDepth)
         , instructionPointer(other.instructionPointer)
         , state(other.state)
         , emittedLabel(other.emittedLabel)
@@ -29,6 +34,9 @@ namespace SR_FLUX_NS {
             registers = std::move(other.registers);
             valueStack = std::move(other.valueStack);
             callStack = std::move(other.callStack);
+            frames = std::move(other.frames);
+            frameDepth = other.frameDepth;
+            other.frameDepth = 0;
 
             instructionPointer = other.instructionPointer;
             other.instructionPointer = 0;
@@ -44,6 +52,8 @@ namespace SR_FLUX_NS {
             registers = other.registers;
             valueStack = other.valueStack;
             callStack = other.callStack;
+            frames = other.frames;
+            frameDepth = other.frameDepth;
             instructionPointer = other.instructionPointer;
             state = other.state;
             emittedLabel = other.emittedLabel;

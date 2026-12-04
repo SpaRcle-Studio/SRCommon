@@ -35,6 +35,10 @@ namespace SR_FLUX_NS {
         Vector<Reflection::Value> registers;
         Vector<Reflection::Value> valueStack;
         Vector<FluxInstructionId> callStack;
+        /// регистры вызывающих функций: frames[0..frameDepth) - сохранённые кадры, дальше - запас для повторного
+        /// использования без выделений
+        Vector<Vector<Reflection::Value>> frames;
+        uint32_t frameDepth = 0;
         FluxInstructionId instructionPointer = 0;
         FluxExecutionState state = FluxExecutionState::None;
         StringView emittedLabel;

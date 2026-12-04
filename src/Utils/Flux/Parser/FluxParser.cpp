@@ -104,7 +104,7 @@ namespace SR_FLUX_NS {
         }
         instruction.operands = Vector<FluxRegisterId>(m_program->allocator.Get());
 
-        if (instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::Branch) {
+        if (instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::Branch || instruction.opcode == FluxOpcode::CallLabel) {
             instruction.operands.reserve(1);
             auto&& labelNameLexem = Advance();
             if (labelNameLexem.kind != LexerDetails::LexemKind::Identifier) {
@@ -307,7 +307,7 @@ namespace SR_FLUX_NS {
 
     bool FluxParser::ResolveLabels() {
         for (auto&& instruction : m_program->instructions) {
-            const bool isJump = instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::Branch;
+            const bool isJump = instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::Branch || instruction.opcode == FluxOpcode::CallLabel;
             if (!isJump && instruction.opcode != FluxOpcode::Fork) {
                 continue;
             }

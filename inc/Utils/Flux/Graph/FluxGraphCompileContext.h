@@ -36,6 +36,15 @@ namespace SR_FLUX_NS {
         FluxProgram* program = nullptr;
         uint32_t nodeId = 0;
 
+        /// граф-владелец функций; тело функции компилируется своим контекстом над той же программой
+        const FluxGraph* pRoot = nullptr;
+        /// функция, тело которой компилируется; nullptr - граф событий
+        const FluxFunction* pFunction = nullptr;
+        /// константы значений выходов функции для пути без узла FunctionReturn
+        Vector<uint32_t> functionDefaultOutputs;
+        /// метки входа функций, общие для всех контекстов программы
+        Map<StringAtom, uint32_t>* pFunctionLabels = nullptr;
+
         /// true - регистр свободен. Нулевой регистр зарезервирован средой исполнения под результат
         /// вызова и условие ветвления, поэтому он никогда не выделяется под значения графа
         Vector<bool> availableRegisters;

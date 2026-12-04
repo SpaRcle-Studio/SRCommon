@@ -29,6 +29,8 @@ namespace SR_FLUX_NS {
     bool IsDataOutputPin(const FluxGraphNodeType type, const uint32_t pinIndex) {
         switch (type) {
             case FluxGraphNodeType::Event:
+            case FluxGraphNodeType::FunctionEntry:
+            case FluxGraphNodeType::CallFunction:
                 return pinIndex >= 1;
             case FluxGraphNodeType::Invoke:
                 /// первый пин - возвращаемое значение, за ним идут выходные аргументы

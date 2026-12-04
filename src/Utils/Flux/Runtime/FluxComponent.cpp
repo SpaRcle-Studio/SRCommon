@@ -4,7 +4,6 @@
 
 #include <Utils/Flux/Runtime/FluxComponent.h>
 #include <Utils/Flux/Runtime/FluxRuntime.h>
-#include <Utils/Flux/Runtime/FluxUtils.h>
 #include <Utils/Common/SubscriptionMessage.h>
 #include <Utils/Events/Broadcaster.h>
 #include <Utils/Types/Time.h>
@@ -21,7 +20,10 @@ namespace SR_FLUX_NS {
         /// ревизия берётся после GetData: первое обращение загружает файл, и в ревизию входит счётчик его перезагрузок
         auto&& pGraph = m_graph.GetData<FluxGraph>();
         const uint64_t revision = m_graph.GetRevision();
-        if (m_runtime && revision == m_runtimeRevision) {
+        /// программа графа пересобирается на месте, поэтому рантайм со старой программой исполнять нельзя
+        auto&& pProgram = pGraph ? pGraph->GetProgram() : nullptr;
+        const uint64_t programRevision = pGraph ? pGraph->GetProgramRevision() : 0;
+        if (m_runtime && revision == m_runtimeRevision && programRevision == m_programRevision) {
             return;
         }
 
@@ -29,12 +31,14 @@ namespace SR_FLUX_NS {
 
         m_runtime.Reset();
         m_runtimeRevision = revision;
+        m_programRevision = programRevision;
 
-        if (!pGraph) {
+        if (!pProgram) {
             return;
         }
 
-        m_runtime = new FluxRuntime(pGraph->GetProgram());
+        m_runtime = new FluxRuntime(pProgram);
+        m_runtime->SetOwner(this);
         m_runtime->Emit("Start", {}, UpdateMode::Any);
     }
 
@@ -46,7 +50,6 @@ namespace SR_FLUX_NS {
         const StringView eventName = updateMode == UpdateMode::FixedUpdate ? "FixedUpdate" : "Update";
 
         if (m_runtime) {
-            FluxUtils::Instance().SetActiveFluxComponent(this);
             if (!m_runtime->IsEmitted(eventName) && !m_runtime->IsEmitted("Start")) {
                 if (updateMode == UpdateMode::Update) {
                     m_callArguments.resize(1);
@@ -58,7 +61,6 @@ namespace SR_FLUX_NS {
                 m_runtime->Emit(eventName, m_callArguments, updateMode);
             }
             m_runtime->Update(dt, updateMode);
-            FluxUtils::Instance().SetActiveFluxComponent(nullptr);
         }
     }
 

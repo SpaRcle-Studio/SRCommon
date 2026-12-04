@@ -70,7 +70,7 @@ namespace SR_FLUX_NS {
             }
 
             uint32_t operandOffset = 0;
-            if (instruction.opcode == FluxOpcode::Branch || instruction.opcode == FluxOpcode::Jump) {
+            if (instruction.opcode == FluxOpcode::Branch || instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::CallLabel) {
                 if (!instruction.operands.empty()) {
                     const auto labelIndex = instruction.operands[0];
                     operandOffset++;

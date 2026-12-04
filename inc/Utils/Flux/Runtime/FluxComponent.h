@@ -53,6 +53,7 @@ namespace SR_FLUX_NS {
         Vector<Reflection::Value> m_callArguments;
         SR_HTYPES_NS::Ref<FluxRuntime> m_runtime;
         uint64_t m_runtimeRevision = 0;
+        uint64_t m_programRevision = 0;
 
     };
 }

@@ -8,6 +8,7 @@
 #include <Utils/Flux/Graph/FluxCompileUtils.h>
 #include <Utils/Flux/IR/FluxProgram.h>
 #include <Utils/Flux/IR/FluxProgramOptimizer.h>
+#include <Utils/Common/EnumReflector.h>
 #include <Utils/Memory/Allocator.h>
 #include <Utils/Memory/MemoryLiterals.h>
 #include <Utils/Profile/TracyContext.h>
@@ -41,9 +42,138 @@ namespace SR_FLUX_NS {
             }
         }
 
-        /// аргументы события лежат в стеке значений в порядке передачи, поэтому снимаются с конца
-        const uint32_t argumentCount = m_graph.GetMaxOutputPin(nodeId);
+        PopEntryArguments(context, nodeId, m_graph.GetMaxOutputPin(nodeId));
 
+        CompileFlow(context, GetFlowTarget(nodeId, 0), FluxInvalidLabel);
+    }
+
+    void FluxGraphCompiler::CompileFunctionBody(FluxGraphCompileContext& context) const {
+        auto&& function = *context.pFunction;
+
+        const FluxGraphNode* pEntry = nullptr;
+        for (auto&& node : m_graph.GetNodes()) {
+            if (node.GetType() != FluxGraphNodeType::FunctionEntry) {
+                continue;
+            }
+            if (pEntry) {
+                SR_ERROR("FluxGraphCompiler::CompileFunctionBody() : function \"{}\" has several entry nodes!", function.GetName());
+                context.hasErrors = true;
+                return;
+            }
+            pEntry = &node;
+        }
+
+        if (!pEntry) {
+            SR_ERROR("FluxGraphCompiler::CompileFunctionBody() : function \"{}\" has no entry node!", function.GetName());
+            context.hasErrors = true;
+            return;
+        }
+
+        context.ResetExecutionState();
+        context.nodeId = pEntry->GetId();
+
+        BindLabel(context, GetFunctionLabel(context, function.GetName()));
+
+        PopEntryArguments(context, pEntry->GetId(), static_cast<uint32_t>(function.GetInputs().size()));
+
+        const uint32_t endLabel = CreateLabel(context, "function_end");
+        CompileFlow(context, GetFlowTarget(pEntry->GetId(), 0), endLabel);
+        if (context.hasErrors) {
+            return;
+        }
+
+        BindLabelFolded(context, endLabel);
+        for (auto&& constantIndex : context.functionDefaultOutputs) {
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Push, pEntry->GetId());
+            instruction.operands.emplace_back(static_cast<FluxRegisterId>(constantIndex));
+        }
+        EmitInstruction(context, FluxOpcode::Return, pEntry->GetId());
+    }
+
+    uint32_t FluxGraphCompiler::GetFunctionLabel(FluxGraphCompileContext& context, const StringAtom name) const {
+        auto&& labels = *context.pFunctionLabels;
+        if (auto&& pIt = labels.find(name); pIt != labels.end()) {
+            return pIt->second;
+        }
+
+        auto&& program = *context.program;
+        FluxLabel& label = program.labels.emplace_back();
+        label.name = String(program.allocator.Get());
+        FormatTo(label.name, "function_{}", name);
+        label.instructionPointer = 0;
+
+        const uint32_t labelIndex = static_cast<uint32_t>(program.labels.size() - 1);
+        labels.emplace(name, labelIndex);
+        return labelIndex;
+    }
+
+    bool FluxGraphCompiler::PushInputs(FluxGraphCompileContext& context, const uint32_t nodeId, const uint32_t count) const {
+        for (uint32_t pin = 1; pin <= count; ++pin) {
+            FluxValueRef value;
+            if (auto&& pLink = m_graph.FindInputLink(nodeId, pin)) {
+                value = EvaluateOutput(context, pLink->GetSourceNode(), pLink->GetSourcePin());
+                if (context.hasErrors) {
+                    return false;
+                }
+            }
+            else {
+                auto&& pIt = context.constantIndices.find(MakeFluxValueKey(nodeId, pin));
+                if (pIt == context.constantIndices.end()) {
+                    SR_ERROR("FluxGraphCompiler::PushInputs() : value of pin {} of node {} is missing!", pin, nodeId);
+                    context.hasErrors = true;
+                    return false;
+                }
+                value.sourceNode = nodeId;
+                value.sourcePin = pin;
+                value.operand = static_cast<FluxRegisterId>(pIt->second);
+            }
+
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Push, nodeId);
+            instruction.operands.emplace_back(value.operand);
+
+            ReleaseValue(context, value);
+        }
+        return true;
+    }
+
+    uint32_t FluxGraphCompiler::CompileCallFunctionNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        auto&& node = *m_graph.GetNode(nodeId);
+        auto&& pFunction = context.pRoot ? context.pRoot->FindFunction(node.GetName()) : nullptr;
+        if (!pFunction) {
+            SR_ERROR("FluxGraphCompiler::CompileCallFunctionNode() : function \"{}\" of node {} is not found!", node.GetName(), nodeId);
+            context.hasErrors = true;
+            return FluxInvalidNode;
+        }
+
+        if (!PushInputs(context, nodeId, static_cast<uint32_t>(pFunction->GetInputs().size()))) {
+            return FluxInvalidNode;
+        }
+
+        EmitJump(context, FluxOpcode::CallLabel, GetFunctionLabel(context, pFunction->GetName()), nodeId);
+
+        PopEntryArguments(context, nodeId, static_cast<uint32_t>(pFunction->GetOutputs().size()));
+
+        return GetFlowTarget(nodeId, 0);
+    }
+
+    uint32_t FluxGraphCompiler::CompileFunctionReturnNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        if (!context.pFunction) {
+            SR_ERROR("FluxGraphCompiler::CompileFunctionReturnNode() : node {} returns outside of a function!", nodeId);
+            context.hasErrors = true;
+            return FluxInvalidNode;
+        }
+
+        if (!PushInputs(context, nodeId, static_cast<uint32_t>(context.pFunction->GetOutputs().size()))) {
+            return FluxInvalidNode;
+        }
+
+        EmitInstruction(context, FluxOpcode::Return, nodeId);
+        context.flowTerminated = true;
+        return FluxInvalidNode;
+    }
+
+    void FluxGraphCompiler::PopEntryArguments(FluxGraphCompileContext& context, const uint32_t nodeId, const uint32_t argumentCount) const {
+        /// значения лежат в стеке в порядке передачи, поэтому снимаются с конца
         for (uint32_t pin = argumentCount; pin >= 1; --pin) {
             const uint64_t key = MakeFluxValueKey(nodeId, pin);
             const uint32_t useCount = GetUseCount(context, key);
@@ -69,8 +199,6 @@ namespace SR_FLUX_NS {
             auto&& instruction = EmitInstruction(context, FluxOpcode::Pop, nodeId);
             instruction.operands.emplace_back(destination);
         }
-
-        CompileFlow(context, GetFlowTarget(nodeId, 0), FluxInvalidLabel);
     }
 
     void FluxGraphCompiler::CompileFlow(FluxGraphCompileContext& context, uint32_t nodeId, const uint32_t terminatorLabel) const {
@@ -137,7 +265,25 @@ namespace SR_FLUX_NS {
             case FluxGraphNodeType::Sequence:
                 return CompileSequenceNode(context, nodeId);
             case FluxGraphNodeType::ParallelSequence:
+                if (context.pFunction) {
+                    SR_ERROR("FluxGraphCompiler::CompileNode() : parallel sequence {} is not allowed in function \"{}\"!", nodeId, context.pFunction->GetName());
+                    context.hasErrors = true;
+                    return FluxInvalidNode;
+                }
                 return CompileParallelSequenceNode(context, nodeId);
+            case FluxGraphNodeType::CallFunction:
+                return CompileCallFunctionNode(context, nodeId);
+            case FluxGraphNodeType::FunctionReturn:
+                return CompileFunctionReturnNode(context, nodeId);
+            case FluxGraphNodeType::Native:
+                SR_ERROR("FluxGraphCompiler::CompileNode() : native node {} has no implementation in the logic backend!", nodeId);
+                context.hasErrors = true;
+                return FluxInvalidNode;
+            case FluxGraphNodeType::Event:
+            case FluxGraphNodeType::FunctionEntry:
+                SR_ERROR("FluxGraphCompiler::CompileNode() : entry node {} cannot be a target of the execution flow!", nodeId);
+                context.hasErrors = true;
+                return FluxInvalidNode;
             case FluxGraphNodeType::Evaluate:
             case FluxGraphNodeType::Constant:
             case FluxGraphNodeType::ReadVariable:
@@ -1167,6 +1313,18 @@ namespace SR_FLUX_NS {
     Optional<FluxProgram> FluxGraphCompiler::Compile() const {
         SR_TRACY_ZONE;
 
+        if (m_graph.GetDomain() != FluxGraphDomain::Logic) {
+            SR_ERROR("FluxGraph::Compile() : graph of {} domain is compiled by its own backend!", EnumReflector::ToStringAtom(m_graph.GetDomain()));
+            return Optional<FluxProgram>();
+        }
+
+        if (Vector<String> errors; !m_graph.ValidateDomain(&errors)) {
+            for (auto&& error : errors) {
+                SR_ERROR("FluxGraph::Compile() : {}!", error);
+            }
+            return Optional<FluxProgram>();
+        }
+
         FluxProgram program;
         program.allocator = (IAllocator*)(new MonotonicAllocator(64_KB));
 
@@ -1180,8 +1338,12 @@ namespace SR_FLUX_NS {
         program.instructions.reserve(m_graph.GetNodes().size() * 4);
         program.labels.reserve(16);
 
+        Map<StringAtom, uint32_t> functionLabels;
+
         FluxGraphCompileContext context;
         context.program = &program;
+        context.pRoot = &m_graph;
+        context.pFunctionLabels = &functionLabels;
 
         /// константы и хранилище должны быть собраны до генерации инструкций: идентификатор операнда
         /// является смещением в общем адресном пространстве [constants][storage][registers]
@@ -1189,7 +1351,27 @@ namespace SR_FLUX_NS {
         m_graph.CollectConstants(context);
         m_graph.CollectUsages(context);
 
+        auto&& functions = m_graph.GetFunctions();
+        Vector<FluxGraphCompileContext> functionContexts;
+        functionContexts.reserve(functions.size());
+
+        for (auto&& function : functions) {
+            auto&& functionContext = functionContexts.emplace_back();
+            functionContext.program = &program;
+            functionContext.pRoot = &m_graph;
+            functionContext.pFunction = &function;
+            functionContext.pFunctionLabels = &functionLabels;
+            functionContext.storageIndices = context.storageIndices;
+
+            function.GetGraph()->CollectConstants(functionContext);
+            function.GetGraph()->CollectUsages(functionContext);
+            context.hasErrors |= functionContext.hasErrors;
+        }
+
         context.registerBase = static_cast<uint32_t>(program.constants.size() + program.storage.size());
+        for (auto&& functionContext : functionContexts) {
+            functionContext.registerBase = context.registerBase;
+        }
 
         for (auto&& node : m_graph.GetNodes()) {
             if (context.hasErrors) {
@@ -1203,12 +1385,27 @@ namespace SR_FLUX_NS {
             CompileEventNode(context);
         }
 
+        uint32_t labelCounter = context.labelCounter;
+        uint32_t requiredRegisters = context.requiredRegisters;
+
+        for (auto&& functionContext : functionContexts) {
+            if (context.hasErrors) {
+                break;
+            }
+            /// имена служебных меток должны оставаться уникальными в пределах программы
+            functionContext.labelCounter = labelCounter;
+            FluxGraphCompiler(*functionContext.pFunction->GetGraph()).CompileFunctionBody(functionContext);
+            labelCounter = functionContext.labelCounter;
+            requiredRegisters = SR_MAX(requiredRegisters, functionContext.requiredRegisters);
+            context.hasErrors |= functionContext.hasErrors;
+        }
+
         if (context.hasErrors) {
             SR_ERROR("FluxGraph::Compile() : failed to compile graph!");
             return Optional<FluxProgram>();
         }
 
-        program.requiredRegisters = context.requiredRegisters;
+        program.requiredRegisters = requiredRegisters;
 
         OptimizeProgram(program);
 

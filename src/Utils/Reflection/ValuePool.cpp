@@ -6,28 +6,37 @@
 #include <Utils/Profile/TracyContext.h>
 
 namespace SR_UTILS_NS::Reflection {
-    ValuePool::ValuePool(const TypeInfo* pType, const SizeType capacity)
+    ValuePool::ValuePool(const TypeInfo* pType, const SizeType initialCapacity)
         : m_pType(pType)
     {
         SR_TRACY_ZONE;
         auto&& lifecycle = m_pType->vtable.lifecycle;
-        const SizeType stride = ((lifecycle.size + lifecycle.alignment - 1) / lifecycle.alignment) * lifecycle.alignment;
-        m_storageSize = stride * capacity;
-        if (m_storageSize > 0) {
-            m_pStorage = IAllocator::GetDefaultAllocator()->Allocate(m_storageSize, lifecycle.alignment);
-            m_freeSlots.reserve(capacity);
-
-            /// первый слот оказывается на вершине стека
-            for (SizeType i = capacity; i > 0; --i) {
-                m_freeSlots.emplace_back(static_cast<uint8_t*>(m_pStorage) + (i - 1) * stride);
-            }
+        m_stride = ((lifecycle.size + lifecycle.alignment - 1) / lifecycle.alignment) * lifecycle.alignment;
+        if (m_stride > 0) {
+            AddChunk(SR_MAX(initialCapacity, static_cast<SizeType>(1)));
         }
     }
 
     ValuePool::~ValuePool() {
         auto&& lifecycle = m_pType->vtable.lifecycle;
-        if (m_pStorage) {
-            IAllocator::GetDefaultAllocator()->Free(m_pStorage, m_storageSize, lifecycle.alignment);
+        for (SizeType i = 0; i < m_chunks.size(); ++i) {
+            IAllocator::GetDefaultAllocator()->Free(m_chunks[i], m_chunkSizes[i], lifecycle.alignment);
+        }
+    }
+
+    void ValuePool::AddChunk(const SizeType capacity) {
+        SR_TRACY_ZONE;
+        auto&& lifecycle = m_pType->vtable.lifecycle;
+        const SizeType size = m_stride * capacity;
+        auto&& pChunk = IAllocator::GetDefaultAllocator()->Allocate(size, lifecycle.alignment);
+        m_chunks.emplace_back(pChunk);
+        m_chunkSizes.emplace_back(size);
+        m_capacity += capacity;
+        m_freeSlots.reserve(m_capacity);
+
+        /// первый слот оказывается на вершине стека
+        for (SizeType i = capacity; i > 0; --i) {
+            m_freeSlots.emplace_back(static_cast<uint8_t*>(pChunk) + (i - 1) * m_stride);
         }
     }
 
@@ -38,7 +47,10 @@ namespace SR_UTILS_NS::Reflection {
             std::lock_guard<std::mutex> lock(m_mutex);
 
             if (m_freeSlots.empty()) {
-                return {};
+                if (m_stride == 0) {
+                    return {};
+                }
+                AddChunk(m_capacity);
             }
 
             pData = m_freeSlots.back();

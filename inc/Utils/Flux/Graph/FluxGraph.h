@@ -9,11 +9,13 @@
 #include <Utils/Reflection/Method.h>
 #include <Utils/Resources/DataAsset.h>
 #include <Utils/Flux/IR/FluxProgram.h>
+#include <Utils/Flux/Graph/FluxNativeNode.h>
 #include <Utils/Types/Optional.h>
 
 namespace SR_FLUX_NS {
     struct FluxGraphCompileContext;
     struct FluxValueRef;
+    class FluxGraph;
     class FluxGraphNode;
 
     SR_MAYBE_UNUSED static constexpr uint32_t FluxInvalidPin = SR_UINT32_MAX;
@@ -78,7 +80,13 @@ namespace SR_FLUX_NS {
         ParallelSequence,
 
         ReadProperty,
-        WriteProperty
+        WriteProperty,
+
+        Native,
+
+        FunctionEntry,
+        FunctionReturn,
+        CallFunction
 
         /// TODO:
         /// Synchronize,
@@ -88,6 +96,7 @@ namespace SR_FLUX_NS {
         SR_CLASS()
     public:
         SR_NODISCARD uint32_t GetId() const { return m_id; }
+        SR_NODISCARD const FluxNativeNode::Ptr& GetNative() const { return m_native; }
         SR_NODISCARD FluxGraphNodeType GetType() const { return m_type; }
         SR_NODISCARD FluxCallable GetCallable() const;
         SR_NODISCARD StringAtom GetName() const { return m_name; }
@@ -103,6 +112,7 @@ namespace SR_FLUX_NS {
         void SetConstant(const Reflection::Value& constant) { m_constant = constant; }
         void SetPosition(const SR_MATH_NS::FVector2& position) { m_position = position; }
         void SetUserData(void* userData) { m_userData = userData; }
+        void SetNative(const FluxNativeNode::Ptr& pNative) { m_native = pNative; }
 
         SR_NODISCARD bool operator==(const FluxGraphNode& other) const;
 
@@ -111,7 +121,7 @@ namespace SR_FLUX_NS {
         uint32_t m_id = FluxInvalidNode;
         /// @property
         FluxGraphNodeType m_type = FluxGraphNodeType::Unknown;
-        /// @property @tooltip(for ReadVariable / WriteVariable / Event, target type for Cast)
+        /// @property @tooltip(for ReadVariable / WriteVariable / Event / CallFunction, target type for Cast)
         StringAtom m_name;
         /// @property
         SR_MATH_NS::FVector2 m_position;
@@ -121,8 +131,62 @@ namespace SR_FLUX_NS {
         StringAtom m_callableObject;
         /// @property
         StringAtom m_callableFunction;
+        /// @property
+        FluxNativeNode::Ptr m_native;
 
         void* m_userData = nullptr;
+
+    };
+
+    class SR_COMMON_DLL_API FluxFunctionParameter : public Serializable {
+        SR_CLASS()
+    public:
+        SR_NODISCARD StringAtom GetName() const { return m_name; }
+        /// значение задаёт тип параметра и подставляется, если пин не подключен
+        SR_NODISCARD const Reflection::Value& GetValue() const { return m_value; }
+
+        void SetName(StringAtom name) { m_name = name; }
+        void SetValue(const Reflection::Value& value) { m_value = value; }
+
+    private:
+        /// @property
+        StringAtom m_name;
+        /// @property
+        Reflection::Value m_value;
+
+    };
+
+    /// Функция графа: тело - отдельный граф с узлами FunctionEntry (входы) и FunctionReturn (выходы),
+    /// вызывается узлом CallFunction по имени. Тело исполняется в собственном кадре регистров,
+    /// переменные - общие с графом-владельцем
+    class SR_COMMON_DLL_API FluxFunction : public Serializable {
+        SR_CLASS()
+    public:
+        FluxFunction();
+        ~FluxFunction() override;
+
+        FluxFunction(const FluxFunction& other);
+        FluxFunction& operator=(const FluxFunction& other);
+
+    public:
+        SR_NODISCARD StringAtom GetName() const { return m_name; }
+        SR_NODISCARD const Vector<FluxFunctionParameter>& GetInputs() const { return m_inputs; }
+        SR_NODISCARD Vector<FluxFunctionParameter>& GetInputs() { return m_inputs; }
+        SR_NODISCARD const Vector<FluxFunctionParameter>& GetOutputs() const { return m_outputs; }
+        SR_NODISCARD Vector<FluxFunctionParameter>& GetOutputs() { return m_outputs; }
+        SR_NODISCARD FluxGraph* GetGraph() const;
+
+        void SetName(StringAtom name) { m_name = name; }
+
+    private:
+        /// @property
+        StringAtom m_name;
+        /// @property
+        Vector<FluxFunctionParameter> m_inputs;
+        /// @property
+        Vector<FluxFunctionParameter> m_outputs;
+        /// @property @hidden @notNull @dontInitNull
+        SR_HTYPES_NS::Ref<FluxGraph> m_graph;
 
     };
 
@@ -144,8 +208,9 @@ namespace SR_FLUX_NS {
         void CloneTo(SRClass& clone) const override;
 
         /// Программа собирается при первом обращении и после Invalidate(). Указатель живёт вместе с графом,
-        /// но содержимое пересобирается на месте
+        /// но содержимое пересобирается на месте: рантайм с этой программой пересоздаётся по GetProgramRevision()
         SR_NODISCARD const FluxProgram* GetProgram() const;
+        SR_NODISCARD uint64_t GetProgramRevision() const noexcept { return m_programRevision; }
         void Invalidate() noexcept { m_isCompiled = false; }
 
         /// Узел получает новый идентификатор, его собственный игнорируется
@@ -162,6 +227,23 @@ namespace SR_FLUX_NS {
         SR_NODISCARD Optional<FluxProgram> Compile() const;
 
         SR_NODISCARD Reflection::Value* FindVariable(StringAtom name);
+
+        SR_NODISCARD FluxGraphDomain GetDomain() const noexcept { return m_domain; }
+        void SetDomain(FluxGraphDomain domain) noexcept { m_domain = domain; Invalidate(); }
+
+        /// Может ли узел стоять в графе домена: правило палитры редактора и проверка при компиляции
+        SR_NODISCARD static bool IsNodeAllowed(FluxGraphDomain domain, const FluxGraphNode& node);
+        /// Узлы графа и тел его функций, недопустимые в домене графа; без логов
+        SR_NODISCARD bool ValidateDomain(Vector<String>* pErrors) const;
+
+        SR_NODISCARD const Vector<FluxFunction>& GetFunctions() const noexcept { return m_functions; }
+        SR_NODISCARD Vector<FluxFunction>& GetFunctions() noexcept { return m_functions; }
+        SR_NODISCARD const FluxFunction* FindFunction(StringAtom name) const;
+        /// Функция, телом которой является граф pBody
+        SR_NODISCARD const FluxFunction* FindFunctionByGraph(const FluxGraph* pBody) const;
+        /// Создаёт функцию с пустым телом из узлов FunctionEntry и FunctionReturn
+        FluxFunction& AddFunction(StringAtom name);
+        void RemoveFunction(StringAtom name);
 
         SR_NODISCARD uint32_t GetNodeCount() const { return static_cast<uint32_t>(m_nodes.size()); }
         SR_NODISCARD FluxGraphNode* GetNode(uint32_t nodeId);
@@ -188,6 +270,10 @@ namespace SR_FLUX_NS {
         SR_NODISCARD uint32_t AddVariable(FluxGraphCompileContext& context, const Reflection::Value& value, bool isStorage) const;
 
     private:
+        /// копия узла делит нативную часть с оригиналом, у копии графа она должна быть своей
+        void CloneNatives();
+
+    private:
         /// @property
         Vector<FluxGraphNode> m_nodes;
         /// @property
@@ -196,10 +282,16 @@ namespace SR_FLUX_NS {
         Map<StringAtom, Reflection::Value> m_variables;
         /// @property
         uint32_t m_nextNodeId = 0;
+        /// @property
+        FluxGraphDomain m_domain = FluxGraphDomain::Logic;
+        /// @property
+        Vector<FluxFunction> m_functions;
 
         RawPointerHolder<IAllocator> m_allocator;
 
         mutable FluxProgram m_program;
+        mutable String m_programCode;
+        mutable uint64_t m_programRevision = 0;
         mutable bool m_isCompiled = false;
 
     };

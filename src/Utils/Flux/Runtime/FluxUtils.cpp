@@ -3,18 +3,16 @@
 //
 
 #include <Utils/Flux/Runtime/FluxUtils.h>
+#include <Utils/Flux/Runtime/FluxRuntime.h>
 
 #include <Codegen/FluxUtils.generated.hpp>
 
 namespace SR_FLUX_NS {
     SR_MAYBE_UNUSED auto&& fluxUtilsInitInstance = FluxUtils::Instance();
 
-    void FluxUtils::SetActiveFluxComponent(FluxComponent::Ptr pComponent) {
-        m_activeFluxComponent = std::move(pComponent);
-    }
-
     FluxComponent::Ptr FluxUtils::GetActiveFluxComponent() const {
-        return m_activeFluxComponent;
+        auto&& pRuntime = FluxRuntime::GetCurrent();
+        return pRuntime ? FluxComponent::Ptr(dynamic_cast<FluxComponent*>(pRuntime->GetOwner())) : FluxComponent::Ptr();
     }
 
     Reflection::Value FluxUtils::Cast(const Reflection::Value& value, StringAtom target) const {

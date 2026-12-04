@@ -32,8 +32,18 @@ namespace SR_FLUX_NS {
 
         void Emit(StringView labelName, const Vector<Reflection::Value>& args, UpdateMode updateMode, bool ignoreExisting = true);
         void Update(float_t dt, UpdateMode updateMode);
+        /// Исполняет событие в этом же вызове до завершения всех его исполнений, включая порождённые fork,
+        /// без тикового бюджета. Исполнения, запущенные через Emit, не продвигаются
+        /// @return false - события нет, ошибка исполнения или превышен m_maxRunInstructions
+        bool RunToCompletion(StringView labelName, const Vector<Reflection::Value>& args);
         void SetStorage(uint32_t index, const Reflection::Value& value);
         bool Initialize();
+
+        /// Объект, от имени которого исполняется программа (FluxUtils::GetActiveFluxComponent)
+        void SetOwner(SRClass* pOwner) noexcept { m_pOwner = pOwner; }
+        SR_NODISCARD SRClass* GetOwner() const noexcept { return m_pOwner; }
+        /// Рантайм, исполняющий программу в этом потоке; nullptr вне Update и RunToCompletion
+        SR_NODISCARD static FluxRuntime* GetCurrent() noexcept;
 
         SR_NODISCARD bool IsEmitted(StringView labelName) const;
 
@@ -46,6 +56,7 @@ namespace SR_FLUX_NS {
         void SetConstants(const Vector<Reflection::Value>& constants) { m_constants = constants; }
 
     private:
+        SR_NODISCARD bool CreateExecution(StringView labelName, const Vector<Reflection::Value>& args, UpdateMode updateMode, bool ignoreExisting);
         uint32_t Execute(FluxExecution& execution, uint32_t budget);
         bool ExecuteInstruction(FluxExecution& execution, const FluxInstruction& instruction);
         bool ValidateInstruction(FluxExecution& execution, const FluxInstruction& instruction) const;
@@ -71,6 +82,9 @@ namespace SR_FLUX_NS {
         uint32_t m_maxRegisters = 16;
         uint32_t m_maxExecutions = 256;
         uint32_t m_budgetPerTick = 1024;
+        /// защита RunToCompletion от бесконечного цикла в графе
+        uint32_t m_maxRunInstructions = 1000000;
+        uint32_t m_maxCallDepth = 256;
         float_t m_tickDuration = 0.016f; // 1 / 60 FPS
 
         Accumulator m_accumulator;
@@ -92,6 +106,7 @@ namespace SR_FLUX_NS {
         bool m_hasErrors = false;
 
         const FluxProgram* m_program = nullptr;
+        SRClass* m_pOwner = nullptr;
 
         Vector<Reflection::Value> m_constants;
         Vector<Reflection::Value> m_storage;

@@ -82,15 +82,30 @@ namespace SR_FLUX_NS {
     ///                 | out: 0 - flow (успех), 1 - flow (cast failed), 2 - приведённый объект
     ///   Sequence      | in:  0 - flow                        | out: 0..N - flow (шаги)
     ///   ParallelSequence | in: 0 - flow                      | out: 0..N - flow (ветви)
+    ///   FunctionEntry | out: 0 - flow, 1..N - входы функции
+    ///   FunctionReturn| in:  0 - flow, 1..M - выходы функции
+    ///   CallFunction  | in:  0 - flow, 1..N - входы          | out: 0 - flow, 1..M - выходы
+    ///
+    /// Функции: входы и выходы идут через стек значений, тело исполняется в своём кадре регистров
+    /// (устройство - .claude/docs/Flux.md). ParallelSequence в теле функции запрещён: ветвь fork
+    /// получила бы копию стека вызовов и вернулась бы в вызывающего повторно.
     class FluxGraphCompiler {
     public:
-        FluxGraphCompiler(const FluxGraph& graph);
+        explicit FluxGraphCompiler(const FluxGraph& graph);
 
     public:
         Optional<FluxProgram> Compile() const;
 
     private:
         void CompileEventNode(FluxGraphCompileContext& context) const;
+        void CompileFunctionBody(FluxGraphCompileContext& context) const;
+        /// снимает со стека значений argumentCount значений в выходные пины 1..argumentCount узла
+        void PopEntryArguments(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t argumentCount) const;
+        /// вычисляет входы 1..count узла (неподключенные - константы параметров) и кладёт их в стек значений
+        SR_NODISCARD bool PushInputs(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t count) const;
+        SR_NODISCARD uint32_t GetFunctionLabel(FluxGraphCompileContext& context, StringAtom name) const;
+        SR_NODISCARD uint32_t CompileCallFunctionNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileFunctionReturnNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
         void CompileFlow(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t terminatorLabel) const;
         SR_NODISCARD uint32_t CompileNode(FluxGraphCompileContext& context) const;
 

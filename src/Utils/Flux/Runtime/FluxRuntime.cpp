@@ -13,6 +13,9 @@
 #include <Enum/UpdateMode.hpp>
 
 namespace SR_FLUX_NS {
+    /// thread_local не экспортируется из DLL, поэтому доступ только через FluxRuntime::GetCurrent
+    static thread_local FluxRuntime* g_pCurrentFluxRuntime = nullptr;
+
     FluxRuntime::FluxRuntime() { }
 
     FluxRuntime::FluxRuntime(const FluxProgram* pProgram)
@@ -34,23 +37,95 @@ namespace SR_FLUX_NS {
         }
     }
 
+    FluxRuntime* FluxRuntime::GetCurrent() noexcept {
+        return g_pCurrentFluxRuntime;
+    }
+
     void FluxRuntime::Emit(StringView labelName, const Vector<Reflection::Value>& args, UpdateMode updateMode, bool ignoreExisting) {
         SR_TRACY_ZONE;
         if (m_hasErrors) {
             return;
         }
+        SR_MAYBE_UNUSED const bool isCreated = CreateExecution(labelName, args, updateMode, ignoreExisting);
+    }
+
+    bool FluxRuntime::RunToCompletion(StringView labelName, const Vector<Reflection::Value>& args) {
+        SR_TRACY_ZONE;
+
+        if (m_hasErrors || !Initialize()) {
+            m_hasErrors = true;
+            return false;
+        }
+
+        const SizeType firstExecution = m_executions.size();
+        if (!CreateExecution(labelName, args, UpdateMode::Any, false)) {
+            return false;
+        }
+
+        FluxRuntime* pPrevious = g_pCurrentFluxRuntime;
+        g_pCurrentFluxRuntime = this;
+
+        uint32_t budget = m_maxRunInstructions;
+        bool isSuccess = true;
+
+        /// исполнения, порождённые fork, добавляются в конец списка и доходят до завершения в этом же цикле
+        for (SizeType i = firstExecution; i < m_executions.size(); ++i) {
+            while (budget > 0 && m_executions[i].CanBeExecuted()) {
+                const uint32_t used = Execute(m_executions[i], budget);
+                budget -= used;
+                if (m_executions[i].instructionPointer >= m_program->instructions.size()) {
+                    m_executions[i].state = FluxExecutionState::Finished;
+                }
+                else if (used == 0 && m_executions[i].CanBeExecuted()) {
+                    SR_ERROR("FluxRuntime::RunToCompletion() : execution of event \"{}\" is stuck!", labelName);
+                    m_executions[i].state = FluxExecutionState::Error;
+                }
+                FlushPendingExecutions();
+            }
+
+            if (m_executions[i].state == FluxExecutionState::Error) {
+                isSuccess = false;
+                if (!m_continueOnError) {
+                    break;
+                }
+            }
+
+            if (budget == 0) {
+                SR_ERROR("FluxRuntime::RunToCompletion() : event \"{}\" exceeded {} instructions!", labelName, m_maxRunInstructions);
+                isSuccess = false;
+                break;
+            }
+        }
+
+        g_pCurrentFluxRuntime = pPrevious;
+
+        FlushPendingExecutions();
+
+        for (SizeType i = firstExecution; i < m_executions.size(); ++i) {
+            m_poolExecutions.emplace_back(std::move(m_executions[i]));
+        }
+        m_executions.resize(firstExecution);
+
+        if (!isSuccess && !m_continueOnError) {
+            m_hasErrors = true;
+        }
+
+        return isSuccess;
+    }
+
+    bool FluxRuntime::CreateExecution(StringView labelName, const Vector<Reflection::Value>& args, UpdateMode updateMode, bool ignoreExisting) {
         auto&& pIt = std::find_if(m_program->labels.begin(), m_program->labels.end(), [&](const FluxLabel& label) {
             return label.name == labelName;
         });
         if (pIt == m_program->labels.end()) {
             if (!ignoreExisting) {
-                SR_ERROR("FluxRuntime::Emit() : label \"{}\" not found!", labelName);
+                SR_ERROR("FluxRuntime::CreateExecution() : label \"{}\" not found!", labelName);
             }
-            return;
+            return false;
         }
         if (m_executions.size() >= m_maxExecutions) {
-            SR_ERROR("FluxRuntime::Emit() : max executions {} reached!", m_maxExecutions);
-            return;
+            SR_ERROR("FluxRuntime::CreateExecution() : max executions {} reached!", m_maxExecutions);
+            return false;
         }
 
         if (m_poolExecutions.empty()) {
@@ -64,6 +139,7 @@ namespace SR_FLUX_NS {
         auto&& execution = m_executions.back();
         execution.valueStack.clear();
         execution.callStack.clear();
+        execution.frameDepth = 0;
         execution.state = FluxExecutionState::None;
 
         execution.instructionPointer = pIt->instructionPointer;
@@ -73,6 +149,8 @@ namespace SR_FLUX_NS {
         for (auto&& arg : args) {
             execution.valueStack.emplace_back(arg);
         }
+
+        return true;
     }
 
     void FluxRuntime::Update(float_t dt, UpdateMode updateMode) {
@@ -107,6 +185,9 @@ namespace SR_FLUX_NS {
 
         accumulator.input.Apply(1);
 
+        FluxRuntime* pPrevious = g_pCurrentFluxRuntime;
+        g_pCurrentFluxRuntime = this;
+
         while (budget > 0) {
             const auto budgetPerExecution = SR_MAX(1, m_executions.size() / budget);
 
@@ -137,6 +218,8 @@ namespace SR_FLUX_NS {
                 break;
             }
         }
+
+        g_pCurrentFluxRuntime = pPrevious;
 
         accumulator.input.Reset();
 
@@ -246,6 +329,29 @@ namespace SR_FLUX_NS {
                 }
                 execution.instructionPointer = execution.callStack.back() - 1; // -1 because we will increment it after this instruction
                 execution.callStack.pop_back();
+                if (execution.frameDepth > 0) {
+                    --execution.frameDepth;
+                    std::swap(execution.registers, execution.frames[execution.frameDepth]);
+                }
+                break;
+            }
+            case FluxOpcode::CallLabel: {
+                if (execution.callStack.size() >= m_maxCallDepth) SR_UNLIKELY_ATTRIBUTE {
+                    SR_ERROR("FluxRuntime::ExecuteInstruction() : call depth {} exceeded!", m_maxCallDepth);
+                    execution.state = FluxExecutionState::Error;
+                    return false;
+                }
+                if (execution.frames.size() <= execution.frameDepth) {
+                    execution.frames.emplace_back();
+                }
+                auto&& frame = execution.frames[execution.frameDepth];
+                std::swap(execution.registers, frame);
+                ++execution.frameDepth;
+                execution.registers.clear();
+                execution.registers.resize(m_maxRegisters);
+
+                execution.callStack.emplace_back(execution.instructionPointer + 1);
+                execution.instructionPointer = m_program->labels[pOperands[0]].instructionPointer - 1;
                 break;
             }
             case FluxOpcode::Push: {
@@ -332,7 +438,7 @@ namespace SR_FLUX_NS {
                 return false;
             }
         }
-        else if (instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::Branch) {
+        else if (instruction.opcode == FluxOpcode::Jump || instruction.opcode == FluxOpcode::Branch || instruction.opcode == FluxOpcode::CallLabel) {
             if (instruction.operands.size() != 1) {
                 SR_ERROR("FluxRuntime::ValidateInstruction() : invalid number of operands for opcode {}!", static_cast<uint32_t>(instruction.opcode));
                 execution.state = FluxExecutionState::Error;
@@ -368,7 +474,9 @@ namespace SR_FLUX_NS {
             }
         }
 
-        if (instruction.opcode != FluxOpcode::Jump && instruction.opcode != FluxOpcode::Branch && instruction.opcode != FluxOpcode::Fork) {
+        if (instruction.opcode != FluxOpcode::Jump && instruction.opcode != FluxOpcode::Branch && instruction.opcode != FluxOpcode::Fork &&
+            instruction.opcode != FluxOpcode::CallLabel
+        ) {
             for (auto&& operand : instruction.operands) {
                 if (GetRegisterType(execution, operand) == RegisterType::Invalid) {
                     return false;
@@ -458,7 +566,7 @@ namespace SR_FLUX_NS {
             }
             m_callMethods[i] = pMethod;
             if (pMethod->HasReturn() && !pMethod->IsReturnsReference() && !m_callResultPools[i]) {
-                m_callResultPools[i] = new Reflection::ValuePool(pMethod->GetReturnType(), m_maxExecutions * (m_maxRegisters + 1));
+                m_callResultPools[i] = new Reflection::ValuePool(pMethod->GetReturnType(), m_maxRegisters + 1);
             }
         }
         for (auto&& instruction : m_program->instructions) {
@@ -566,7 +674,7 @@ namespace SR_FLUX_NS {
             if (!pFunction->IsReturnsReference()) {
                 result = m_callResultPools[execution.instructionPointer]->Acquire();
                 if (!result) {
-                    SR_ERROR("FluxRuntime::CallMethod() : prepared result storage exhausted! Method: {}", instruction.callable.function);
+                    SR_ERROR("FluxRuntime::CallMethod() : failed to acquire result storage! Method: {}", instruction.callable.function);
                     execution.state = FluxExecutionState::Error;
                     return false;
                 }
