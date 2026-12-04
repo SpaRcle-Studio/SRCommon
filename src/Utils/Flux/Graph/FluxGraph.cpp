@@ -58,7 +58,7 @@ namespace SR_FLUX_NS {
             m_nextNodeId = other.m_nextNodeId;
             m_domain = other.m_domain;
             m_functions = other.m_functions;
-            m_isCompiled = false;
+            Invalidate();
             CloneNatives();
         }
         return *this;
@@ -70,10 +70,20 @@ namespace SR_FLUX_NS {
                 node.SetNative(FluxNativeNode::Clone(*node.GetNative()));
             }
         }
+        BindNatives();
+    }
+
+    void FluxGraph::BindNatives() {
+        for (auto&& node : m_nodes) {
+            if (node.GetNative()) {
+                node.GetNative()->SetGraph(this);
+            }
+        }
     }
 
     void FluxGraph::OnPostLoad() {
         Super::OnPostLoad();
+        BindNatives();
         Invalidate();
     }
 
@@ -332,6 +342,9 @@ namespace SR_FLUX_NS {
 
         auto&& added = m_nodes.emplace_back(node);
         added.SetId(m_nextNodeId++);
+        if (added.GetNative()) {
+            added.GetNative()->SetGraph(this);
+        }
         Invalidate();
         return added.GetId();
     }

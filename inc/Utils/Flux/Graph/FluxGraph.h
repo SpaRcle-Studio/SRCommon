@@ -211,7 +211,9 @@ namespace SR_FLUX_NS {
         /// но содержимое пересобирается на месте: рантайм с этой программой пересоздаётся по GetProgramRevision()
         SR_NODISCARD const FluxProgram* GetProgram() const;
         SR_NODISCARD uint64_t GetProgramRevision() const noexcept { return m_programRevision; }
-        void Invalidate() noexcept { m_isCompiled = false; }
+        /// Растёт при каждом изменении графа, в том числе без влияния на код
+        SR_NODISCARD uint64_t GetRevision() const noexcept { return m_revision; }
+        void Invalidate() noexcept { m_isCompiled = false; ++m_revision; }
 
         /// Узел получает новый идентификатор, его собственный игнорируется
         /// @return идентификатор добавленного узла
@@ -272,6 +274,7 @@ namespace SR_FLUX_NS {
     private:
         /// копия узла делит нативную часть с оригиналом, у копии графа она должна быть своей
         void CloneNatives();
+        void BindNatives();
 
     private:
         /// @property
@@ -293,6 +296,7 @@ namespace SR_FLUX_NS {
         mutable String m_programCode;
         mutable uint64_t m_programRevision = 0;
         mutable bool m_isCompiled = false;
+        uint64_t m_revision = 0;
 
     };
 }

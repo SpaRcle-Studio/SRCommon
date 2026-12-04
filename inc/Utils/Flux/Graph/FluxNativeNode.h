@@ -15,6 +15,8 @@ namespace SR_UTILS_NS::Reflection {
 }
 
 namespace SR_FLUX_NS {
+    class FluxGraph;
+
     /// Домен графа определяет допустимые узлы и бэкенд исполнения: Logic - IR и FluxRuntime,
     /// Animation - анимационный бэкенд (без потока исполнения, вызовов методов и свойств объектов сцены)
     SR_ENUM_NS_CLASS_T(FluxGraphDomain, uint8_t,
@@ -52,8 +54,16 @@ namespace SR_FLUX_NS {
         /// Порядок пинов - их индексы в связях графа
         virtual void GetPins(Vector<FluxNativePin>& inputs, Vector<FluxNativePin>& outputs) const { }
 
+        SR_NODISCARD FluxGraph* GetGraph() const noexcept { return m_pGraph; }
+        void SetGraph(FluxGraph* pGraph) noexcept { m_pGraph = pGraph; }
+        /// Структура узла изменилась в обход графа: граф поднимает ревизию
+        void MarkGraphDirty() const;
+
         SR_NODISCARD static const Reflection::TypeInfo* GetPoseType();
         SR_NODISCARD static Ptr Clone(const FluxNativeNode& node);
+
+    private:
+        FluxGraph* m_pGraph = nullptr;
 
     };
 }

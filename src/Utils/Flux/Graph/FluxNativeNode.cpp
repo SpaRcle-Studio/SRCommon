@@ -3,6 +3,7 @@
 //
 
 #include <Utils/Flux/Graph/FluxNativeNode.h>
+#include <Utils/Flux/Graph/FluxGraph.h>
 #include <Utils/Reflection/ReflectedType.h>
 #include <Utils/TypeTraits/Factory.h>
 #include <Utils/TypeTraits/SRClassMeta.h>
@@ -12,6 +13,12 @@
 namespace SR_FLUX_NS {
     StringAtom FluxNativeNode::GetTitle() const {
         return GetMeta()->GetFactoryName();
+    }
+
+    void FluxNativeNode::MarkGraphDirty() const {
+        if (m_pGraph) {
+            m_pGraph->Invalidate();
+        }
     }
 
     const Reflection::TypeInfo* FluxNativeNode::GetPoseType() {
