@@ -26,7 +26,10 @@ namespace SR_FLUX_NS {
         FluxOpcode opcode = FluxOpcode::Unknown;
         Vector<FluxRegisterId> operands;
         FluxCallable callable;
+        /// id узла уникален только в своём графе, поэтому узел задаёт пара (debugGraph, debugId).
+        /// debugGraph: 0 - граф событий, иначе индекс функции графа + 1. В текст IR не входит
         uint32_t debugId = 0;
+        uint32_t debugGraph = 0;
     };
 }
 

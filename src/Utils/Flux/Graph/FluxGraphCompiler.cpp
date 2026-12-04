@@ -1239,6 +1239,7 @@ namespace SR_FLUX_NS {
         auto&& instruction = context.program->instructions.emplace_back();
         instruction.opcode = opcode;
         instruction.debugId = debugId;
+        instruction.debugGraph = context.debugGraph;
         instruction.operands = Vector<FluxRegisterId>(context.program->allocator.Get());
         return instruction;
     }
@@ -1360,6 +1361,7 @@ namespace SR_FLUX_NS {
             functionContext.program = &program;
             functionContext.pRoot = &m_graph;
             functionContext.pFunction = &function;
+            functionContext.debugGraph = static_cast<uint32_t>(functionContexts.size());
             functionContext.pFunctionLabels = &functionLabels;
             functionContext.storageIndices = context.storageIndices;
 

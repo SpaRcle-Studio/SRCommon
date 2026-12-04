@@ -34,7 +34,7 @@ namespace SR_FLUX_NS {
         void Update(float_t dt, UpdateMode updateMode);
         /// Исполняет событие в этом же вызове до завершения всех его исполнений, включая порождённые fork,
         /// без тикового бюджета. Исполнения, запущенные через Emit, не продвигаются
-        /// @return false - события нет, ошибка исполнения или превышен m_maxRunInstructions
+        /// @return false - события нет, ошибка исполнения, превышен m_maxRunInstructions или рантайм уже исполняется
         bool RunToCompletion(StringView labelName, const Vector<Reflection::Value>& args);
         void SetStorage(uint32_t index, const Reflection::Value& value);
         bool Initialize();
@@ -104,6 +104,9 @@ namespace SR_FLUX_NS {
         bool m_validation = false;
         bool m_continueOnError = false;
         bool m_hasErrors = false;
+        /// исполнение держит ссылку в m_executions: вложенный запуск того же рантайма из вызванного
+        /// метода её инвалидирует, поэтому RunToCompletion и Update отклоняются, а Emit откладывается
+        bool m_isExecuting = false;
 
         const FluxProgram* m_program = nullptr;
         SRClass* m_pOwner = nullptr;

@@ -11,6 +11,7 @@
 #include <Utils/Flux/IR/FluxProgram.h>
 #include <Utils/Flux/Graph/FluxNativeNode.h>
 #include <Utils/Types/Optional.h>
+#include <Utils/Types/FlatHashMap.h>
 
 namespace SR_FLUX_NS {
     struct FluxGraphCompileContext;
@@ -167,6 +168,8 @@ namespace SR_FLUX_NS {
 
         FluxFunction(const FluxFunction& other);
         FluxFunction& operator=(const FluxFunction& other);
+        FluxFunction(FluxFunction&& other) noexcept;
+        FluxFunction& operator=(FluxFunction&& other) noexcept;
 
     public:
         SR_NODISCARD StringAtom GetName() const { return m_name; }
@@ -208,14 +211,21 @@ namespace SR_FLUX_NS {
         void CloneTo(SRClass& clone) const override;
 
         /// Программа собирается при первом обращении и после Invalidate(). Указатель живёт вместе с графом,
-        /// но содержимое пересобирается на месте: рантайм с этой программой пересоздаётся по GetProgramRevision()
+        /// но содержимое пересобирается на месте: рантайм с этой программой пересоздаётся по GetProgramRevision().
+        /// Кэш не синхронизирован - только из игрового потока. При ошибке компиляции остаётся прошлая удачная программа
         SR_NODISCARD const FluxProgram* GetProgram() const;
         SR_NODISCARD uint64_t GetProgramRevision() const noexcept { return m_programRevision; }
+        /// Последняя компиляция в GetProgram не удалась
+        SR_NODISCARD bool IsProgramFailed() const noexcept { return m_isProgramFailed; }
         /// Растёт при каждом изменении графа, в том числе без влияния на код
         SR_NODISCARD uint64_t GetRevision() const noexcept { return m_revision; }
-        void Invalidate() noexcept { m_isCompiled = false; ++m_revision; }
+        /// Тело функции сбрасывает и граф-владелец: программа собирается в нём
+        void Invalidate() noexcept;
 
-        /// Узел получает новый идентификатор, его собственный игнорируется
+        /// Граф, функцией которого является этот граф; nullptr - не тело функции
+        SR_NODISCARD FluxGraph* GetOwner() const noexcept { return m_pOwner; }
+
+        /// Узел получает новый идентификатор, его собственный игнорируется. Нативная часть, уже привязанная к графу, клонируется
         /// @return идентификатор добавленного узла
         uint32_t AddNode(const FluxGraphNode& node);
         void AddLink(const FluxGraphLink& link);
@@ -275,6 +285,8 @@ namespace SR_FLUX_NS {
         /// копия узла делит нативную часть с оригиналом, у копии графа она должна быть своей
         void CloneNatives();
         void BindNatives();
+        void BindFunctions();
+        void RebuildNodeIndex();
 
     private:
         /// @property
@@ -292,10 +304,15 @@ namespace SR_FLUX_NS {
 
         RawPointerHolder<IAllocator> m_allocator;
 
+        /// id узла -> индекс в m_nodes; GetNode сверяет id и при расхождении ищет перебором
+        SR_HTYPES_NS::FlatHashMap<uint32_t, uint32_t> m_nodeIndices;
+        FluxGraph* m_pOwner = nullptr;
+
         mutable FluxProgram m_program;
         mutable String m_programCode;
         mutable uint64_t m_programRevision = 0;
         mutable bool m_isCompiled = false;
+        mutable bool m_isProgramFailed = false;
         uint64_t m_revision = 0;
 
     };

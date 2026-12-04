@@ -141,6 +141,7 @@ namespace SR_FLUX_NS {
             newInstruction.operands = Vector<FluxRegisterId>(clone.allocator.Get(), instruction.operands.begin(), instruction.operands.end());
             newInstruction.callable = instruction.callable;
             newInstruction.debugId = instruction.debugId;
+            newInstruction.debugGraph = instruction.debugGraph;
         }
 
         for (const auto& constant : constants) {

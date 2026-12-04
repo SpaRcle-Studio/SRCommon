@@ -42,7 +42,7 @@ namespace SR_MATH_NS {
     }
 
     float_t MathUtils::DivideFloat(float_t a, float_t b) const {
-        return SR_EQUALS(b, 0.f) ? 0.f : a / b;
+        return std::fpclassify(b) == FP_ZERO ? 0.f : a / b;
     }
 
     float_t MathUtils::MapRangeClamped(float_t value, float_t inMin, float_t inMax, float_t outMin, float_t outMax) const {

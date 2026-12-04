@@ -30,6 +30,13 @@ namespace SR_FLUX_NS {
     }
 
     FluxGraph::~FluxGraph() {
+        /// тело функции может пережить владельца, если на него есть ссылка
+        for (auto&& function : m_functions) {
+            if (auto&& pBody = function.GetGraph()) {
+                pBody->m_pOwner = nullptr;
+            }
+        }
+
         std::exchange(m_nodes, {});
         std::exchange(m_links, {});
         std::exchange(m_variables, {});
@@ -46,6 +53,8 @@ namespace SR_FLUX_NS {
         m_domain = other.m_domain;
         m_functions = other.m_functions;
         CloneNatives();
+        BindFunctions();
+        RebuildNodeIndex();
     }
 
     FluxGraph& FluxGraph::operator=(const FluxGraph& other) {
@@ -58,8 +67,10 @@ namespace SR_FLUX_NS {
             m_nextNodeId = other.m_nextNodeId;
             m_domain = other.m_domain;
             m_functions = other.m_functions;
-            Invalidate();
             CloneNatives();
+            BindFunctions();
+            RebuildNodeIndex();
+            Invalidate();
         }
         return *this;
     }
@@ -81,9 +92,42 @@ namespace SR_FLUX_NS {
         }
     }
 
+    void FluxGraph::BindFunctions() {
+        for (auto&& function : m_functions) {
+            if (auto&& pBody = function.GetGraph()) {
+                pBody->m_pOwner = this;
+            }
+        }
+    }
+
+    void FluxGraph::RebuildNodeIndex() {
+        m_nodeIndices.clear();
+        m_nodeIndices.reserve(m_nodes.size());
+        for (uint32_t i = 0; i < m_nodes.size(); ++i) {
+            m_nodeIndices.emplace(m_nodes[i].GetId(), i);
+        }
+    }
+
+    void FluxGraph::Invalidate() noexcept {
+        m_isCompiled = false;
+        ++m_revision;
+        if (m_pOwner) {
+            m_pOwner->Invalidate();
+        }
+    }
+
     void FluxGraph::OnPostLoad() {
         Super::OnPostLoad();
+
+        for (auto&& node : m_nodes) {
+            if (node.GetId() != FluxInvalidNode && node.GetId() >= m_nextNodeId) {
+                m_nextNodeId = node.GetId() + 1;
+            }
+        }
+
         BindNatives();
+        BindFunctions();
+        RebuildNodeIndex();
         Invalidate();
     }
 
@@ -103,15 +147,33 @@ namespace SR_FLUX_NS {
 
         m_isCompiled = true;
 
-        FluxProgram program = Compile().value_or(FluxProgram());
+        Optional<FluxProgram> compiled = Compile();
+        m_isProgramFailed = !compiled.has_value();
+
+        if (m_isProgramFailed) {
+            if (m_programRevision != 0) {
+                return &m_program;
+            }
+            compiled = FluxProgram();
+        }
 
         /// правки без влияния на код (перемещение узлов) не должны пересоздавать рантаймы и сбрасывать их состояние
         String code;
-        program.SaveToString(code);
+        compiled->SaveToString(code);
         if (m_programRevision == 0 || code != m_programCode) {
-            m_program = std::move(program);
+            m_program = std::move(compiled.value());
             m_programCode = std::move(code);
             ++m_programRevision;
+            return &m_program;
+        }
+
+        /// отладочные поля в текст не входят, а при совпадении текста инструкции соответствуют друг другу
+        auto&& instructions = compiled->instructions;
+        if (instructions.size() == m_program.instructions.size()) {
+            for (SizeType i = 0; i < instructions.size(); ++i) {
+                m_program.instructions[i].debugId = instructions[i].debugId;
+                m_program.instructions[i].debugGraph = instructions[i].debugGraph;
+            }
         }
 
         return &m_program;
@@ -334,17 +396,20 @@ namespace SR_FLUX_NS {
     }
 
     uint32_t FluxGraph::AddNode(const FluxGraphNode& node) {
-        for (auto&& existing : m_nodes) {
-            if (existing.GetId() != FluxInvalidNode && existing.GetId() >= m_nextNodeId) {
-                m_nextNodeId = existing.GetId() + 1;
+        auto&& added = m_nodes.emplace_back(node);
+        added.SetId(m_nextNodeId++);
+        m_nodeIndices.emplace(added.GetId(), static_cast<uint32_t>(m_nodes.size() - 1));
+
+        if (added.GetNative() && added.GetNative()->GetGraph()) {
+            if (auto&& pClone = FluxNativeNode::Clone(*added.GetNative())) {
+                added.SetNative(pClone);
             }
         }
 
-        auto&& added = m_nodes.emplace_back(node);
-        added.SetId(m_nextNodeId++);
         if (added.GetNative()) {
             added.GetNative()->SetGraph(this);
         }
+
         Invalidate();
         return added.GetId();
     }
@@ -370,6 +435,7 @@ namespace SR_FLUX_NS {
         });
 
         m_nodes.erase(pNodeIt);
+        RebuildNodeIndex();
         Invalidate();
     }
 
@@ -396,11 +462,17 @@ namespace SR_FLUX_NS {
     }
 
     FluxGraphNode* FluxGraph::GetNode(const uint32_t nodeId) {
-        auto&& pIt = m_nodes.find_if([nodeId](const FluxGraphNode& node) { return node.GetId() == nodeId; });
-        return pIt != m_nodes.end() ? &*pIt : nullptr;
+        return const_cast<FluxGraphNode*>(static_cast<const FluxGraph*>(this)->GetNode(nodeId));
     }
 
     const FluxGraphNode* FluxGraph::GetNode(const uint32_t nodeId) const {
+        if (auto&& pIndexIt = m_nodeIndices.find(nodeId); pIndexIt != m_nodeIndices.end()) {
+            const uint32_t index = pIndexIt->second;
+            if (index < m_nodes.size() && m_nodes[index].GetId() == nodeId) {
+                return &m_nodes[index];
+            }
+        }
+
         auto&& pIt = m_nodes.find_if([nodeId](const FluxGraphNode& node) { return node.GetId() == nodeId; });
         return pIt != m_nodes.end() ? &*pIt : nullptr;
     }
@@ -444,7 +516,8 @@ namespace SR_FLUX_NS {
                 return true;
             case FluxGraphNodeType::Evaluate: {
                 /// чистые вычисления без объектов сцены: анимационный бэкенд исполняет их сам, на любом потоке
-                if (node.GetCallable().object != StringAtom("MathUtils")) {
+                static const StringAtom mathUtils = "MathUtils";
+                if (node.GetCallable().object != mathUtils) {
                     return false;
                 }
                 auto&& pMethod = node.GetCallable().FindMethodMeta();
@@ -503,6 +576,7 @@ namespace SR_FLUX_NS {
         function.SetName(name);
 
         auto&& body = *function.GetGraph();
+        body.m_pOwner = this;
         body.SetDomain(m_domain);
 
         FluxGraphNode entry;
@@ -552,6 +626,24 @@ namespace SR_FLUX_NS {
             m_inputs = other.m_inputs;
             m_outputs = other.m_outputs;
             m_graph = other.m_graph ? new FluxGraph(*other.m_graph) : new FluxGraph();
+        }
+        return *this;
+    }
+
+    FluxFunction::FluxFunction(FluxFunction&& other) noexcept
+        : Serializable()
+        , m_name(std::move(other.m_name))
+        , m_inputs(std::move(other.m_inputs))
+        , m_outputs(std::move(other.m_outputs))
+        , m_graph(std::move(other.m_graph))
+    { }
+
+    FluxFunction& FluxFunction::operator=(FluxFunction&& other) noexcept {
+        if (this != &other) {
+            m_name = std::move(other.m_name);
+            m_inputs = std::move(other.m_inputs);
+            m_outputs = std::move(other.m_outputs);
+            m_graph = std::move(other.m_graph);
         }
         return *this;
     }

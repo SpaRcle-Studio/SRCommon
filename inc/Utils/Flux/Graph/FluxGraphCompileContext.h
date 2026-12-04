@@ -40,6 +40,8 @@ namespace SR_FLUX_NS {
         const FluxGraph* pRoot = nullptr;
         /// функция, тело которой компилируется; nullptr - граф событий
         const FluxFunction* pFunction = nullptr;
+        /// FluxInstruction::debugGraph инструкций этого контекста
+        uint32_t debugGraph = 0;
         /// константы значений выходов функции для пути без узла FunctionReturn
         Vector<uint32_t> functionDefaultOutputs;
         /// метки входа функций, общие для всех контекстов программы

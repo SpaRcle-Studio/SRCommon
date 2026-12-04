@@ -52,6 +52,11 @@ namespace SR_FLUX_NS {
     bool FluxRuntime::RunToCompletion(StringView labelName, const Vector<Reflection::Value>& args) {
         SR_TRACY_ZONE;
 
+        if (m_isExecuting) {
+            SR_ERROR("FluxRuntime::RunToCompletion() : event \"{}\" is run from the execution of the same runtime!", labelName);
+            return false;
+        }
+
         if (m_hasErrors || !Initialize()) {
             m_hasErrors = true;
             return false;
@@ -64,6 +69,7 @@ namespace SR_FLUX_NS {
 
         FluxRuntime* pPrevious = g_pCurrentFluxRuntime;
         g_pCurrentFluxRuntime = this;
+        m_isExecuting = true;
 
         uint32_t budget = m_maxRunInstructions;
         bool isSuccess = true;
@@ -97,6 +103,7 @@ namespace SR_FLUX_NS {
             }
         }
 
+        m_isExecuting = false;
         g_pCurrentFluxRuntime = pPrevious;
 
         FlushPendingExecutions();
@@ -123,22 +130,28 @@ namespace SR_FLUX_NS {
             }
             return false;
         }
-        if (m_executions.size() >= m_maxExecutions) {
+        if (m_executions.size() + m_pendingExecutions.size() >= m_maxExecutions) {
             SR_ERROR("FluxRuntime::CreateExecution() : max executions {} reached!", m_maxExecutions);
             return false;
         }
 
+        /// во время исполнения список исполнений менять нельзя: новое добавится между шагами планировщика
+        auto&& executions = m_isExecuting ? m_pendingExecutions : m_executions;
+
         if (m_poolExecutions.empty()) {
-            m_executions.emplace_back();
+            executions.emplace_back();
         }
         else {
-            m_executions.emplace_back(std::move(m_poolExecutions.back()));
+            executions.emplace_back(std::move(m_poolExecutions.back()));
             m_poolExecutions.pop_back();
         }
 
-        auto&& execution = m_executions.back();
+        auto&& execution = executions.back();
         execution.valueStack.clear();
         execution.callStack.clear();
+        for (uint32_t i = 0; i < execution.frameDepth; ++i) {
+            execution.frames[i].clear();
+        }
         execution.frameDepth = 0;
         execution.state = FluxExecutionState::None;
 
@@ -155,6 +168,11 @@ namespace SR_FLUX_NS {
 
     void FluxRuntime::Update(float_t dt, UpdateMode updateMode) {
         SR_TRACY_ZONE;
+
+        if (m_isExecuting) {
+            SR_ERROR("FluxRuntime::Update() : runtime is updated from its own execution!");
+            return;
+        }
 
         if (m_hasErrors || !Initialize()) {
             m_hasErrors = true;
@@ -187,6 +205,7 @@ namespace SR_FLUX_NS {
 
         FluxRuntime* pPrevious = g_pCurrentFluxRuntime;
         g_pCurrentFluxRuntime = this;
+        m_isExecuting = true;
 
         while (budget > 0) {
             const auto budgetPerExecution = SR_MAX(1, m_executions.size() / budget);
@@ -219,6 +238,7 @@ namespace SR_FLUX_NS {
             }
         }
 
+        m_isExecuting = false;
         g_pCurrentFluxRuntime = pPrevious;
 
         accumulator.input.Reset();
@@ -332,6 +352,8 @@ namespace SR_FLUX_NS {
                 if (execution.frameDepth > 0) {
                     --execution.frameDepth;
                     std::swap(execution.registers, execution.frames[execution.frameDepth]);
+                    /// регистры вызванной функции держат объекты и слоты пулов результатов
+                    execution.frames[execution.frameDepth].clear();
                 }
                 break;
             }

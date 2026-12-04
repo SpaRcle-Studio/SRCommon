@@ -8,9 +8,8 @@
 #include <Utils/Reflection/Value.h>
 
 namespace SR_UTILS_NS::Reflection {
-    /// Storage for outstanding call results. An acquired Value owns its slot.
-    /// The pool survives its caller until all outstanding Values are destroyed.
-    /// Acquired Values point into chunks, so the pool grows by new chunks and existing chunks never move.
+    /// Выданное значение владеет слотом и продлевает жизнь пула после ReleaseOwner.
+    /// Значения указывают в куски, поэтому пул растёт новыми кусками, а старые не перевыделяются
     class SR_COMMON_DLL_API ValuePool {
     public:
         ValuePool(const TypeInfo* pType, SizeType initialCapacity);
