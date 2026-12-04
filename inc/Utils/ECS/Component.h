@@ -92,6 +92,10 @@ namespace SR_UTILS_NS {
         virtual void OnTriggerStay(const CollisionData& data);
         virtual void OnTriggerExit(const CollisionData& data);
 
+        /// Animator объекта вошёл в стейт или вышел из него; вызывается после обновления позы
+        virtual void OnAnimationStateEnter(StringAtom stateName) { }
+        virtual void OnAnimationStateExit(StringAtom stateName) { }
+
     public:
         void CheckActivity();
 
