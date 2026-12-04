@@ -44,7 +44,7 @@ if (SR_COMMON_CURL)
 endif()
 
 if (SR_COMMON_GIT_METADATA)
-    target_link_libraries(Utils PUBLIC cmake_git_version_tracking)
+    target_link_libraries(Utils PRIVATE cmake_git_version_tracking)
 endif()
 
 if (NOT ANDROID_NDK AND NOT SR_EMSCRIPTEN)

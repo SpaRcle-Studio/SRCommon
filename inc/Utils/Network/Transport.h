@@ -71,6 +71,13 @@ namespace SR_NETWORK_NS {
         /// Сглаженное время туда и обратно в секундах, 0 - еще не измерено или соединения нет
         SR_NODISCARD virtual float_t GetRoundTripTime(ConnectionId connection) const = 0;
 
+        /// Ненадежные сообщения соединения сейчас идут датаграммами, отдельно от надежных
+        SR_NODISCARD virtual bool IsDatagramActive(ConnectionId connection) const { return false; }
+
+        /// Самое большое ненадежное сообщение, которое доходит одной датаграммой; больше идет вместе с надежными.
+        /// 0 - ограничения нет
+        SR_NODISCARD virtual uint32_t GetMaxDatagramMessageSize(ConnectionId connection) const { return 0; }
+
     };
 }
 

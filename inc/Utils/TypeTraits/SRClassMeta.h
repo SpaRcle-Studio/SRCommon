@@ -64,6 +64,10 @@ namespace SR_UTILS_NS {
 
         SR_NODISCARD bool IsSameOrInherited(SR_UTILS_NS::StringAtom name) const;
 
+        static void ResetProperties(std::span<SR_UTILS_NS::Reflection::Property> properties) noexcept;
+        static void ResetMethods(std::span<SR_UTILS_NS::Reflection::Method> methods) noexcept;
+        static void WarnDefaultInstanceHasStrongRefs(const char* className) noexcept;
+
     protected:
         SR_NODISCARD virtual uint64_t GetVersionImpl() const noexcept;
 

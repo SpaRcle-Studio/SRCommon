@@ -21,7 +21,9 @@ namespace SR_NETWORK_NS {
         Connected,
         Received,
         /// Последнее событие сокета
-        Closed
+        Closed,
+        /// UDP-датаграмма, сокет не указывается, отправитель - в address
+        Datagram
     };
 
     enum class SocketCloseReason : uint8_t {
@@ -32,14 +34,29 @@ namespace SR_NETWORK_NS {
         Error
     };
 
+    /// IP-адрес (байты в порядке сети) и порт
+    struct SocketAddress {
+        std::array<uint8_t, 16> ip { };
+        /// 4 - IPv4, 16 - IPv6, 0 - адреса нет
+        uint8_t ipSize = 0;
+        uint16_t port = 0;
+
+        SR_NODISCARD bool IsValid() const noexcept { return ipSize != 0; }
+
+        SR_NODISCARD bool operator==(const SocketAddress& other) const noexcept {
+            return ipSize == other.ipSize && port == other.port && ip == other.ip;
+        }
+    };
+
     struct SocketEvent {
         SocketEventType type = SocketEventType::Received;
         SocketId socket = INVALID_SOCKET_ID;
         SocketCloseReason reason = SocketCloseReason::Remote;
+        SocketAddress address;
         Vector<uint8_t> data;
     };
 
-    /// Неблокирующие TCP-сокеты конкретной сетевой библиотеки. Без своих потоков:
+    /// Неблокирующие TCP-сокеты и один UDP-сокет конкретной сетевой библиотеки. Без своих потоков:
     /// сеть обрабатывается внутри Poll, все методы вызываются из одного потока
     class SR_COMMON_DLL_API ISocketBackend : public NonCopyable {
     public:
@@ -66,6 +83,18 @@ namespace SR_NETWORK_NS {
 
         /// Сразу и без событий по этому сокету, неотправленные данные теряются
         virtual void Close(SocketId socket) = 0;
+
+        /// Адрес другой стороны соединенного TCP-сокета. false - сокет не соединен
+        virtual bool GetRemoteAddress(SocketId socket, SocketAddress& address) const = 0;
+
+        /// UDP-сокет IPv4, порт 0 - любой свободный. Принятые датаграммы приходят в Poll событиями Datagram
+        virtual bool OpenDatagrams(uint16_t port) = 0;
+        virtual void CloseDatagrams() = 0;
+        SR_NODISCARD virtual bool IsDatagramsOpen() const = 0;
+        /// 0 - UDP-сокет не открыт
+        SR_NODISCARD virtual uint16_t GetDatagramPort() const = 0;
+        /// Без очереди: датаграмма, которую ОС не приняла сразу, теряется
+        virtual void SendDatagram(const SocketAddress& address, const void* pData, SizeType size) = 0;
 
         /// Дописывает в events все накопившиеся события
         virtual void Poll(Vector<SocketEvent>& events) = 0;

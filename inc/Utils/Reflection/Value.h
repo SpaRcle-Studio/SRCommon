@@ -167,25 +167,24 @@ namespace SR_UTILS_NS::Reflection {
         }
 
         auto&& typeInfo = GetTypeInfo();
-        if (typeInfo.kind == TypeKind::SharedPtr) {
-            auto&& pCasted = dynamic_cast<T*>(GetSRClass());
-            if (!pCasted) {
-                return Value();
-            }
-            return Value::Create(SR_HTYPES_NS::Ref(pCasted));
-        }
-        else if (typeInfo.kind == TypeKind::Object) {
-            auto&& pCasted = dynamic_cast<T*>(GetSRClass());
-            if (!pCasted) {
-                return Value();
-            }
-            if (IsRef()) {
-                return Value::CreateRef(*pCasted);
-            }
-            return Value::Create(*pCasted);
+        if (typeInfo.kind != TypeKind::SharedPtr && typeInfo.kind != TypeKind::Object) {
+            return Value();
         }
 
-        return Value();
+        auto&& pCasted = dynamic_cast<T*>(GetSRClass());
+        if (!pCasted) {
+            return Value();
+        }
+
+        if (typeInfo.kind == TypeKind::SharedPtr) {
+            return Value::Create(SR_HTYPES_NS::Ref(pCasted));
+        }
+
+        if (IsRef()) {
+            return Value::CreateRef(*pCasted);
+        }
+
+        return Value::Create(*pCasted);
     }
 }
 

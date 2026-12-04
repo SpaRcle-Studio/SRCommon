@@ -117,6 +117,16 @@ namespace SR_NETWORK_NS {
         return m_transports[pRoute->transport]->GetRoundTripTime(pRoute->childId);
     }
 
+    bool CompositeTransport::IsDatagramActive(ConnectionId connection) const {
+        const Route* pRoute = FindRoute(connection);
+        return pRoute && m_transports[pRoute->transport]->IsDatagramActive(pRoute->childId);
+    }
+
+    uint32_t CompositeTransport::GetMaxDatagramMessageSize(ConnectionId connection) const {
+        const Route* pRoute = FindRoute(connection);
+        return pRoute ? m_transports[pRoute->transport]->GetMaxDatagramMessageSize(pRoute->childId) : 0;
+    }
+
     const CompositeTransport::Route* CompositeTransport::FindRoute(ConnectionId id) const {
         for (auto&& route : m_routes) {
             if (route.id == id) {

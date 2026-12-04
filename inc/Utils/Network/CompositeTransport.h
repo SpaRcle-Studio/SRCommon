@@ -28,6 +28,8 @@ namespace SR_NETWORK_NS {
         void Poll(Vector<TransportEvent>& events) override;
         void Shutdown() override;
         SR_NODISCARD float_t GetRoundTripTime(ConnectionId connection) const override;
+        SR_NODISCARD bool IsDatagramActive(ConnectionId connection) const override;
+        SR_NODISCARD uint32_t GetMaxDatagramMessageSize(ConnectionId connection) const override;
 
     private:
         static constexpr SizeType NO_ROUTE = static_cast<SizeType>(-1);

@@ -25,8 +25,11 @@ namespace SR_NETWORK_NS {
         float_t timeout = 10.f;
     };
 
-    /// Транспорт поверх TCP-сокетов ISocketBackend: кадры, рукопожатие с версиями, ping, таймауты и лимиты.
-    /// Ненадежный канал пока тоже идет по TCP
+    /// Транспорт поверх сокетов ISocketBackend: кадры по TCP, рукопожатие с версиями, ping, таймауты и лимиты.
+    /// Ненадежный канал идет по UDP на том же номере порта, что у TCP: сервер выдает в рукопожатии токен соединения,
+    /// клиент шлет с ним датаграммы привязки, сервер запоминает адрес отправителя (NAT может его сменить) и отвечает.
+    /// Пока датаграммы в обе стороны не подтверждены или перестали приходить, ненадежные сообщения идут по TCP,
+    /// как и не помещающиеся в одну датаграмму
     class SR_COMMON_DLL_API SocketTransport : public ITransport {
     public:
         explicit SocketTransport(const SocketTransportSettings& settings);
@@ -44,17 +47,39 @@ namespace SR_NETWORK_NS {
         SR_NODISCARD float_t GetRoundTripTime(ConnectionId connection) const override;
 
         SR_NODISCARD uint16_t GetListenPort() const;
+        SR_NODISCARD bool IsDatagramActive(ConnectionId connection) const override;
+        SR_NODISCARD uint32_t GetMaxDatagramMessageSize(ConnectionId) const override { return MAX_DATAGRAM_SIZE - DATAGRAM_HEADER_SIZE; }
 
     private:
         /// Меняется при несовместимых изменениях формата кадров
-        static constexpr uint16_t TRANSPORT_VERSION = 1;
+        static constexpr uint16_t TRANSPORT_VERSION = 2;
         static constexpr uint32_t PROTOCOL_MAGIC = 0x544E5253;
         /// Размер тела (uint32) и тип кадра (uint8), числа в little-endian
         static constexpr uint32_t FRAME_HEADER_SIZE = 5;
         static constexpr uint32_t HELLO_SIZE = 14;
+        /// Токен соединения для датаграмм, 0 - у сервера нет UDP
+        static constexpr uint32_t WELCOME_SIZE = 8;
         static constexpr uint32_t PING_SIZE = 8;
         /// Сколько ждать, пока другая сторона дочитает данные и закроет соединение после Disconnect
         static constexpr double_t CLOSE_TIMEOUT = 2.0;
+
+        /// Токен соединения (uint64) и тип датаграммы (uint8)
+        static constexpr uint32_t DATAGRAM_HEADER_SIZE = 9;
+        /// Без фрагментации IP на любом пути
+        static constexpr uint32_t MAX_DATAGRAM_SIZE = 1200;
+        static constexpr double_t DATAGRAM_BIND_INTERVAL = 0.25;
+        /// Без датаграмм от другой стороны дольше этого ненадежные сообщения переходят на TCP
+        static constexpr double_t DATAGRAM_TIMEOUT = 3.0;
+        static constexpr uint32_t FREE_PORT_ATTEMPTS = 16;
+
+        enum class DatagramType : uint8_t {
+            /// Клиент серверу, пока не получает его датаграммы: запомнить адрес и ответить
+            Bind = 1,
+            BindAck,
+            /// Датаграммы доходят - когда сообщений нет
+            Keepalive,
+            Message
+        };
 
         enum class FrameType : uint8_t {
             Hello = 1,
@@ -86,12 +111,22 @@ namespace SR_NETWORK_NS {
             double_t lastReceiveTime = 0.0;
             double_t lastPingTime = 0.0;
             float_t roundTripTime = 0.f;
+
+            /// 0 - датаграмм у соединения нет
+            uint64_t token = 0;
+            /// У клиента - адрес сервера, у сервера - откуда пришла последняя датаграмма клиента
+            SocketAddress datagramAddress;
+            /// Клиент: датаграммы сервера доходят. Сервер: клиент подтвердил, что получает датаграммы сервера
+            bool isDatagramActive = false;
+            double_t lastDatagramReceiveTime = 0.0;
+            double_t lastDatagramSendTime = 0.0;
         };
 
     private:
         SR_NODISCARD double_t GetTime() const;
         SR_NODISCARD Connection* FindConnection(ConnectionId id) const;
         SR_NODISCARD Connection* FindConnectionBySocket(SocketId socket) const;
+        SR_NODISCARD Connection* FindConnectionByToken(uint64_t token) const;
         SR_NODISCARD uint32_t GetOpenConnectionsCount() const;
         Connection* AddConnection(SocketId socket, ConnectionState state, bool isIncoming);
 
@@ -99,8 +134,16 @@ namespace SR_NETWORK_NS {
         void ParseFrames(Connection* pConnection);
         void HandleFrame(Connection* pConnection, FrameType type, const uint8_t* pData, uint32_t size);
         void HandleHello(Connection* pConnection, const uint8_t* pData);
+        void HandleWelcome(Connection* pConnection, const uint8_t* pData);
         void UpdateRoundTripTime(Connection* pConnection, const uint8_t* pData);
         void CheckTimeouts();
+
+        void HandleDatagram(SocketEvent& event);
+        /// Привязка клиента и keepalive, переход на TCP без датаграмм от другой стороны
+        void UpdateDatagrams(Connection* pConnection, double_t now);
+        SR_NODISCARD bool CanSendDatagram(const Connection* pConnection, uint32_t size) const;
+        void SendDatagram(Connection* pConnection, DatagramType type, const void* pData, uint32_t size);
+        SR_NODISCARD uint64_t GenerateToken() const;
 
         void OpenConnection(Connection* pConnection);
         void Reject(Connection* pConnection, DisconnectReason reason);
@@ -122,6 +165,7 @@ namespace SR_NETWORK_NS {
         Vector<Connection*> m_connections;
         Vector<SocketEvent> m_socketEvents;
         Vector<TransportEvent> m_events;
+        Vector<uint8_t> m_datagram;
 
         SR_HTYPES_NS::Time::ClockT::time_point m_startTime = SR_HTYPES_NS::Time::ClockT::now();
         ConnectionId m_nextConnectionId = 1;

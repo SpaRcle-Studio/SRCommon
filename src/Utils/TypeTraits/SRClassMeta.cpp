@@ -2,6 +2,7 @@
 // Created by Monika on 16.10.2024.
 //
 
+#include <Utils/Common/Breakpoint.h>
 #include <Utils/Reflection/Property.h>
 #include <Utils/Reflection/Method.h>
 #include <Utils/TypeTraits/SRClass.h>
@@ -248,5 +249,22 @@ namespace SR_UTILS_NS {
 
     Reflection::Value SRClassMeta::Cast(const Reflection::Value& value) const noexcept {
         return Reflection::Value();
+    }
+
+    void SRClassMeta::ResetProperties(std::span<Reflection::Property> properties) noexcept {
+        for (auto&& property : properties) {
+            property = Reflection::Property();
+        }
+    }
+
+    void SRClassMeta::ResetMethods(std::span<Reflection::Method> methods) noexcept {
+        for (auto&& method : methods) {
+            method = Reflection::Method();
+        }
+    }
+
+    void SRClassMeta::WarnDefaultInstanceHasStrongRefs(const char* className) noexcept {
+        SR_UTILS_NS::Breakpoint();
+        std::cerr << "Warning: Deleting default instance of shared pointer type " << className << " with zero strong references!" << std::endl;
     }
 }

@@ -8,8 +8,8 @@
 #include <Utils/Common/StringFormat.h>
 #include <Utils/Types/StringAtom.h>
 
-SR_COMMON_DLL_API SR_UTILS_NS::StringAtom operator"" _atom(const char* str, size_t);
-SR_COMMON_DLL_API uint64_t operator"" _atom_hash(const char* str, size_t);
+SR_COMMON_DLL_API SR_UTILS_NS::StringAtom operator""_atom(const char* str, size_t);
+SR_COMMON_DLL_API uint64_t operator""_atom_hash(const char* str, size_t);
 
 namespace SR_UTILS_NS::Details {
     class Formatter {
@@ -39,11 +39,11 @@ namespace SR_UTILS_NS::Details {
     };
 }
 
-SR_INLINE SR_UTILS_NS::Details::Formatter operator"" _format(const char* str, size_t) {
+SR_INLINE SR_UTILS_NS::Details::Formatter operator""_format(const char* str, size_t) {
     return SR_UTILS_NS::Details::Formatter(str);
 }
 
-SR_INLINE SR_UTILS_NS::Details::AtomFormatter operator"" _format_atom(const char* str, size_t) {
+SR_INLINE SR_UTILS_NS::Details::AtomFormatter operator""_format_atom(const char* str, size_t) {
     return SR_UTILS_NS::Details::AtomFormatter(str);
 }
 
