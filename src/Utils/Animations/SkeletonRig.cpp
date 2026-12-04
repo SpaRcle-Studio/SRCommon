@@ -15,15 +15,27 @@ namespace SR_ANIMATIONS_NS {
         if (name.empty()) {
             return true;
         }
-        if (std::ranges::any_of(ignoreBonesStartsWith, [&](const auto& prefix) { return name.ToStringView().starts_with(prefix.ToStringView()); })) {
-            return true;
+
+        auto&& view = name.ToStringView();
+
+        for (auto&& prefix : ignoreBonesStartsWith) {
+            if (view.starts_with(prefix.ToStringView())) {
+                return true;
+            }
         }
-        if (std::ranges::any_of(ignoreBonesContains, [&](const auto& substring) { return name.ToStringView().find(substring.ToStringView()) != SR_UTILS_NS::StringView::npos; })) {
-            return true;
+
+        for (auto&& substring : ignoreBonesContains) {
+            if (view.find(substring.ToStringView()) != SR_UTILS_NS::StringView::npos) {
+                return true;
+            }
         }
-        if (std::ranges::any_of(ignoreBonesEndsWith, [&](const auto& suffix) { return name.ToStringView().ends_with(suffix.ToStringView()); })) {
-            return true;
+
+        for (auto&& suffix : ignoreBonesEndsWith) {
+            if (view.ends_with(suffix.ToStringView())) {
+                return true;
+            }
         }
+
         return false;
     }
 
@@ -31,15 +43,27 @@ namespace SR_ANIMATIONS_NS {
         if (name.empty()) {
             return true;
         }
-        if (std::ranges::any_of(customBonesStartsWith, [&](const auto& prefix) { return name.ToStringView().starts_with(prefix.ToStringView()); })) {
-            return true;
+
+        auto&& view = name.ToStringView();
+
+        for (auto&& prefix : customBonesStartsWith) {
+            if (view.starts_with(prefix.ToStringView())) {
+                return true;
+            }
         }
-        if (std::ranges::any_of(customBonesContains, [&](const auto& substring) { return name.ToStringView().find(substring.ToStringView()) != SR_UTILS_NS::StringView::npos; })) {
-            return true;
+
+        for (auto&& substring : customBonesContains) {
+            if (view.find(substring.ToStringView()) != SR_UTILS_NS::StringView::npos) {
+                return true;
+            }
         }
-        if (std::ranges::any_of(customBonesEndsWith, [&](const auto& suffix) { return name.ToStringView().ends_with(suffix.ToStringView()); })) {
-            return true;
+
+        for (auto&& suffix : customBonesEndsWith) {
+            if (view.ends_with(suffix.ToStringView())) {
+                return true;
+            }
         }
+
         return false;
     }
 
