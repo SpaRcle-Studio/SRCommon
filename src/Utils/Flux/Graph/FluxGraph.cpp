@@ -20,7 +20,7 @@ namespace SR_FLUX_NS {
     /// ================================================== FluxGraph ===================================================
 
     FluxGraph::FluxGraph()
-        : Serializable()
+        : Super()
     {
         m_allocator = (IAllocator*)(new UnSynchronizedPoolAllocator());
         m_nodes = Vector<FluxGraphNode>(m_allocator.Get());
@@ -35,12 +35,13 @@ namespace SR_FLUX_NS {
     }
 
     FluxGraph::FluxGraph(const FluxGraph& other)
-        : Serializable(other)
+        : Super()
         , m_allocator(new UnSynchronizedPoolAllocator())
     {
         m_nodes = Vector<FluxGraphNode>(m_allocator.Get(), other.m_nodes.begin(), other.m_nodes.end());
         m_links = Vector<FluxGraphLink>(m_allocator.Get(), other.m_links.begin(), other.m_links.end());
         m_variables = Map<StringAtom, Reflection::Value>(m_allocator.Get(), other.m_variables);
+        m_nextNodeId = other.m_nextNodeId;
     }
 
     FluxGraph& FluxGraph::operator=(const FluxGraph& other) {
@@ -50,12 +51,32 @@ namespace SR_FLUX_NS {
             m_links = Vector<FluxGraphLink>(pNewAllocator, other.m_links.begin(), other.m_links.end());
             m_variables = Map<StringAtom, Reflection::Value>(pNewAllocator, other.m_variables);
             m_allocator = pNewAllocator;
+            m_nextNodeId = other.m_nextNodeId;
+            m_isCompiled = false;
         }
         return *this;
     }
 
+    void FluxGraph::OnPostLoad() {
+        Super::OnPostLoad();
+        Invalidate();
+    }
+
+    void FluxGraph::CloneTo(SRClass& clone) const {
+        /// поэлементное копирование свойств перенесло бы в клон аллокатор этого графа
+        static_cast<FluxGraph&>(clone) = *this;
+    }
+
     Optional<FluxProgram> FluxGraph::Compile() const {
         return FluxGraphCompiler(*this).Compile();
+    }
+
+    const FluxProgram* FluxGraph::GetProgram() const {
+        if (!m_isCompiled) {
+            m_program = Compile().value_or(FluxProgram());
+            m_isCompiled = true;
+        }
+        return &m_program;
     }
 
     /// ============================================== Подготовительные проходы =========================================
@@ -73,35 +94,35 @@ namespace SR_FLUX_NS {
     }
 
     void FluxGraph::CollectConstants(FluxGraphCompileContext& context) const {
-        for (uint32_t i = 0; i < m_nodes.size(); ++i) {
-            auto&& node = m_nodes[i];
+        for (auto&& node : m_nodes) {
+            const uint32_t nodeId = node.GetId();
 
             if (node.GetType() == FluxGraphNodeType::Constant) {
                 /// if not linked, the constant is not used and does not need to be serialized
-                if (!FindOutputLink(i, 0)) {
-                    context.constantIndices.emplace(MakeFluxValueKey(i, 0), SR_UINT32_MAX);
+                if (!FindOutputLink(nodeId, 0)) {
+                    context.constantIndices.emplace(MakeFluxValueKey(nodeId, 0), SR_UINT32_MAX);
                     continue;
                 }
 
                 const uint32_t index = AddVariable(context, node.GetConstant(), false);
                 if (index == SR_UINT32_MAX) {
-                    SR_ERROR("FluxGraph::CollectConstants() : failed to serialize constant of node {}!", i);
+                    SR_ERROR("FluxGraph::CollectConstants() : failed to serialize constant of node {}!", nodeId);
                     context.hasErrors = true;
                     return;
                 }
-                context.constantIndices.emplace(MakeFluxValueKey(i, 0), index);
+                context.constantIndices.emplace(MakeFluxValueKey(nodeId, 0), index);
                 continue;
             }
 
             /// шаг цикла по умолчанию, если пин шага не подключен
-            if (node.GetType() == FluxGraphNodeType::For && !FindInputLink(i, 3)) {
+            if (node.GetType() == FluxGraphNodeType::For && !FindInputLink(nodeId, 3)) {
                 const uint32_t index = AddVariable(context, Reflection::Value::Create<int32_t>(1), false);
                 if (index == SR_UINT32_MAX) {
-                    SR_ERROR("FluxGraph::CollectConstants() : failed to create default step of node {}!", i);
+                    SR_ERROR("FluxGraph::CollectConstants() : failed to create default step of node {}!", nodeId);
                     context.hasErrors = true;
                     return;
                 }
-                context.constantIndices.emplace(MakeFluxValueKey(i, 3), index);
+                context.constantIndices.emplace(MakeFluxValueKey(nodeId, 3), index);
                 continue;
             }
 
@@ -117,18 +138,18 @@ namespace SR_FLUX_NS {
 
                 for (uint32_t param = 0; param < pMethod->GetParamsCount(); ++param) {
                     const uint32_t pin = firstArgumentPin + param;
-                    if (!pMethod->IsOutputParam(param) || FindInputLink(i, pin)) {
+                    if (!pMethod->IsOutputParam(param) || FindInputLink(nodeId, pin)) {
                         continue;
                     }
 
                     const uint32_t index = AddVariable(context, MakeDefaultValue(pMethod->GetParam(param).pTypeInfo), false);
                     if (index == SR_UINT32_MAX) {
                         SR_ERROR("FluxGraph::CollectConstants() : failed to create default value for argument \"{}\" of node {}! Connect the pin explicitly.",
-                            pMethod->GetParam(param).name, i);
+                            pMethod->GetParam(param).name, nodeId);
                         context.hasErrors = true;
                         return;
                     }
-                    context.constantIndices.emplace(MakeFluxValueKey(i, pin), index);
+                    context.constantIndices.emplace(MakeFluxValueKey(nodeId, pin), index);
                 }
             }
         }
@@ -139,13 +160,14 @@ namespace SR_FLUX_NS {
             const uint32_t sourceNode = link.GetSourceNode();
             const uint32_t targetNode = link.GetTargetNode();
 
-            if (sourceNode >= m_nodes.size() || targetNode >= m_nodes.size()) {
+            auto&& pSourceNode = GetNode(sourceNode);
+            if (!pSourceNode || !GetNode(targetNode)) {
                 SR_ERROR("FluxGraph::CollectUsages() : link references an unknown node!");
                 context.hasErrors = true;
                 return;
             }
 
-            if (IsDataOutputPin(m_nodes[sourceNode].GetType(), link.GetSourcePin())) {
+            if (IsDataOutputPin(pSourceNode->GetType(), link.GetSourcePin())) {
                 ++context.dataUseCount[MakeFluxValueKey(sourceNode, link.GetSourcePin())];
             }
             else {
@@ -156,38 +178,38 @@ namespace SR_FLUX_NS {
 
     /// ==================================================== Связи =====================================================
 
-    const FluxGraphLink* FluxGraph::FindInputLink(const uint32_t nodeIndex, const uint32_t pinIndex) const {
+    const FluxGraphLink* FluxGraph::FindInputLink(const uint32_t nodeId, const uint32_t pinIndex) const {
         for (auto&& link : m_links) {
-            if (link.GetTargetNode() == nodeIndex && link.GetTargetPin() == pinIndex) {
+            if (link.GetTargetNode() == nodeId && link.GetTargetPin() == pinIndex) {
                 return &link;
             }
         }
         return nullptr;
     }
 
-    const FluxGraphLink* FluxGraph::FindOutputLink(const uint32_t nodeIndex, const uint32_t pinIndex) const {
+    const FluxGraphLink* FluxGraph::FindOutputLink(const uint32_t nodeId, const uint32_t pinIndex) const {
         for (auto&& link : m_links) {
-            if (link.GetSourceNode() == nodeIndex && link.GetSourcePin() == pinIndex) {
+            if (link.GetSourceNode() == nodeId && link.GetSourcePin() == pinIndex) {
                 return &link;
             }
         }
         return nullptr;
     }
 
-    uint32_t FluxGraph::GetMaxInputPin(const uint32_t nodeIndex) const {
+    uint32_t FluxGraph::GetMaxInputPin(const uint32_t nodeId) const {
         uint32_t maxPin = 0;
         for (auto&& link : m_links) {
-            if (link.GetTargetNode() == nodeIndex) {
+            if (link.GetTargetNode() == nodeId) {
                 maxPin = SR_MAX(maxPin, link.GetTargetPin());
             }
         }
         return maxPin;
     }
 
-    uint32_t FluxGraph::GetMaxOutputPin(const uint32_t nodeIndex) const {
+    uint32_t FluxGraph::GetMaxOutputPin(const uint32_t nodeId) const {
         uint32_t maxPin = 0;
         for (auto&& link : m_links) {
-            if (link.GetSourceNode() == nodeIndex) {
+            if (link.GetSourceNode() == nodeId) {
                 maxPin = SR_MAX(maxPin, link.GetSourcePin());
             }
         }
@@ -233,8 +255,16 @@ namespace SR_FLUX_NS {
     }
 
     uint32_t FluxGraph::AddNode(const FluxGraphNode& node) {
-        m_nodes.emplace_back(node);
-        return static_cast<uint32_t>(m_nodes.size() - 1);
+        for (auto&& existing : m_nodes) {
+            if (existing.GetId() != FluxInvalidNode && existing.GetId() >= m_nextNodeId) {
+                m_nextNodeId = existing.GetId() + 1;
+            }
+        }
+
+        auto&& added = m_nodes.emplace_back(node);
+        added.SetId(m_nextNodeId++);
+        Invalidate();
+        return added.GetId();
     }
 
     void FluxGraph::AddLink(const FluxGraphLink& link) {
@@ -243,32 +273,22 @@ namespace SR_FLUX_NS {
             return;
         }
         m_links.emplace_back(link);
+        Invalidate();
     }
 
-    void FluxGraph::RemoveNode(const uint32_t nodeIndex) {
-        if (nodeIndex >= m_nodes.size()) {
-            SRHalt("FluxGraph::RemoveNode() : node index {} is out of range!", nodeIndex);
+    void FluxGraph::RemoveNode(const uint32_t nodeId) {
+        auto&& pNodeIt = m_nodes.find_if([nodeId](const FluxGraphNode& node) { return node.GetId() == nodeId; });
+        if (pNodeIt == m_nodes.end()) {
+            SR_WARN("FluxGraph::RemoveNode() : node {} not found!", nodeId);
             return;
         }
 
-        /// связи хранят индексы узлов, поэтому после удаления узла их нужно пересчитать
-        for (auto pIt = m_links.begin(); pIt != m_links.end();) {
-            if (pIt->GetSourceNode() == nodeIndex || pIt->GetTargetNode() == nodeIndex) {
-                pIt = m_links.erase(pIt);
-                continue;
-            }
+        std::erase_if(m_links, [nodeId](const FluxGraphLink& link) {
+            return link.GetSourceNode() == nodeId || link.GetTargetNode() == nodeId;
+        });
 
-            if (pIt->GetSourceNode() > nodeIndex) {
-                pIt->SetSourceNode(pIt->GetSourceNode() - 1);
-            }
-            if (pIt->GetTargetNode() > nodeIndex) {
-                pIt->SetTargetNode(pIt->GetTargetNode() - 1);
-            }
-
-            ++pIt;
-        }
-
-        m_nodes.erase(m_nodes.begin() + nodeIndex);
+        m_nodes.erase(pNodeIt);
+        Invalidate();
     }
 
     void FluxGraph::RemoveLink(const uint32_t sourceNode, const uint32_t sourcePin, const uint32_t targetNode, const uint32_t targetPin) {
@@ -276,35 +296,31 @@ namespace SR_FLUX_NS {
             return link.GetSourceNode() == sourceNode && link.GetSourcePin() == sourcePin &&
                 link.GetTargetNode() == targetNode && link.GetTargetPin() == targetPin;
         });
+        Invalidate();
     }
 
-    void FluxGraph::RemoveInputLink(const uint32_t nodeIndex, const uint32_t pinIndex) {
+    void FluxGraph::RemoveInputLink(const uint32_t nodeId, const uint32_t pinIndex) {
         std::erase_if(m_links, [&](const FluxGraphLink& link) {
-            return link.GetTargetNode() == nodeIndex && link.GetTargetPin() == pinIndex;
+            return link.GetTargetNode() == nodeId && link.GetTargetPin() == pinIndex;
         });
+        Invalidate();
     }
 
-    void FluxGraph::RemoveOutputLink(const uint32_t nodeIndex, const uint32_t pinIndex) {
+    void FluxGraph::RemoveOutputLink(const uint32_t nodeId, const uint32_t pinIndex) {
         std::erase_if(m_links, [&](const FluxGraphLink& link) {
-            return link.GetSourceNode() == nodeIndex && link.GetSourcePin() == pinIndex;
+            return link.GetSourceNode() == nodeId && link.GetSourcePin() == pinIndex;
         });
+        Invalidate();
     }
 
-    FluxGraphNode* FluxGraph::GetNode(const uint32_t nodeIndex) {
-        return nodeIndex < m_nodes.size() ? &m_nodes[nodeIndex] : nullptr;
+    FluxGraphNode* FluxGraph::GetNode(const uint32_t nodeId) {
+        auto&& pIt = m_nodes.find_if([nodeId](const FluxGraphNode& node) { return node.GetId() == nodeId; });
+        return pIt != m_nodes.end() ? &*pIt : nullptr;
     }
 
-    const FluxGraphNode* FluxGraph::GetNode(const uint32_t nodeIndex) const {
-        return nodeIndex < m_nodes.size() ? &m_nodes[nodeIndex] : nullptr;
-    }
-
-    uint32_t FluxGraph::GetNodeIndex(const FluxGraphNode* pNode) const {
-        if (!pNode) {
-            return SR_UINT32_MAX;
-        }
-
-        const auto nodeIndex = static_cast<uint32_t>(pNode - m_nodes.data());
-        return nodeIndex < m_nodes.size() ? nodeIndex : SR_UINT32_MAX;
+    const FluxGraphNode* FluxGraph::GetNode(const uint32_t nodeId) const {
+        auto&& pIt = m_nodes.find_if([nodeId](const FluxGraphNode& node) { return node.GetId() == nodeId; });
+        return pIt != m_nodes.end() ? &*pIt : nullptr;
     }
 
     Reflection::Value* FluxGraph::FindVariable(StringAtom name) {
@@ -322,12 +338,12 @@ namespace SR_FLUX_NS {
     }
 
     bool FluxGraphNode::operator==(const FluxGraphNode &other) const {
-        return std::tie(m_type, m_name, m_position, m_constant, m_callableObject, m_callableFunction) ==
-               std::tie(other.m_type, other.m_name, other.m_position, other.m_constant, other.m_callableObject, other.m_callableFunction);
+        return m_id == other.m_id && m_type == other.m_type && m_name == other.m_name && m_position == other.m_position &&
+               m_constant == other.m_constant && m_callableObject == other.m_callableObject && m_callableFunction == other.m_callableFunction;
     }
 
     bool FluxGraphLink::operator==(const FluxGraphLink &other) const {
-        return std::tie(m_sourceNode, m_targetNode, m_sourcePin, m_targetPin) ==
-               std::tie(other.m_sourceNode, other.m_targetNode, other.m_sourcePin, other.m_targetPin);
+        return m_sourceNode == other.m_sourceNode && m_targetNode == other.m_targetNode &&
+               m_sourcePin == other.m_sourcePin && m_targetPin == other.m_targetPin;
     }
 }

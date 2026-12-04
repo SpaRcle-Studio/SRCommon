@@ -25,8 +25,8 @@ namespace SR_FLUX_NS {
 
     void FluxGraphCompiler::CompileEventNode(FluxGraphCompileContext& context) const {
         auto&& program = *context.program;
-        const uint32_t nodeIndex = context.nodeIndex;
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+        const uint32_t nodeId = context.nodeId;
+        auto&& node = *m_graph.GetNode(nodeId);
 
         {
             /// имя метки является именем события: среда исполнения ищет точку входа именно по нему
@@ -42,10 +42,10 @@ namespace SR_FLUX_NS {
         }
 
         /// аргументы события лежат в стеке значений в порядке передачи, поэтому снимаются с конца
-        const uint32_t argumentCount = m_graph.GetMaxOutputPin(nodeIndex);
+        const uint32_t argumentCount = m_graph.GetMaxOutputPin(nodeId);
 
         for (uint32_t pin = argumentCount; pin >= 1; --pin) {
-            const uint64_t key = MakeFluxValueKey(nodeIndex, pin);
+            const uint64_t key = MakeFluxValueKey(nodeId, pin);
             const uint32_t useCount = GetUseCount(context, key);
 
             /// невостребованный аргумент просто снимается со стека в нулевой регистр
@@ -53,7 +53,7 @@ namespace SR_FLUX_NS {
 
             if (useCount > 0) {
                 FluxValueRef value;
-                value.sourceNode = nodeIndex;
+                value.sourceNode = nodeId;
                 value.sourcePin = pin;
                 value.registerIndex = context.AllocateRegister();
                 value.operand = context.ToOperand(value.registerIndex);
@@ -66,25 +66,25 @@ namespace SR_FLUX_NS {
                 destination = value.operand;
             }
 
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Pop, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Pop, nodeId);
             instruction.operands.emplace_back(destination);
         }
 
-        CompileFlow(context, GetFlowTarget(nodeIndex, 0), FluxInvalidLabel);
+        CompileFlow(context, GetFlowTarget(nodeId, 0), FluxInvalidLabel);
     }
 
-    void FluxGraphCompiler::CompileFlow(FluxGraphCompileContext& context, uint32_t nodeIndex, const uint32_t terminatorLabel) const {
+    void FluxGraphCompiler::CompileFlow(FluxGraphCompileContext& context, uint32_t nodeId, const uint32_t terminatorLabel) const {
         const uint32_t previousTerminator = context.terminatorLabel;
         context.terminatorLabel = terminatorLabel;
         context.flowTerminated = false;
 
-        while (nodeIndex != FluxInvalidNode && !context.hasErrors) {
+        while (nodeId != FluxInvalidNode && !context.hasErrors) {
             /// узел, в который сходится несколько ветвей, компилируется один раз, а повторные
             /// приходы в него превращаются в переход. Это же снимает проблему циклов в потоке
-            if (GetFlowInputCount(context, nodeIndex) > 1) {
-                auto&& pIt = context.emittedLabels.find(nodeIndex);
+            if (GetFlowInputCount(context, nodeId) > 1) {
+                auto&& pIt = context.emittedLabels.find(nodeId);
                 if (pIt != context.emittedLabels.end()) {
-                    EmitJump(context, FluxOpcode::Jump, pIt->second, nodeIndex);
+                    EmitJump(context, FluxOpcode::Jump, pIt->second, nodeId);
                     context.flowTerminated = true;
                     context.terminatorLabel = previousTerminator;
                     return;
@@ -95,19 +95,19 @@ namespace SR_FLUX_NS {
                 context.PruneToFlowSplitScope();
                 const uint32_t labelIndex = CreateLabel(context, "merge");
                 BindLabel(context, labelIndex);
-                context.emittedLabels.emplace(nodeIndex, labelIndex);
+                context.emittedLabels.emplace(nodeId, labelIndex);
             }
 
-            context.nodeIndex = nodeIndex;
-            nodeIndex = CompileNode(context);
+            context.nodeId = nodeId;
+            nodeId = CompileNode(context);
         }
 
         if (!context.hasErrors && !context.flowTerminated) {
             if (terminatorLabel == FluxInvalidLabel) {
-                EmitInstruction(context, FluxOpcode::Return, context.nodeIndex);
+                EmitInstruction(context, FluxOpcode::Return, context.nodeId);
             }
             else {
-                EmitJump(context, FluxOpcode::Jump, terminatorLabel, context.nodeIndex);
+                EmitJump(context, FluxOpcode::Jump, terminatorLabel, context.nodeId);
             }
             context.flowTerminated = true;
         }
@@ -116,33 +116,33 @@ namespace SR_FLUX_NS {
     }
 
     uint32_t FluxGraphCompiler::CompileNode(FluxGraphCompileContext& context) const {
-        const uint32_t nodeIndex = context.nodeIndex;
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+        const uint32_t nodeId = context.nodeId;
+        auto&& node = *m_graph.GetNode(nodeId);
 
         switch (node.GetType()) {
             case FluxGraphNodeType::Invoke:
-                return CompileInvokeNode(context, nodeIndex);
+                return CompileInvokeNode(context, nodeId);
             case FluxGraphNodeType::WriteVariable:
-                return CompileWriteVariableNode(context, nodeIndex);
+                return CompileWriteVariableNode(context, nodeId);
             case FluxGraphNodeType::WriteProperty:
-                return CompileWritePropertyNode(context, nodeIndex);
+                return CompileWritePropertyNode(context, nodeId);
             case FluxGraphNodeType::Branch:
-                return CompileBranchNode(context, nodeIndex);
+                return CompileBranchNode(context, nodeId);
             case FluxGraphNodeType::For:
-                return CompileForNode(context, nodeIndex);
+                return CompileForNode(context, nodeId);
             case FluxGraphNodeType::While:
-                return CompileWhileNode(context, nodeIndex);
+                return CompileWhileNode(context, nodeId);
             case FluxGraphNodeType::Cast:
-                return CompileCastNode(context, nodeIndex);
+                return CompileCastNode(context, nodeId);
             case FluxGraphNodeType::Sequence:
-                return CompileSequenceNode(context, nodeIndex);
+                return CompileSequenceNode(context, nodeId);
             case FluxGraphNodeType::ParallelSequence:
-                return CompileParallelSequenceNode(context, nodeIndex);
+                return CompileParallelSequenceNode(context, nodeId);
             case FluxGraphNodeType::Evaluate:
             case FluxGraphNodeType::Constant:
             case FluxGraphNodeType::ReadVariable:
             case FluxGraphNodeType::ReadProperty:
-                SR_ERROR("FluxGraphCompiler::CompileNode() : pure node {} cannot be a part of the execution flow!", nodeIndex);
+                SR_ERROR("FluxGraphCompiler::CompileNode() : pure node {} cannot be a part of the execution flow!", nodeId);
                 context.hasErrors = true;
                 return FluxInvalidNode;
             default:
@@ -152,40 +152,40 @@ namespace SR_FLUX_NS {
         }
     }
 
-    uint32_t FluxGraphCompiler::CompileInvokeNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        if (!CompileCall(context, nodeIndex, GetCallObjectPin(FluxGraphNodeType::Invoke))) {
+    uint32_t FluxGraphCompiler::CompileInvokeNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        if (!CompileCall(context, nodeId, GetCallObjectPin(FluxGraphNodeType::Invoke))) {
             return FluxInvalidNode;
         }
 
         /// у метода без возвращаемого значения первый выходной пин занят выходным аргументом,
         /// который материализован самим вызовом
-        if (!HasFluxResultPin(FluxGraphNodeType::Invoke, m_graph.GetNodes()[nodeIndex].GetCallable().FindMethodMeta())) {
-            return GetFlowTarget(nodeIndex, 0);
+        if (!HasFluxResultPin(FluxGraphNodeType::Invoke, m_graph.GetNode(nodeId)->GetCallable().FindMethodMeta())) {
+            return GetFlowTarget(nodeId, 0);
         }
 
         /// возвращаемое значение среда исполнения кладёт в нулевой регистр, поэтому оно
         /// переносится в собственный регистр только если у него есть потребители
-        const uint64_t key = MakeFluxValueKey(nodeIndex, 1);
+        const uint64_t key = MakeFluxValueKey(nodeId, 1);
         if (const uint32_t useCount = GetUseCount(context, key); useCount > 0) {
             FluxValueRef result;
-            result.sourceNode = nodeIndex;
+            result.sourceNode = nodeId;
             result.sourcePin = 1;
             result.registerIndex = context.AllocateRegister();
             result.operand = context.ToOperand(result.registerIndex);
             result.isRegister = true;
             result.loopDepth = context.loopDepth;
 
-            EmitBinary(context, FluxOpcode::Move, context.ToOperand(0), result.operand, nodeIndex);
+            EmitBinary(context, FluxOpcode::Move, context.ToOperand(0), result.operand, nodeId);
 
             context.materialized.emplace(key, result);
             context.pendingUses.emplace(key, useCount);
         }
 
-        return GetFlowTarget(nodeIndex, 0);
+        return GetFlowTarget(nodeId, 0);
     }
 
-    uint32_t FluxGraphCompiler::CompileWriteVariableNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+    uint32_t FluxGraphCompiler::CompileWriteVariableNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        auto&& node = *m_graph.GetNode(nodeId);
 
         auto&& pStorageIt = context.storageIndices.find(node.GetName());
         if (pStorageIt == context.storageIndices.end()) {
@@ -194,9 +194,9 @@ namespace SR_FLUX_NS {
             return FluxInvalidNode;
         }
 
-        auto&& pValueLink = m_graph.FindInputLink(nodeIndex, 1);
+        auto&& pValueLink = m_graph.FindInputLink(nodeId, 1);
         if (!pValueLink) {
-            SR_ERROR("FluxGraphCompiler::CompileWriteVariableNode() : value pin of node {} is not connected!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::CompileWriteVariableNode() : value pin of node {} is not connected!", nodeId);
             context.hasErrors = true;
             return FluxInvalidNode;
         }
@@ -207,25 +207,25 @@ namespace SR_FLUX_NS {
         }
 
         const auto destination = static_cast<FluxRegisterId>(context.program->constants.size() + pStorageIt->second);
-        EmitBinary(context, FluxOpcode::Copy, value.operand, destination, nodeIndex);
+        EmitBinary(context, FluxOpcode::Copy, value.operand, destination, nodeId);
         ReleaseValue(context, value);
 
-        return GetFlowTarget(nodeIndex, 0);
+        return GetFlowTarget(nodeId, 0);
     }
 
-    uint32_t FluxGraphCompiler::CompileWritePropertyNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+    uint32_t FluxGraphCompiler::CompileWritePropertyNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        auto&& node = *m_graph.GetNode(nodeId);
 
         if (node.GetCallable().object.empty() || node.GetCallable().function.empty()) {
-            SR_ERROR("FluxGraphCompiler::CompileWritePropertyNode() : property of node {} is not specified!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::CompileWritePropertyNode() : property of node {} is not specified!", nodeId);
             context.hasErrors = true;
             return FluxInvalidNode;
         }
 
-        auto&& pObjectLink = m_graph.FindInputLink(nodeIndex, 1);
-        auto&& pValueLink = m_graph.FindInputLink(nodeIndex, 2);
+        auto&& pObjectLink = m_graph.FindInputLink(nodeId, 1);
+        auto&& pValueLink = m_graph.FindInputLink(nodeId, 2);
         if (!pObjectLink || !pValueLink) {
-            SR_ERROR("FluxGraphCompiler::CompileWritePropertyNode() : object or value pin of node {} is not connected!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::CompileWritePropertyNode() : object or value pin of node {} is not connected!", nodeId);
             context.hasErrors = true;
             return FluxInvalidNode;
         }
@@ -237,21 +237,21 @@ namespace SR_FLUX_NS {
 
         /// выходной пин публикует объект после записи. Копия константы и так принадлежит узлу,
         /// поэтому публикуется она сама, а иначе - ссылка на исходный объект
-        const uint64_t outputKey = MakeFluxValueKey(nodeIndex, 1);
+        const uint64_t outputKey = MakeFluxValueKey(nodeId, 1);
         const uint32_t outputUseCount = GetUseCount(context, outputKey);
         const bool isCopied = IsConstantBacked(context, object);
 
         /// константа не должна меняться - запись идёт в её копию, принадлежащую узлу
         if (isCopied) {
             FluxValueRef copy;
-            copy.sourceNode = nodeIndex;
+            copy.sourceNode = nodeId;
             copy.sourcePin = 1;
             copy.registerIndex = context.AllocateRegister();
             copy.operand = context.ToOperand(copy.registerIndex);
             copy.isRegister = true;
             copy.loopDepth = context.loopDepth;
 
-            EmitBinary(context, FluxOpcode::Copy, object.operand, copy.operand, nodeIndex);
+            EmitBinary(context, FluxOpcode::Copy, object.operand, copy.operand, nodeId);
             ReleaseValue(context, object);
 
             /// к потребителям выходного пина добавляется владеющее использование самого узла
@@ -267,7 +267,7 @@ namespace SR_FLUX_NS {
         }
 
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::SetProperty, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::SetProperty, nodeId);
             instruction.callable = node.GetCallable();
             instruction.operands.reserve(2);
             instruction.operands.emplace_back(object.operand);
@@ -278,14 +278,14 @@ namespace SR_FLUX_NS {
 
         if (!isCopied && outputUseCount > 0) {
             FluxValueRef output;
-            output.sourceNode = nodeIndex;
+            output.sourceNode = nodeId;
             output.sourcePin = 1;
             output.registerIndex = context.AllocateRegister();
             output.operand = context.ToOperand(output.registerIndex);
             output.isRegister = true;
             output.loopDepth = context.loopDepth;
 
-            EmitBinary(context, FluxOpcode::Ref, object.operand, output.operand, nodeIndex);
+            EmitBinary(context, FluxOpcode::Ref, object.operand, output.operand, nodeId);
 
             /// выход ссылается на данные объекта, поэтому использование объекта переходит к выходу
             /// и возвращается вместе с ним - до этого регистр объекта не будет переиспользован
@@ -297,17 +297,17 @@ namespace SR_FLUX_NS {
             ReleaseValue(context, object);
         }
 
-        return GetFlowTarget(nodeIndex, 0);
+        return GetFlowTarget(nodeId, 0);
     }
 
-    uint32_t FluxGraphCompiler::CompileBranchNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        const FluxValueRef condition = EvaluateCondition(context, nodeIndex, 1);
+    uint32_t FluxGraphCompiler::CompileBranchNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        const FluxValueRef condition = EvaluateCondition(context, nodeId, 1);
         if (context.hasErrors) {
             return FluxInvalidNode;
         }
 
         const uint32_t trueLabel = CreateLabel(context, "branch_true");
-        EmitJump(context, FluxOpcode::Branch, trueLabel, nodeIndex);
+        EmitJump(context, FluxOpcode::Branch, trueLabel, nodeId);
         ReleaseValue(context, condition);
 
         const uint32_t terminator = context.terminatorLabel;
@@ -318,12 +318,12 @@ namespace SR_FLUX_NS {
 
         context.EnterFlowSplit();
 
-        CompileFlow(context, GetFlowTarget(nodeIndex, 1), terminator);
+        CompileFlow(context, GetFlowTarget(nodeId, 1), terminator);
 
         context.RestoreState(snapshot);
 
         BindLabel(context, trueLabel);
-        CompileFlow(context, GetFlowTarget(nodeIndex, 0), terminator);
+        CompileFlow(context, GetFlowTarget(nodeId, 0), terminator);
 
         context.LeaveFlowSplit();
 
@@ -331,7 +331,7 @@ namespace SR_FLUX_NS {
         return FluxInvalidNode;
     }
 
-    uint32_t FluxGraphCompiler::CompileWhileNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
+    uint32_t FluxGraphCompiler::CompileWhileNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
         const uint32_t headLabel = CreateLabel(context, "while_head");
         const uint32_t bodyLabel = CreateLabel(context, "while_body");
         const uint32_t endLabel = CreateLabel(context, "while_end");
@@ -343,17 +343,17 @@ namespace SR_FLUX_NS {
 
         BindLabel(context, headLabel);
 
-        const FluxValueRef condition = EvaluateCondition(context, nodeIndex, 1);
+        const FluxValueRef condition = EvaluateCondition(context, nodeId, 1);
         if (context.hasErrors) {
             return FluxInvalidNode;
         }
 
-        EmitJump(context, FluxOpcode::Branch, bodyLabel, nodeIndex);
+        EmitJump(context, FluxOpcode::Branch, bodyLabel, nodeId);
         ReleaseValue(context, condition);
-        EmitJump(context, FluxOpcode::Jump, endLabel, nodeIndex);
+        EmitJump(context, FluxOpcode::Jump, endLabel, nodeId);
 
         BindLabel(context, bodyLabel);
-        CompileFlow(context, GetFlowTarget(nodeIndex, 0), headLabel);
+        CompileFlow(context, GetFlowTarget(nodeId, 0), headLabel);
 
         BindLabel(context, endLabel);
         context.LeaveFlowSplit();
@@ -362,15 +362,15 @@ namespace SR_FLUX_NS {
         /// тело цикла завершено собственным переходом, но поток продолжается после цикла
         context.flowTerminated = false;
 
-        return GetFlowTarget(nodeIndex, 1);
+        return GetFlowTarget(nodeId, 1);
     }
 
-    uint32_t FluxGraphCompiler::CompileForNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        auto&& pFromLink = m_graph.FindInputLink(nodeIndex, 1);
-        auto&& pToLink = m_graph.FindInputLink(nodeIndex, 2);
+    uint32_t FluxGraphCompiler::CompileForNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        auto&& pFromLink = m_graph.FindInputLink(nodeId, 1);
+        auto&& pToLink = m_graph.FindInputLink(nodeId, 2);
 
         if (!pFromLink || !pToLink) {
-            SR_ERROR("FluxGraphCompiler::CompileForNode() : range pins of node {} are not connected!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::CompileForNode() : range pins of node {} are not connected!", nodeId);
             context.hasErrors = true;
             return FluxInvalidNode;
         }
@@ -382,14 +382,14 @@ namespace SR_FLUX_NS {
         }
 
         FluxValueRef index;
-        index.sourceNode = nodeIndex;
+        index.sourceNode = nodeId;
         index.sourcePin = 2;
         index.registerIndex = context.AllocateRegister();
         index.operand = context.ToOperand(index.registerIndex);
         index.isRegister = true;
         index.loopDepth = context.loopDepth;
 
-        EmitBinary(context, FluxOpcode::Copy, from.operand, index.operand, nodeIndex);
+        EmitBinary(context, FluxOpcode::Copy, from.operand, index.operand, nodeId);
         ReleaseValue(context, from);
 
         const FluxValueRef to = EvaluateOutput(context, pToLink->GetSourceNode(), pToLink->GetSourcePin());
@@ -398,27 +398,27 @@ namespace SR_FLUX_NS {
         }
 
         FluxValueRef step;
-        if (auto&& pStepLink = m_graph.FindInputLink(nodeIndex, 3)) {
+        if (auto&& pStepLink = m_graph.FindInputLink(nodeId, 3)) {
             step = EvaluateOutput(context, pStepLink->GetSourceNode(), pStepLink->GetSourcePin());
             if (context.hasErrors) {
                 return FluxInvalidNode;
             }
         }
         else {
-            auto&& pConstantIt = context.constantIndices.find(MakeFluxValueKey(nodeIndex, 3));
+            auto&& pConstantIt = context.constantIndices.find(MakeFluxValueKey(nodeId, 3));
             if (pConstantIt == context.constantIndices.end()) {
-                SR_ERROR("FluxGraphCompiler::CompileForNode() : default step of node {} is missing!", nodeIndex);
+                SR_ERROR("FluxGraphCompiler::CompileForNode() : default step of node {} is missing!", nodeId);
                 context.hasErrors = true;
                 return FluxInvalidNode;
             }
-            step.sourceNode = nodeIndex;
+            step.sourceNode = nodeId;
             step.sourcePin = 3;
             step.operand = static_cast<FluxRegisterId>(pConstantIt->second);
         }
 
         /// счётчик освобождается вручную после цикла, поэтому к числу его потребителей
         /// добавляется одно "владеющее" использование
-        const uint64_t indexKey = MakeFluxValueKey(nodeIndex, 2);
+        const uint64_t indexKey = MakeFluxValueKey(nodeId, 2);
         context.materialized.emplace(indexKey, index);
         context.pendingUses.emplace(indexKey, GetUseCount(context, indexKey) + 1);
 
@@ -432,30 +432,30 @@ namespace SR_FLUX_NS {
 
         BindLabel(context, headLabel);
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Call, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Call, nodeId);
             instruction.callable.object = m_arithmeticObject;
             instruction.callable.function = m_lessFunction;
             instruction.operands.reserve(2);
             instruction.operands.emplace_back(index.operand);
             instruction.operands.emplace_back(to.operand);
         }
-        EmitJump(context, FluxOpcode::Branch, bodyLabel, nodeIndex);
-        EmitJump(context, FluxOpcode::Jump, endLabel, nodeIndex);
+        EmitJump(context, FluxOpcode::Branch, bodyLabel, nodeId);
+        EmitJump(context, FluxOpcode::Jump, endLabel, nodeId);
 
         BindLabel(context, bodyLabel);
-        CompileFlow(context, GetFlowTarget(nodeIndex, 0), stepLabel);
+        CompileFlow(context, GetFlowTarget(nodeId, 0), stepLabel);
 
         BindLabel(context, stepLabel);
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Call, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Call, nodeId);
             instruction.callable.object = m_arithmeticObject;
             instruction.callable.function = m_addFunction;
             instruction.operands.reserve(2);
             instruction.operands.emplace_back(index.operand);
             instruction.operands.emplace_back(step.operand);
         }
-        EmitBinary(context, FluxOpcode::Move, context.ToOperand(0), index.operand, nodeIndex);
-        EmitJump(context, FluxOpcode::Jump, headLabel, nodeIndex);
+        EmitBinary(context, FluxOpcode::Move, context.ToOperand(0), index.operand, nodeId);
+        EmitJump(context, FluxOpcode::Jump, headLabel, nodeId);
 
         BindLabel(context, endLabel);
         context.LeaveFlowSplit();
@@ -468,21 +468,21 @@ namespace SR_FLUX_NS {
         /// тело цикла завершено собственным переходом, но поток продолжается после цикла
         context.flowTerminated = false;
 
-        return GetFlowTarget(nodeIndex, 1);
+        return GetFlowTarget(nodeId, 1);
     }
 
-    uint32_t FluxGraphCompiler::CompileCastNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+    uint32_t FluxGraphCompiler::CompileCastNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        auto&& node = *m_graph.GetNode(nodeId);
 
         if (node.GetName().empty()) {
-            SR_ERROR("FluxGraphCompiler::CompileCastNode() : target type of node {} is not specified!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::CompileCastNode() : target type of node {} is not specified!", nodeId);
             context.hasErrors = true;
             return FluxInvalidNode;
         }
 
-        auto&& pObjectLink = m_graph.FindInputLink(nodeIndex, 1);
+        auto&& pObjectLink = m_graph.FindInputLink(nodeId, 1);
         if (!pObjectLink) {
-            SR_ERROR("FluxGraphCompiler::CompileCastNode() : object pin of node {} is not connected!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::CompileCastNode() : object pin of node {} is not connected!", nodeId);
             context.hasErrors = true;
             return FluxInvalidNode;
         }
@@ -494,14 +494,14 @@ namespace SR_FLUX_NS {
 
         /// приведённое значение переносится в собственный регистр только если у него есть
         /// потребители, иначе оно кладётся в нулевой регистр и сразу затирается признаком успеха
-        const uint64_t key = MakeFluxValueKey(nodeIndex, 2);
+        const uint64_t key = MakeFluxValueKey(nodeId, 2);
         const uint32_t useCount = GetUseCount(context, key);
 
         FluxRegisterId destination = context.ToOperand(0);
 
         if (useCount > 0) {
             FluxValueRef result;
-            result.sourceNode = nodeIndex;
+            result.sourceNode = nodeId;
             result.sourcePin = 2;
             result.registerIndex = context.AllocateRegister();
             result.operand = context.ToOperand(result.registerIndex);
@@ -515,7 +515,7 @@ namespace SR_FLUX_NS {
         }
 
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Cast, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Cast, nodeId);
             /// целевой тип разрешается средой исполнения по имени через FluxUtils::Cast
             instruction.callable.object = node.GetName();
             instruction.operands.reserve(2);
@@ -526,7 +526,7 @@ namespace SR_FLUX_NS {
         ReleaseValue(context, object);
 
         const uint32_t successLabel = CreateLabel(context, "cast_success");
-        EmitJump(context, FluxOpcode::Branch, successLabel, nodeIndex);
+        EmitJump(context, FluxOpcode::Branch, successLabel, nodeId);
 
         const uint32_t terminator = context.terminatorLabel;
 
@@ -536,12 +536,12 @@ namespace SR_FLUX_NS {
 
         context.EnterFlowSplit();
 
-        CompileFlow(context, GetFlowTarget(nodeIndex, 1), terminator);
+        CompileFlow(context, GetFlowTarget(nodeId, 1), terminator);
 
         context.RestoreState(snapshot);
 
         BindLabel(context, successLabel);
-        CompileFlow(context, GetFlowTarget(nodeIndex, 0), terminator);
+        CompileFlow(context, GetFlowTarget(nodeId, 0), terminator);
 
         context.LeaveFlowSplit();
 
@@ -549,20 +549,20 @@ namespace SR_FLUX_NS {
         return FluxInvalidNode;
     }
 
-    Vector<uint32_t> FluxGraphCompiler::CollectSequenceSteps(const uint32_t nodeIndex) const {
+    Vector<uint32_t> FluxGraphCompiler::CollectSequenceSteps(const uint32_t nodeId) const {
         Vector<uint32_t> steps;
-        const uint32_t maxPin = m_graph.GetMaxOutputPin(nodeIndex);
+        const uint32_t maxPin = m_graph.GetMaxOutputPin(nodeId);
         for (uint32_t pin = 0; pin <= maxPin; ++pin) {
             /// неподключенный пин шагом не является - редактор всегда показывает один свободный
-            if (m_graph.FindOutputLink(nodeIndex, pin)) {
+            if (m_graph.FindOutputLink(nodeId, pin)) {
                 steps.emplace_back(pin);
             }
         }
         return steps;
     }
 
-    uint32_t FluxGraphCompiler::CompileSequenceNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        const Vector<uint32_t> steps = CollectSequenceSteps(nodeIndex);
+    uint32_t FluxGraphCompiler::CompileSequenceNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        const Vector<uint32_t> steps = CollectSequenceSteps(nodeId);
 
         /// у узла без подключенных шагов делать нечего - поток завершается снаружи
         if (steps.empty()) {
@@ -585,7 +585,7 @@ namespace SR_FLUX_NS {
             /// последний шаг продолжает поток узла, остальные - следующий шаг
             const uint32_t stepTerminator = isLast ? terminator : CreateLabel(context, "sequence_step");
 
-            CompileFlow(context, GetFlowTarget(nodeIndex, steps[i]), stepTerminator);
+            CompileFlow(context, GetFlowTarget(nodeId, steps[i]), stepTerminator);
             if (context.hasErrors) {
                 context.LeaveFlowSplit();
                 PopLoopScope(context);
@@ -606,8 +606,8 @@ namespace SR_FLUX_NS {
         return FluxInvalidNode;
     }
 
-    uint32_t FluxGraphCompiler::CompileParallelSequenceNode(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        const Vector<uint32_t> steps = CollectSequenceSteps(nodeIndex);
+    uint32_t FluxGraphCompiler::CompileParallelSequenceNode(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        const Vector<uint32_t> steps = CollectSequenceSteps(nodeId);
 
         if (steps.empty()) {
             return FluxInvalidNode;
@@ -620,7 +620,7 @@ namespace SR_FLUX_NS {
         }
 
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Fork, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Fork, nodeId);
             instruction.operands.reserve(labels.size());
             for (auto&& labelIndex : labels) {
                 instruction.operands.emplace_back(static_cast<FluxRegisterId>(labelIndex));
@@ -632,10 +632,10 @@ namespace SR_FLUX_NS {
         /// родитель ветви не исполняет - он продолжает свой путь. Продолжать здесь нечем, у узла
         /// нет пина продолжения, поэтому путь родителя на этом заканчивается
         if (terminator == FluxInvalidLabel) {
-            EmitInstruction(context, FluxOpcode::Return, nodeIndex);
+            EmitInstruction(context, FluxOpcode::Return, nodeId);
         }
         else {
-            EmitJump(context, FluxOpcode::Jump, terminator, nodeIndex);
+            EmitJump(context, FluxOpcode::Jump, terminator, nodeId);
         }
 
         /// ветви исполняются каждая в своей копии состояния, поэтому они, как и альтернативные
@@ -649,7 +649,7 @@ namespace SR_FLUX_NS {
             BindLabel(context, labels[i]);
             /// ветвь является самостоятельным исполнением: дойдя до конца своей цепочки, она
             /// обязана завершиться, а не продолжить код родителя
-            CompileFlow(context, GetFlowTarget(nodeIndex, steps[i]), FluxInvalidLabel);
+            CompileFlow(context, GetFlowTarget(nodeId, steps[i]), FluxInvalidLabel);
             if (context.hasErrors) {
                 break;
             }
@@ -664,17 +664,17 @@ namespace SR_FLUX_NS {
 
     /// =================================================== Значения ===================================================
 
-    uint32_t FluxGraphCompiler::GetCallArgumentCount(const uint32_t nodeIndex, const uint32_t firstArgumentPin, const Reflection::Method* pMethod) const {
+    uint32_t FluxGraphCompiler::GetCallArgumentCount(const uint32_t nodeId, const uint32_t firstArgumentPin, const Reflection::Method* pMethod) const {
         /// сигнатура метода является источником истины: у выходного аргумента входной пин может
         /// быть не подключен, поэтому по связям его количество не восстановить
         if (pMethod) {
             return pMethod->GetParamsCount();
         }
-        const uint32_t maxPin = m_graph.GetMaxInputPin(nodeIndex);
+        const uint32_t maxPin = m_graph.GetMaxInputPin(nodeId);
         return maxPin >= firstArgumentPin ? (maxPin - firstArgumentPin) + 1 : 0;
     }
 
-    FluxValueRef FluxGraphCompiler::MaterializeOutArgument(FluxGraphCompileContext& context, const uint32_t nodeIndex, const uint32_t outputPin, const FluxValueRef& source) const {
+    FluxValueRef FluxGraphCompiler::MaterializeOutArgument(FluxGraphCompileContext& context, const uint32_t nodeId, const uint32_t outputPin, const FluxValueRef& source) const {
         /// значение свойства передаётся по ссылке: метод изменяет само свойство объекта. Регистр
         /// свойства (а через него и объекта) удерживается, пока жив выходной аргумент. Свойство
         /// константы менять нельзя, поэтому оно, как и сама константа, копируется
@@ -688,7 +688,7 @@ namespace SR_FLUX_NS {
         }
 
         FluxValueRef output;
-        output.sourceNode = nodeIndex;
+        output.sourceNode = nodeId;
         output.sourcePin = outputPin;
         output.registerIndex = context.AllocateRegister();
         output.operand = context.ToOperand(output.registerIndex);
@@ -698,14 +698,14 @@ namespace SR_FLUX_NS {
         /// метод изменяет аргумент прямо в переданной ячейке, поэтому она обязана принадлежать
         /// узлу: константы неизменяемы, а значение, у которого остались другие потребители,
         /// портить нельзя
-        const uint64_t key = MakeFluxValueKey(nodeIndex, outputPin);
+        const uint64_t key = MakeFluxValueKey(nodeId, outputPin);
 
         if (isProperty) {
-            EmitBinary(context, FluxOpcode::Ref, source.operand, output.operand, nodeIndex);
+            EmitBinary(context, FluxOpcode::Ref, source.operand, output.operand, nodeId);
             context.propertyOwners[key] = source;
         }
         else if (output.operand != source.operand) {
-            EmitBinary(context, FluxOpcode::Copy, source.operand, output.operand, nodeIndex);
+            EmitBinary(context, FluxOpcode::Copy, source.operand, output.operand, nodeId);
         }
 
         context.materialized.emplace(key, output);
@@ -716,8 +716,8 @@ namespace SR_FLUX_NS {
         return output;
     }
 
-    bool FluxGraphCompiler::CompileCall(FluxGraphCompileContext& context, const uint32_t nodeIndex, const uint32_t objectPin) const {
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+    bool FluxGraphCompiler::CompileCall(FluxGraphCompileContext& context, const uint32_t nodeId, const uint32_t objectPin) const {
+        auto&& node = *m_graph.GetNode(nodeId);
 
         /// объект синглтона в инструкцию не передаётся - среда исполнения разрешит его по имени,
         /// поэтому пин объекта у такого вызова занят первым аргументом. У остальных вызовов
@@ -725,7 +725,7 @@ namespace SR_FLUX_NS {
         const bool isSingleton = IsSingletonCallable(node.GetCallable());
         const uint32_t firstArgumentPin = isSingleton ? objectPin : objectPin + 1;
 
-        auto&& pObjectLink = isSingleton ? nullptr : m_graph.FindInputLink(nodeIndex, objectPin);
+        auto&& pObjectLink = isSingleton ? nullptr : m_graph.FindInputLink(nodeId, objectPin);
 
         FluxValueRef object;
         if (pObjectLink) {
@@ -736,7 +736,7 @@ namespace SR_FLUX_NS {
         }
 
         auto&& pMethod = node.GetCallable().FindMethodMeta();
-        const uint32_t argumentCount = GetCallArgumentCount(nodeIndex, firstArgumentPin, pMethod);
+        const uint32_t argumentCount = GetCallArgumentCount(nodeId, firstArgumentPin, pMethod);
 
         Vector<FluxValueRef> arguments;
         Vector<uint32_t> outputPins;
@@ -747,7 +747,7 @@ namespace SR_FLUX_NS {
             const uint32_t pin = firstArgumentPin + param;
             const uint32_t outputPin = GetFluxOutArgumentPin(node.GetType(), pMethod, param);
 
-            if (auto&& pArgumentLink = m_graph.FindInputLink(nodeIndex, pin)) {
+            if (auto&& pArgumentLink = m_graph.FindInputLink(nodeId, pin)) {
                 arguments.emplace_back(EvaluateOutput(context, pArgumentLink->GetSourceNode(), pArgumentLink->GetSourcePin()));
                 if (context.hasErrors) {
                     return false;
@@ -756,21 +756,21 @@ namespace SR_FLUX_NS {
             else if (outputPin != FluxInvalidPin) {
                 /// значение по умолчанию для неподключенного выходного аргумента подготовлено
                 /// проходом CollectConstants
-                auto&& pConstantIt = context.constantIndices.find(MakeFluxValueKey(nodeIndex, pin));
+                auto&& pConstantIt = context.constantIndices.find(MakeFluxValueKey(nodeId, pin));
                 if (pConstantIt == context.constantIndices.end()) {
-                    SR_ERROR("FluxGraphCompiler::CompileCall() : default value of argument pin {} of node {} is missing!", pin, nodeIndex);
+                    SR_ERROR("FluxGraphCompiler::CompileCall() : default value of argument pin {} of node {} is missing!", pin, nodeId);
                     context.hasErrors = true;
                     return false;
                 }
                 FluxValueRef argument;
-                argument.sourceNode = nodeIndex;
+                argument.sourceNode = nodeId;
                 argument.sourcePin = pin;
                 argument.operand = static_cast<FluxRegisterId>(pConstantIt->second);
                 argument.loopDepth = context.loopDepth;
                 arguments.emplace_back(argument);
             }
             else {
-                SR_ERROR("FluxGraphCompiler::CompileCall() : argument pin {} of node {} is not connected!", pin, nodeIndex);
+                SR_ERROR("FluxGraphCompiler::CompileCall() : argument pin {} of node {} is not connected!", pin, nodeId);
                 context.hasErrors = true;
                 return false;
             }
@@ -782,12 +782,12 @@ namespace SR_FLUX_NS {
         /// получит уже те операнды, которые метод имеет право изменить
         for (uint32_t param = 0; param < arguments.size(); ++param) {
             if (outputPins[param] != FluxInvalidPin) {
-                arguments[param] = MaterializeOutArgument(context, nodeIndex, outputPins[param], arguments[param]);
+                arguments[param] = MaterializeOutArgument(context, nodeId, outputPins[param], arguments[param]);
             }
         }
 
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Call, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Call, nodeId);
             instruction.callable = node.GetCallable();
             instruction.operands.reserve(arguments.size() + (pObjectLink ? 1 : 0));
             if (pObjectLink) {
@@ -810,18 +810,18 @@ namespace SR_FLUX_NS {
         return true;
     }
 
-    FluxValueRef FluxGraphCompiler::EvaluateOutput(FluxGraphCompileContext& context, const uint32_t nodeIndex, const uint32_t pinIndex) const {
-        const uint64_t key = MakeFluxValueKey(nodeIndex, pinIndex);
+    FluxValueRef FluxGraphCompiler::EvaluateOutput(FluxGraphCompileContext& context, const uint32_t nodeId, const uint32_t pinIndex) const {
+        const uint64_t key = MakeFluxValueKey(nodeId, pinIndex);
 
         /// значение, вычисленное ранее, переиспользуется - общие подграфы вычисляются один раз
         if (auto&& pIt = context.materialized.find(key); pIt != context.materialized.end()) {
             return pIt->second;
         }
 
-        auto&& node = m_graph.GetNodes()[nodeIndex];
+        auto&& node = *m_graph.GetNode(nodeId);
 
         FluxValueRef result;
-        result.sourceNode = nodeIndex;
+        result.sourceNode = nodeId;
         result.sourcePin = pinIndex;
         result.loopDepth = context.loopDepth;
 
@@ -830,7 +830,7 @@ namespace SR_FLUX_NS {
                 /// константы адресуются напрямую и регистр не занимают
                 auto&& pIt = context.constantIndices.find(key);
                 if (pIt == context.constantIndices.end()) {
-                    SR_ERROR("FluxGraphCompiler::EvaluateOutput() : constant of node {} is missing!", nodeIndex);
+                    SR_ERROR("FluxGraphCompiler::EvaluateOutput() : constant of node {} is missing!", nodeId);
                     context.hasErrors = true;
                     return {};
                 }
@@ -849,15 +849,15 @@ namespace SR_FLUX_NS {
                 return result;
             }
             case FluxGraphNodeType::ReadProperty:
-                return EvaluateProperty(context, nodeIndex);
+                return EvaluateProperty(context, nodeId);
             case FluxGraphNodeType::Evaluate: {
                 if (context.evaluationStack.find(key) != context.evaluationStack.end()) {
-                    SR_ERROR("FluxGraphCompiler::EvaluateOutput() : node {} is a part of a cyclic dependency!", nodeIndex);
+                    SR_ERROR("FluxGraphCompiler::EvaluateOutput() : node {} is a part of a cyclic dependency!", nodeId);
                     context.hasErrors = true;
                     return {};
                 }
                 context.evaluationStack.emplace_back(key);
-                const bool compiled = CompileCall(context, nodeIndex, GetCallObjectPin(FluxGraphNodeType::Evaluate));
+                const bool compiled = CompileCall(context, nodeId, GetCallObjectPin(FluxGraphNodeType::Evaluate));
                 context.evaluationStack.pop_back();
                 if (!compiled) {
                     return {};
@@ -866,7 +866,7 @@ namespace SR_FLUX_NS {
                 /// вызов компилируется один раз, поэтому результат забирается из нулевого регистра
                 /// сразу - даже если запрошен был выходной аргумент. Иначе чтение результата после
                 /// чтения аргумента скомпилировало бы вызов повторно
-                const uint64_t resultKey = MakeFluxValueKey(nodeIndex, 0);
+                const uint64_t resultKey = MakeFluxValueKey(nodeId, 0);
                 const uint32_t resultUseCount = GetUseCount(context, resultKey);
 
                 if (HasFluxResultPin(FluxGraphNodeType::Evaluate, node.GetCallable().FindMethodMeta()) &&
@@ -874,7 +874,7 @@ namespace SR_FLUX_NS {
                     (key == resultKey || resultUseCount > 0)
                 ) {
                     FluxValueRef resultValue;
-                    resultValue.sourceNode = nodeIndex;
+                    resultValue.sourceNode = nodeId;
                     resultValue.sourcePin = 0;
                     resultValue.registerIndex = context.AllocateRegister();
                     resultValue.operand = context.ToOperand(resultValue.registerIndex);
@@ -882,7 +882,7 @@ namespace SR_FLUX_NS {
                     resultValue.loopDepth = context.loopDepth;
 
                     /// результат вызова лежит в нулевом регистре и будет затёрт следующим вызовом
-                    EmitBinary(context, FluxOpcode::Move, context.ToOperand(0), resultValue.operand, nodeIndex);
+                    EmitBinary(context, FluxOpcode::Move, context.ToOperand(0), resultValue.operand, nodeId);
 
                     context.materialized.emplace(resultKey, resultValue);
                     context.pendingUses.emplace(resultKey, SR_MAX(resultUseCount, 1u));
@@ -893,36 +893,36 @@ namespace SR_FLUX_NS {
                     return pIt->second;
                 }
 
-                SR_ERROR("FluxGraphCompiler::EvaluateOutput() : output pin {} of node {} is not produced by the call!", pinIndex, nodeIndex);
+                SR_ERROR("FluxGraphCompiler::EvaluateOutput() : output pin {} of node {} is not produced by the call!", pinIndex, nodeId);
                 context.hasErrors = true;
                 return {};
             }
             default:
-                SR_ERROR("FluxGraphCompiler::EvaluateOutput() : value of node {} is used before it is produced!", nodeIndex);
+                SR_ERROR("FluxGraphCompiler::EvaluateOutput() : value of node {} is used before it is produced!", nodeId);
                 context.hasErrors = true;
                 return {};
         }
     }
 
-    FluxValueRef FluxGraphCompiler::EvaluateProperty(FluxGraphCompileContext& context, const uint32_t nodeIndex) const {
-        auto&& node = m_graph.GetNodes()[nodeIndex];
-        const uint64_t key = MakeFluxValueKey(nodeIndex, 0);
+    FluxValueRef FluxGraphCompiler::EvaluateProperty(FluxGraphCompileContext& context, const uint32_t nodeId) const {
+        auto&& node = *m_graph.GetNode(nodeId);
+        const uint64_t key = MakeFluxValueKey(nodeId, 0);
 
         if (node.GetCallable().object.empty() || node.GetCallable().function.empty()) {
-            SR_ERROR("FluxGraphCompiler::EvaluateProperty() : property of node {} is not specified!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::EvaluateProperty() : property of node {} is not specified!", nodeId);
             context.hasErrors = true;
             return {};
         }
 
-        auto&& pObjectLink = m_graph.FindInputLink(nodeIndex, 0);
+        auto&& pObjectLink = m_graph.FindInputLink(nodeId, 0);
         if (!pObjectLink) {
-            SR_ERROR("FluxGraphCompiler::EvaluateProperty() : object pin of node {} is not connected!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::EvaluateProperty() : object pin of node {} is not connected!", nodeId);
             context.hasErrors = true;
             return {};
         }
 
         if (context.evaluationStack.find(key) != context.evaluationStack.end()) {
-            SR_ERROR("FluxGraphCompiler::EvaluateProperty() : node {} is a part of a cyclic dependency!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::EvaluateProperty() : node {} is a part of a cyclic dependency!", nodeId);
             context.hasErrors = true;
             return {};
         }
@@ -936,7 +936,7 @@ namespace SR_FLUX_NS {
         /// использование объекта не освобождается здесь, а переходит к значению свойства и
         /// возвращается вместе с ним - до этого регистр объекта не достанется никому другому
         FluxValueRef result;
-        result.sourceNode = nodeIndex;
+        result.sourceNode = nodeId;
         result.sourcePin = 0;
         result.registerIndex = context.AllocateRegister();
         result.operand = context.ToOperand(result.registerIndex);
@@ -944,7 +944,7 @@ namespace SR_FLUX_NS {
         result.loopDepth = context.loopDepth;
 
         {
-            auto&& instruction = EmitInstruction(context, FluxOpcode::Property, nodeIndex);
+            auto&& instruction = EmitInstruction(context, FluxOpcode::Property, nodeId);
             instruction.callable = node.GetCallable();
             instruction.operands.reserve(2);
             instruction.operands.emplace_back(object.operand);
@@ -958,10 +958,10 @@ namespace SR_FLUX_NS {
         return result;
     }
 
-    FluxValueRef FluxGraphCompiler::EvaluateCondition(FluxGraphCompileContext& context, const uint32_t nodeIndex, const uint32_t pinIndex) const {
-        auto&& pLink = m_graph.FindInputLink(nodeIndex, pinIndex);
+    FluxValueRef FluxGraphCompiler::EvaluateCondition(FluxGraphCompileContext& context, const uint32_t nodeId, const uint32_t pinIndex) const {
+        auto&& pLink = m_graph.FindInputLink(nodeId, pinIndex);
         if (!pLink) {
-            SR_ERROR("FluxGraphCompiler::EvaluateCondition() : condition pin of node {} is not connected!", nodeIndex);
+            SR_ERROR("FluxGraphCompiler::EvaluateCondition() : condition pin of node {} is not connected!", nodeId);
             context.hasErrors = true;
             return {};
         }
@@ -974,9 +974,10 @@ namespace SR_FLUX_NS {
         /// вызовом с единственным потребителем, то результат уже находится там - регистр не нужен.
         /// Выходной аргумент такого вызова лежит в собственном регистре, поэтому для него путь
         /// не годится
-        if (m_graph.GetNodes()[sourceNode].GetType() == FluxGraphNodeType::Evaluate &&
+        auto&& pSourceNode = m_graph.GetNode(sourceNode);
+        if (pSourceNode->GetType() == FluxGraphNodeType::Evaluate &&
             sourcePin == 0 &&
-            HasFluxResultPin(FluxGraphNodeType::Evaluate, m_graph.GetNodes()[sourceNode].GetCallable().FindMethodMeta()) &&
+            HasFluxResultPin(FluxGraphNodeType::Evaluate, pSourceNode->GetCallable().FindMethodMeta()) &&
             !context.materialized.contains(key) &&
             GetUseCount(context, key) <= 1
         ) {
@@ -1000,7 +1001,7 @@ namespace SR_FLUX_NS {
         }
 
         if (condition.operand != context.ToOperand(0)) {
-            EmitBinary(context, FluxOpcode::Copy, condition.operand, context.ToOperand(0), nodeIndex);
+            EmitBinary(context, FluxOpcode::Copy, condition.operand, context.ToOperand(0), nodeId);
         }
 
         return condition;
@@ -1148,8 +1149,8 @@ namespace SR_FLUX_NS {
 
     /// ==================================================== Связи =====================================================
 
-    uint32_t FluxGraphCompiler::GetFlowTarget(const uint32_t nodeIndex, const uint32_t pinIndex) const {
-        auto&& pLink = m_graph.FindOutputLink(nodeIndex, pinIndex);
+    uint32_t FluxGraphCompiler::GetFlowTarget(const uint32_t nodeId, const uint32_t pinIndex) const {
+        auto&& pLink = m_graph.FindOutputLink(nodeId, pinIndex);
         return pLink ? pLink->GetTargetNode() : FluxInvalidNode;
     }
 
@@ -1158,8 +1159,8 @@ namespace SR_FLUX_NS {
         return pIt == context.dataUseCount.end() ? 0 : pIt->second;
     }
 
-    uint32_t FluxGraphCompiler::GetFlowInputCount(const FluxGraphCompileContext& context, const uint32_t nodeIndex) {
-        auto&& pIt = context.flowInputCount.find(nodeIndex);
+    uint32_t FluxGraphCompiler::GetFlowInputCount(const FluxGraphCompileContext& context, const uint32_t nodeId) {
+        auto&& pIt = context.flowInputCount.find(nodeId);
         return pIt == context.flowInputCount.end() ? 0 : pIt->second;
     }
 
@@ -1190,12 +1191,15 @@ namespace SR_FLUX_NS {
 
         context.registerBase = static_cast<uint32_t>(program.constants.size() + program.storage.size());
 
-        for (uint32_t i = 0; i < m_graph.GetNodes().size() && !context.hasErrors; ++i) {
-            if (m_graph.GetNodes()[i].GetType() != FluxGraphNodeType::Event) {
+        for (auto&& node : m_graph.GetNodes()) {
+            if (context.hasErrors) {
+                break;
+            }
+            if (node.GetType() != FluxGraphNodeType::Event) {
                 continue;
             }
             context.ResetExecutionState();
-            context.nodeIndex = i;
+            context.nodeId = node.GetId();
             CompileEventNode(context);
         }
 

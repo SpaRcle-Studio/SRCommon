@@ -20,7 +20,7 @@ namespace SR_FLUX_NS {
 
         /// Вставляет содержимое буфера обмена в граф
         /// @param center точка в координатах канваса, в которую попадёт центр вставленных узлов
-        /// @return индексы добавленных узлов
+        /// @return идентификаторы добавленных узлов
         SR_NODISCARD static Vector<uint32_t> Paste(FluxGraph& graph, const SR_MATH_NS::FVector2& center);
 
         /// Содержит ли буфер обмена данные графа Flux

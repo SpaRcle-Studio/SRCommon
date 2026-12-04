@@ -7,12 +7,15 @@
 #include <Codegen/FluxGraphAsset.generated.hpp>
 
 namespace SR_FLUX_NS {
-    const FluxProgram* FluxGraphAsset::Compile() const {
-        if (!m_compiled) {
-            m_program = m_graph.Compile().value_or(FluxProgram());
-            m_compiled = true;
+    void FluxGraphAsset::OnAssetLoaded() {
+        Super::OnAssetLoaded();
+
+        if (!GetGraph()) {
+            SetData(AssetData::Ptr(new FluxGraph()));
         }
-        return &m_program;
+    }
+
+    FluxGraph* FluxGraphAsset::GetGraph() const {
+        return dynamic_cast<FluxGraph*>(const_cast<AssetData*>(GetData().Get()));
     }
 }
-

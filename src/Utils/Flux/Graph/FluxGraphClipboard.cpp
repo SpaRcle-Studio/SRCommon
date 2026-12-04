@@ -17,10 +17,10 @@ namespace SR_FLUX_NS {
         constexpr auto SR_FLUX_CLIPBOARD_LINKS_ID = SerializationId::Create("Links");
 
         /// Индекс узла внутри выделения. Связи в буфере обмена адресуются локальными индексами,
-        /// так как индексы в исходном графе к моменту вставки могут уже не существовать
-        SR_NODISCARD uint32_t ToLocalIndex(const Vector<uint32_t>& selection, const uint32_t nodeIndex) {
+        /// так как узлы при вставке получают новые идентификаторы
+        SR_NODISCARD uint32_t ToLocalIndex(const Vector<uint32_t>& selection, const uint32_t nodeId) {
             for (uint32_t localIndex = 0; localIndex < selection.size(); ++localIndex) {
-                if (selection[localIndex] == nodeIndex) {
+                if (selection[localIndex] == nodeId) {
                     return localIndex;
                 }
             }
@@ -37,11 +37,10 @@ namespace SR_FLUX_NS {
         selection.reserve(nodes.size());
 
         for (auto&& pNode : nodes) {
-            const uint32_t nodeIndex = graph.GetNodeIndex(pNode);
-            if (nodeIndex == SR_UINT32_MAX || selection.find(nodeIndex) != selection.end()) {
+            if (!pNode || !graph.GetNode(pNode->GetId()) || selection.find(pNode->GetId()) != selection.end()) {
                 continue;
             }
-            selection.emplace_back(nodeIndex);
+            selection.emplace_back(pNode->GetId());
         }
 
         if (selection.empty()) {
@@ -54,8 +53,8 @@ namespace SR_FLUX_NS {
         SR_MATH_NS::FVector2 min = firstPosition;
         SR_MATH_NS::FVector2 max = firstPosition;
 
-        for (auto&& nodeIndex : selection) {
-            auto&& position = graph.GetNode(nodeIndex)->GetPosition();
+        for (auto&& nodeId : selection) {
+            auto&& position = graph.GetNode(nodeId)->GetPosition();
             min.x = SR_MIN(min.x, position.x);
             min.y = SR_MIN(min.y, position.y);
             max.x = SR_MAX(max.x, position.x);
@@ -67,8 +66,8 @@ namespace SR_FLUX_NS {
         Vector<FluxGraphNode> serializedNodes;
         serializedNodes.reserve(selection.size());
 
-        for (auto&& nodeIndex : selection) {
-            auto&& node = serializedNodes.emplace_back(*graph.GetNode(nodeIndex));
+        for (auto&& nodeId : selection) {
+            auto&& node = serializedNodes.emplace_back(*graph.GetNode(nodeId));
             node.SetPosition(node.GetPosition() - center);
             node.SetUserData(nullptr);
         }

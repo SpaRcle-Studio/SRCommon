@@ -5,11 +5,10 @@
 #ifndef SR_ENGINE_COMMON_FLUX_GRAPH_COMPILE_CONTEXT_H
 #define SR_ENGINE_COMMON_FLUX_GRAPH_COMPILE_CONTEXT_H
 
-#include <Utils/Flux/IR/FluxInstruction.h>
+#include <Utils/Flux/Graph/FluxGraph.h>
 
 namespace SR_FLUX_NS {
     struct FluxProgram;
-    static constexpr uint32_t FluxInvalidNode = SR_UINT32_MAX;
     static constexpr uint32_t FluxInvalidLabel = SR_UINT32_MAX;
 
     /// Ссылка на значение, произведённое выходным пином узла графа
@@ -35,7 +34,7 @@ namespace SR_FLUX_NS {
 
     struct FluxGraphCompileContext {
         FluxProgram* program = nullptr;
-        uint32_t nodeIndex = 0;
+        uint32_t nodeId = 0;
 
         /// true - регистр свободен. Нулевой регистр зарезервирован средой исполнения под результат
         /// вызова и условие ветвления, поэтому он никогда не выделяется под значения графа

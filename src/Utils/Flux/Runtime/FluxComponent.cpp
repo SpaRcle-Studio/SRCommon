@@ -12,20 +12,30 @@
 #include <Codegen/FluxComponent.generated.hpp>
 
 namespace SR_FLUX_NS {
+    FluxComponent::FluxComponent()
+        : Super()
+        , m_graph(FluxGraphAsset::GetClassStaticName(), FluxGraph::GetClassStaticName())
+    { }
+
     void FluxComponent::InitializeRuntime() {
-        if (!m_runtime) {
-            SR_TRACY_ZONE;
-            m_onReloadedSubscription.Reset();
-            if (auto&& pGraph = m_graph.GetResource()) {
-                if (auto&& pProgram = pGraph->Compile()) {
-                    m_runtime = new FluxRuntime(pProgram);
-                    m_runtime->Emit("Start", {}, UpdateMode::Any);
-                }
-                m_onReloadedSubscription = pGraph->Subscribe(IResource::RELOAD_DONE_EVENT, [this](auto&&) {
-                    m_runtime.Reset();
-                });
-            }
+        /// ревизия берётся после GetData: первое обращение загружает файл, и в ревизию входит счётчик его перезагрузок
+        auto&& pGraph = m_graph.GetData<FluxGraph>();
+        const uint64_t revision = m_graph.GetRevision();
+        if (m_runtime && revision == m_runtimeRevision) {
+            return;
         }
+
+        SR_TRACY_ZONE;
+
+        m_runtime.Reset();
+        m_runtimeRevision = revision;
+
+        if (!pGraph) {
+            return;
+        }
+
+        m_runtime = new FluxRuntime(pGraph->GetProgram());
+        m_runtime->Emit("Start", {}, UpdateMode::Any);
     }
 
     void FluxComponent::DoUpdate(float_t dt, UpdateMode updateMode) {
@@ -74,10 +84,11 @@ namespace SR_FLUX_NS {
     }
 
     Path FluxComponent::GetGraphPath() const {
-        if (auto&& pGraph = m_graph.GetResource()) {
-            return pGraph->GetResourcePath();
-        }
-        return {};
+        return m_graph.GetMode() == AssetSlotMode::File ? m_graph.GetPath() : Path();
+    }
+
+    FluxGraph* FluxComponent::GetGraph() const {
+        return m_graph.GetData<FluxGraph>();
     }
 
     const Reflection::Value& FluxComponent::GetVariable(StringAtom name) const {

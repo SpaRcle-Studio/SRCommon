@@ -91,29 +91,29 @@ namespace SR_FLUX_NS {
 
     private:
         void CompileEventNode(FluxGraphCompileContext& context) const;
-        void CompileFlow(FluxGraphCompileContext& context, uint32_t nodeIndex, uint32_t terminatorLabel) const;
+        void CompileFlow(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t terminatorLabel) const;
         SR_NODISCARD uint32_t CompileNode(FluxGraphCompileContext& context) const;
 
-        SR_NODISCARD uint32_t CompileInvokeNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileWriteVariableNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileWritePropertyNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileBranchNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileWhileNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileForNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileCastNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileSequenceNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD uint32_t CompileParallelSequenceNode(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
+        SR_NODISCARD uint32_t CompileInvokeNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileWriteVariableNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileWritePropertyNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileBranchNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileWhileNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileForNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileCastNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileSequenceNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD uint32_t CompileParallelSequenceNode(FluxGraphCompileContext& context, uint32_t nodeId) const;
         /// выходные flow-пины узла, к которым подключены шаги, в порядке следования
-        SR_NODISCARD Vector<uint32_t> CollectSequenceSteps(uint32_t nodeIndex) const;
+        SR_NODISCARD Vector<uint32_t> CollectSequenceSteps(uint32_t nodeId) const;
 
-        SR_NODISCARD bool CompileCall(FluxGraphCompileContext& context, uint32_t nodeIndex, uint32_t objectPin) const;
+        SR_NODISCARD bool CompileCall(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t objectPin) const;
         /// материализует выходной аргумент в собственном регистре узла и публикует его на выходном пине
-        SR_NODISCARD FluxValueRef MaterializeOutArgument(FluxGraphCompileContext& context, uint32_t nodeIndex, uint32_t outputPin, const FluxValueRef& source) const;
-        SR_NODISCARD uint32_t GetCallArgumentCount(uint32_t nodeIndex, uint32_t firstArgumentPin, const Reflection::Method* pMethod) const;
+        SR_NODISCARD FluxValueRef MaterializeOutArgument(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t outputPin, const FluxValueRef& source) const;
+        SR_NODISCARD uint32_t GetCallArgumentCount(uint32_t nodeId, uint32_t firstArgumentPin, const Reflection::Method* pMethod) const;
 
-        SR_NODISCARD FluxValueRef EvaluateOutput(FluxGraphCompileContext& context, uint32_t nodeIndex, uint32_t pinIndex) const;
-        SR_NODISCARD FluxValueRef EvaluateProperty(FluxGraphCompileContext& context, uint32_t nodeIndex) const;
-        SR_NODISCARD FluxValueRef EvaluateCondition(FluxGraphCompileContext& context, uint32_t nodeIndex, uint32_t pinIndex) const;
+        SR_NODISCARD FluxValueRef EvaluateOutput(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t pinIndex) const;
+        SR_NODISCARD FluxValueRef EvaluateProperty(FluxGraphCompileContext& context, uint32_t nodeId) const;
+        SR_NODISCARD FluxValueRef EvaluateCondition(FluxGraphCompileContext& context, uint32_t nodeId, uint32_t pinIndex) const;
         void ReleaseValue(FluxGraphCompileContext& context, const FluxValueRef& value) const;
         /// значение является константой либо ссылкой на свойство (в том числе вложенное) константы.
         /// Константы неизменяемы, поэтому перед записью такое значение копируется
@@ -122,9 +122,9 @@ namespace SR_FLUX_NS {
         void PushLoopScope(FluxGraphCompileContext& context) const;
         void PopLoopScope(FluxGraphCompileContext& context) const;
 
-        SR_NODISCARD uint32_t GetFlowTarget(uint32_t nodeIndex, uint32_t pinIndex) const;
+        SR_NODISCARD uint32_t GetFlowTarget(uint32_t nodeId, uint32_t pinIndex) const;
         SR_NODISCARD static uint32_t GetUseCount(const FluxGraphCompileContext& context, uint64_t key);
-        SR_NODISCARD static uint32_t GetFlowInputCount(const FluxGraphCompileContext& context, uint32_t nodeIndex);
+        SR_NODISCARD static uint32_t GetFlowInputCount(const FluxGraphCompileContext& context, uint32_t nodeId);
 
         FluxInstruction& EmitInstruction(FluxGraphCompileContext& context, FluxOpcode opcode, uint32_t debugId) const;
         void EmitBinary(FluxGraphCompileContext& context, FluxOpcode opcode, FluxRegisterId source, FluxRegisterId destination, uint32_t debugId) const;

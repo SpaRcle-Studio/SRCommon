@@ -6,7 +6,7 @@
 #define SR_ENGINE_COMMON_FLUX_COMPONENT_H
 
 #include <Utils/ECS/Component.h>
-#include <Utils/Resources/ResourceRef.h>
+#include <Utils/Resources/AssetSlot.h>
 #include <Utils/Flux/Graph/FluxGraphAsset.h>
 #include <Utils/Flux/Runtime/FluxExecution.h>
 
@@ -22,14 +22,20 @@ namespace SR_FLUX_NS {
         using Ptr = SR_HTYPES_NS::Ref<FluxComponent>;
 
     public:
+        FluxComponent();
+
+    public:
         void Update(float_t dt) override;
         void FixedUpdate() override;
 
         SR_NODISCARD Path GetGraphPath() const;
+        SR_NODISCARD FluxGraph* GetGraph() const;
+        SR_NODISCARD const AssetSlot& GetGraphSlot() const noexcept { return m_graph; }
+        SR_NODISCARD bool HasGraph() const noexcept { return m_graph.GetMode() != AssetSlotMode::None; }
         SR_NODISCARD const SR_HTYPES_NS::Ref<FluxRuntime>& GetRuntime() const;
 
     private:
-        /// @method @editorButton @condition(This.m_graph.IsValid())
+        /// @method @editorButton @condition(This.HasGraph())
         void InspectGraph();
         /// @method @evaluate @dontPack
         const Reflection::Value& GetVariable(StringAtom name) const;
@@ -39,16 +45,14 @@ namespace SR_FLUX_NS {
 
     private:
         /// @property @dontScript
-        /// @customArgs(pick: enabled, filter name: Flux, relative: resources)
-        /// @customArg(filter value: flux)
-        ResourceRef<FluxGraphAsset> m_graph;
+        AssetSlot m_graph;
         /// @property @dontScript
         Map<StringAtom, Reflection::Value> m_variables;
 
     private:
         Vector<Reflection::Value> m_callArguments;
         SR_HTYPES_NS::Ref<FluxRuntime> m_runtime;
-        Subscription m_onReloadedSubscription;
+        uint64_t m_runtimeRevision = 0;
 
     };
 }
