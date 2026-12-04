@@ -40,6 +40,7 @@ namespace SR_NETWORK_NS {
         }
 
         if (!m_pBackend->Listen(port)) {
+            SR_ERROR("SocketTransport::Listen() : failed to listen on port {}!", port);
             return false;
         }
 
