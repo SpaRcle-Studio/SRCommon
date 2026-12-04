@@ -42,6 +42,12 @@ namespace SR_FLUX_NS {
     /// Производит ли нулевой выходной пин узла Evaluate (или первый - узла Invoke) результат вызова
     SR_NODISCARD extern SR_COMMON_DLL_API bool HasFluxResultPin(FluxGraphNodeType type, const Reflection::Method* pMethod) noexcept;
 
+    /// bool, целое или число с плавающей точкой
+    SR_NODISCARD extern SR_COMMON_DLL_API bool IsFluxScalarType(const Reflection::TypeInfo* pTypeInfo) noexcept;
+
+    /// Метод возвращает по значению скаляр и принимает только скаляры, без выходных аргументов
+    SR_NODISCARD extern SR_COMMON_DLL_API bool IsFluxScalarMethod(const Reflection::Method& method) noexcept;
+
     /// Выходной пин, на котором узел публикует изменённое значение аргумента paramIndex.
     /// FluxInvalidPin, если аргумент не является выходным
     SR_NODISCARD extern SR_COMMON_DLL_API uint32_t GetFluxOutArgumentPin(FluxGraphNodeType type, const Reflection::Method* pMethod, const uint32_t paramIndex) noexcept;

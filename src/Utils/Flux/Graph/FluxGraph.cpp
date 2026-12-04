@@ -442,9 +442,14 @@ namespace SR_FLUX_NS {
             case FluxGraphNodeType::Constant:
             case FluxGraphNodeType::ReadVariable:
                 return true;
-            case FluxGraphNodeType::Evaluate:
+            case FluxGraphNodeType::Evaluate: {
                 /// чистые вычисления без объектов сцены: анимационный бэкенд исполняет их сам, на любом потоке
-                return node.GetCallable().object == StringAtom("MathUtils");
+                if (node.GetCallable().object != StringAtom("MathUtils")) {
+                    return false;
+                }
+                auto&& pMethod = node.GetCallable().FindMethodMeta();
+                return !pMethod || IsFluxScalarMethod(*pMethod);
+            }
             default:
                 return false;
         }

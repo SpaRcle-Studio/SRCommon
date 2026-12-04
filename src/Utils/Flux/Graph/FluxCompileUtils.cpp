@@ -83,4 +83,41 @@ namespace SR_FLUX_NS {
         }
         return basePin + offset;
     }
+
+    bool IsFluxScalarType(const Reflection::TypeInfo* pTypeInfo) noexcept {
+        if (!pTypeInfo) {
+            return false;
+        }
+
+        switch (pTypeInfo->kind) {
+            case Reflection::TypeKind::Bool:
+            case Reflection::TypeKind::Int8:
+            case Reflection::TypeKind::Int16:
+            case Reflection::TypeKind::Int32:
+            case Reflection::TypeKind::Int64:
+            case Reflection::TypeKind::UInt8:
+            case Reflection::TypeKind::UInt16:
+            case Reflection::TypeKind::UInt32:
+            case Reflection::TypeKind::UInt64:
+            case Reflection::TypeKind::Float:
+            case Reflection::TypeKind::Double:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    bool IsFluxScalarMethod(const Reflection::Method& method) noexcept {
+        if (!method.HasReturn() || method.IsReturnsReference() || !IsFluxScalarType(method.GetReturnType())) {
+            return false;
+        }
+
+        for (uint32_t i = 0; i < method.GetParamsCount(); ++i) {
+            if (method.IsOutputParam(i) || !IsFluxScalarType(method.GetParam(i).pTypeInfo)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

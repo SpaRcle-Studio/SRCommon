@@ -41,6 +41,18 @@ namespace SR_MATH_NS {
         return Clamp(value, min, max);
     }
 
+    float_t MathUtils::DivideFloat(float_t a, float_t b) const {
+        return SR_EQUALS(b, 0.f) ? 0.f : a / b;
+    }
+
+    float_t MathUtils::MapRangeClamped(float_t value, float_t inMin, float_t inMax, float_t outMin, float_t outMax) const {
+        if (SR_EQUALS(inMin, inMax)) {
+            return outMin;
+        }
+        const float_t t = Clamp((value - inMin) / (inMax - inMin), 0.f, 1.f);
+        return outMin + (outMax - outMin) * t;
+    }
+
     float_t MathUtils::LerpAngle(float_t a, float_t b, float_t t) const {
         return SR_MATH_NS::LerpAngle(a, b, t);
     }

@@ -46,6 +46,14 @@ namespace SR_MATH_NS {
         float_t BoolToFloat(bool value) const { return value ? 1.f : 0.f; }
         /// @method @evaluate
         float_t MultiplyFloat(float_t a, float_t b) const { return a * b; }
+        /// Деление на 0 даёт 0
+        /// @method @evaluate
+        float_t DivideFloat(float_t a, float_t b) const;
+        /// @method @evaluate
+        float_t LerpFloat(float_t a, float_t b, float_t t) const { return a + (b - a) * t; }
+        /// Переводит value из [inMin, inMax] в [outMin, outMax] с ограничением по краям
+        /// @method @evaluate
+        float_t MapRangeClamped(float_t value, float_t inMin, float_t inMax, float_t outMin, float_t outMax) const;
         /// @method @evaluate
         float_t GetFVector3X(const FVector3& v) const { return v.x; }
         /// @method @evaluate
