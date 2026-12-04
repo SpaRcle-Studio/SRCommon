@@ -97,6 +97,9 @@ namespace SR_UTILS_NS {
         void ForEachClass(const SR_HTYPES_NS::Function<void(const SRClassMeta*)>& func) const noexcept;
 
     private:
+        bool RegisterImpl(SR_UTILS_NS::StringAtom moduleName, MetaGetterT metaGetter, AllocatorT allocator, bool isAbstract, const char* typeIdName);
+        bool UnregisterImpl(const SRClassMeta* pMeta);
+
         void InitNotNulls(SRClass* pClass) const noexcept;
         void WriteLog(const String& message) const noexcept;
         void WriteError(const String& message) const noexcept;
@@ -115,35 +118,17 @@ namespace SR_UTILS_NS {
         else if constexpr (!std::is_default_constructible_v<T> && !std::is_abstract_v<T>) {
             static_assert(AlwaysFalseV<T>, "Non abstract type must be default constructible!");
         }
-        else if (auto&& pMeta = T::GetMetaStatic()) {
-            auto&& name = pMeta->GetFactoryName();
-
-            if (m_types.count(name) > 0) {
-                WriteError("Factory::Register() : type \"{}\" is already registered!"_format(name));
-                return false;
-            }
-
-            if (m_logRegistration) {
-                WriteLog("Factory::Register() : registering type \"{}\""_format(name));
-            }
-
-            TypeInfo& info = m_types[name];
-
-            if constexpr (std::is_abstract_v<T>) {
-                info.isAbstract = true;
-            }
-            else {
-                info.allocator = []() -> SRClass * {
+        else {
+            AllocatorT allocator = nullptr;
+            if constexpr (!std::is_abstract_v<T>) {
+                allocator = []() -> SRClass * {
                     return static_cast<SRClass *>(SRNew<T>());
                 };
             }
 
-            info.moduleName = moduleName;
-            info.metaGetter = T::GetMetaStatic;
-            info.version = pMeta->GetVersion();
-            info.isAbstract |= pMeta->IsAbstract();
-
-            m_nameTypeId[std::string_view(typeid(T*).name())] = name;
+            if (!RegisterImpl(moduleName, T::GetMetaStatic, allocator, std::is_abstract_v<T>, typeid(T*).name())) {
+                return false;
+            }
 
             /// Ref<T> может прийти из сериализованных данных раньше, чем C++ код запросит его тип
             if constexpr (std::is_base_of_v<SR_HTYPES_NS::RefObjectBase, T>) {
@@ -157,26 +142,7 @@ namespace SR_UTILS_NS {
     }
 
     template<class T> bool Factory::Unregister() {
-        if (auto&& pMeta = T::GetMetaStatic()) {
-            auto&& name = pMeta->GetFactoryName();
-
-            auto&& pIt = m_types.find(name);
-            if (pIt == m_types.end()) {
-                WriteError("Factory::Register() : type \"{}\" is not registered!"_format(name));
-                return false;
-            }
-
-            if (m_logRegistration) {
-                WriteLog("Factory::Unregister() : unregistering type \"{}\""_format(name));
-            }
-
-            Reflection::UnregisterObjectTypes(name);
-
-            m_types.erase(pIt);
-            return true;
-        }
-
-        return false;
+        return UnregisterImpl(T::GetMetaStatic());
     }
 }
 

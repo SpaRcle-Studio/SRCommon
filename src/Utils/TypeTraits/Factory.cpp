@@ -24,6 +24,60 @@ namespace SR_UTILS_NS {
         return *pTmp;
     }
 
+    bool Factory::RegisterImpl(StringAtom moduleName, MetaGetterT metaGetter, AllocatorT allocator, bool isAbstract, const char* typeIdName) {
+        auto&& pMeta = metaGetter();
+        if (!pMeta) {
+            return false;
+        }
+
+        auto&& name = pMeta->GetFactoryName();
+
+        if (m_types.count(name) > 0) {
+            WriteError("Factory::Register() : type \"{}\" is already registered!"_format(name));
+            return false;
+        }
+
+        if (m_logRegistration) {
+            WriteLog("Factory::Register() : registering type \"{}\""_format(name));
+        }
+
+        TypeInfo& info = m_types[name];
+
+        info.allocator = allocator;
+        info.isAbstract = isAbstract;
+        info.moduleName = moduleName;
+        info.metaGetter = metaGetter;
+        info.version = pMeta->GetVersion();
+        info.isAbstract |= pMeta->IsAbstract();
+
+        m_nameTypeId[StringView(typeIdName)] = name;
+
+        return true;
+    }
+
+    bool Factory::UnregisterImpl(const SRClassMeta* pMeta) {
+        if (!pMeta) {
+            return false;
+        }
+
+        auto&& name = pMeta->GetFactoryName();
+
+        auto&& pIt = m_types.find(name);
+        if (pIt == m_types.end()) {
+            WriteError("Factory::Register() : type \"{}\" is not registered!"_format(name));
+            return false;
+        }
+
+        if (m_logRegistration) {
+            WriteLog("Factory::Unregister() : unregistering type \"{}\""_format(name));
+        }
+
+        Reflection::UnregisterObjectTypes(name);
+
+        m_types.erase(pIt);
+        return true;
+    }
+
     SR_UTILS_NS::StringAtom Factory::GetName(const SRClassMeta* pMeta, const bool isMustExists) const {
         if (IsRegistered(pMeta)) {
             return pMeta->GetFactoryName(); /// NOLINT
