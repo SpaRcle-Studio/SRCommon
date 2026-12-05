@@ -34,11 +34,9 @@ namespace SR_UTILS_NS {
                 changed |= ReplaceEntityReferences(mapped, replaceMap);
             });
         }
-        else if (auto&& pOptional = value.GetOptionalBase(); pOptional && pOptional->HasValue()) {
-            auto element = pOptional->GetReflectionValue();
-            changed = ReplaceEntityReferences(element.AsRef(), replaceMap);
-            if (changed) {
-                pOptional->SetValue(element);
+        else if (const auto optional = value.AsOptional()) {
+            if (const auto element = optional.GetValue()) {
+                changed = ReplaceEntityReferences(element, replaceMap);
             }
         }
         else if (value.GetTypeInfo().kind == Reflection::TypeKind::Value) {

@@ -19,7 +19,6 @@
 
 namespace SR_UTILS_NS {
     class EntityRefBase;
-    class OptionalBase;
     class ResourceRefBase;
     template<typename T> class Vector;
     template<typename T> class Optional;

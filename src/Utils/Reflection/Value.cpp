@@ -35,6 +35,10 @@ namespace SR_UTILS_NS::Reflection {
         return MapView(AsRef());
     }
 
+    OptionalView Value::AsOptional() const {
+        return OptionalView(AsRef());
+    }
+
     bool Value::AllocateStorage(const TypeInfo* pTypeInfo) {
         if (!pTypeInfo || !pTypeInfo->IsResolved() || !pTypeInfo->vtable.lifecycle.size) {
             return false;
@@ -201,10 +205,6 @@ namespace SR_UTILS_NS::Reflection {
 
     SR_HTYPES_NS::RefAccessor Value::GetRefAccessor() const {
         return AsRef().GetRefAccessor();
-    }
-
-    SR_UTILS_NS::OptionalBase* Value::GetOptionalBase() const {
-        return AsRef().GetOptionalBase();
     }
 
     const TypeInfo& Value::GetTypeInfo() const {

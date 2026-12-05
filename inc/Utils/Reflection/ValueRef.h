@@ -8,14 +8,11 @@
 #include <Utils/Reflection/ReflectedType.h>
 #include <Utils/Types/RefAccessor.h>
 
-namespace SR_UTILS_NS {
-    class OptionalBase;
-}
-
 namespace SR_UTILS_NS::Reflection {
     class Value;
     class ArrayView;
     class MapView;
+    class OptionalView;
 
     /// Невладеющая ссылка на значение известного типа: не аллоцирует, не вызывает деструктор и копируется побайтно.
     /// Действительна, пока жив объект, на который ссылается.
@@ -44,10 +41,10 @@ namespace SR_UTILS_NS::Reflection {
 
         SR_NODISCARD SRClass* GetSRClass() const;
         SR_NODISCARD SR_HTYPES_NS::RefAccessor GetRefAccessor() const;
-        SR_NODISCARD OptionalBase* GetOptionalBase() const;
 
         SR_NODISCARD ArrayView AsArray() const;
         SR_NODISCARD MapView AsMap() const;
+        SR_NODISCARD OptionalView AsOptional() const;
 
         /// Value, ссылающийся на те же данные
         SR_NODISCARD Value ToValue() const;
@@ -156,6 +153,39 @@ namespace SR_UTILS_NS::Reflection {
         ValueRef m_map;
         const MapVTable* m_pVTable = nullptr;
         const TypeInfo* m_pKeyType = nullptr;
+        const TypeInfo* m_pValueType = nullptr;
+
+    };
+
+    /// ----------------------------------------------------------------------------------------------------------------
+
+    /// Optional. Ссылка на значение становится недействительной после Reset или SetValue.
+    class SR_COMMON_DLL_API SR_NODISCARD OptionalView {
+    public:
+        OptionalView() = default;
+        explicit OptionalView(const ValueRef& optional) noexcept;
+
+        SR_NODISCARD bool IsValid() const noexcept { return m_pVTable; }
+        SR_NODISCARD explicit operator bool() const noexcept { return IsValid(); }
+        SR_NODISCARD bool IsConst() const noexcept { return m_optional.IsConst(); }
+        SR_NODISCARD const TypeInfo* GetValueType() const noexcept { return m_pValueType; }
+
+        SR_NODISCARD bool HasValue() const;
+        /// Пустая ссылка, если значения нет
+        SR_NODISCARD ValueRef GetValue() const;
+        /// Копия значения или значение типа элемента по умолчанию, если значения нет
+        SR_NODISCARD Value CopyValue() const;
+
+        void Reset() const;
+        /// Значение копируется, его тип должен совпадать с типом элемента
+        bool SetValue(const ValueRef& value) const;
+
+    private:
+        SR_NODISCARD bool CanModify() const;
+
+    private:
+        ValueRef m_optional;
+        const OptionalVTable* m_pVTable = nullptr;
         const TypeInfo* m_pValueType = nullptr;
 
     };

@@ -64,9 +64,6 @@ namespace SR_UTILS_NS::Reflection {
     template<typename T> void* ReflectedTypeGetControllerSharedPtr(ReflectedValue& value) {
         return value.GetData();
     }
-    template<typename T> void* ReflectedTypeGetControllerOptional(ReflectedValue& value) {
-        return static_cast<OptionalBase*>(static_cast<Optional<T>*>(value.GetData()));
-    }
     template<typename T> void* ReflectedTypeGetControllerEntityRef(ReflectedValue& value) {
         return static_cast<EntityRefBase*>(static_cast<EntityRef<T>*>(value.GetData()));
     }
@@ -216,7 +213,20 @@ namespace SR_UTILS_NS::Reflection {
             key.pNext[0] = TypeOf<T>();
             FillLifecycle<Optional<T>>(vtable);
             vtable.pSizeOfAlign = &ReflectedTypeTemplateSizeOfAlign<Optional<T>>;
-            vtable.pGetTypeController = &ReflectedTypeGetControllerOptional<T>;
+
+            auto&& optionalVTable = vtable.optionalVTable;
+            optionalVTable.pValue = [](const void* pOptional) -> void* {
+                auto&& optional = *static_cast<const Optional<T>*>(pOptional);
+                return optional.has_value() ? const_cast<T*>(std::addressof(*optional)) : nullptr;
+            };
+            optionalVTable.pReset = [](void* pOptional) {
+                static_cast<Optional<T>*>(pOptional)->reset();
+            };
+            if constexpr (std::is_copy_constructible_v<T> && std::is_copy_assignable_v<T>) {
+                optionalVTable.pAssign = [](void* pOptional, const void* pValue) {
+                    *static_cast<Optional<T>*>(pOptional) = *static_cast<const T*>(pValue);
+                };
+            }
         }
     };
 

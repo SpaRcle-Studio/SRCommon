@@ -4,7 +4,6 @@
 
 #include <Utils/Reflection/ValueRef.h>
 #include <Utils/Reflection/Value.h>
-#include <Utils/Types/Optional.h>
 #include <Utils/ECS/EntityRef.h>
 #include <Utils/Resources/ResourceRef.h>
 
@@ -80,19 +79,16 @@ namespace SR_UTILS_NS::Reflection {
         return SR_HTYPES_NS::RefAccessor(GetTypeController(), m_pTypeInfo->vtable.pRefOps);
     }
 
-    OptionalBase* ValueRef::GetOptionalBase() const {
-        if (!IsValid() || m_pTypeInfo->kind != TypeKind::Optional) {
-            return nullptr;
-        }
-        return static_cast<OptionalBase*>(GetTypeController());
-    }
-
     ArrayView ValueRef::AsArray() const {
         return ArrayView(*this);
     }
 
     MapView ValueRef::AsMap() const {
         return MapView(*this);
+    }
+
+    OptionalView ValueRef::AsOptional() const {
+        return OptionalView(*this);
     }
 
     Value ValueRef::ToValue() const {
@@ -355,5 +351,77 @@ namespace SR_UTILS_NS::Reflection {
         if (m_pVTable) {
             m_pVTable->pForEach(m_map.GetTypeInfo(), m_map.Data(), pVisit, pUserData);
         }
+    }
+
+    /// ----------------------------------------------------------------------------------------------------------------
+
+    OptionalView::OptionalView(const ValueRef& optional) noexcept {
+        if (!optional.IsValid() || optional.GetTypeInfo().kind != TypeKind::Optional) {
+            return;
+        }
+        auto&& vtable = optional.GetTypeInfo().vtable.optionalVTable;
+        auto&& pValueType = optional.GetTypeInfo().GetArgument(0);
+        if (!vtable.pValue || !vtable.pReset || !pValueType) {
+            return;
+        }
+        m_optional = optional;
+        m_pVTable = &vtable;
+        m_pValueType = pValueType;
+    }
+
+    bool OptionalView::CanModify() const {
+        if (!m_pVTable) {
+            return false;
+        }
+        if (m_optional.IsConst()) {
+            SR_ERROR("OptionalView::CanModify() : optional \"{}\" is const!", m_optional.GetTypeInfo().name);
+            return false;
+        }
+        return true;
+    }
+
+    bool OptionalView::HasValue() const {
+        return m_pVTable && m_pVTable->pValue(m_optional.Data());
+    }
+
+    ValueRef OptionalView::GetValue() const {
+        if (!m_pVTable) {
+            return ValueRef();
+        }
+        auto&& pValue = m_pVTable->pValue(m_optional.Data());
+        return pValue ? ValueRef(m_pValueType, pValue, m_optional.IsConst()) : ValueRef();
+    }
+
+    Value OptionalView::CopyValue() const {
+        if (!m_pVTable) {
+            return Value();
+        }
+        if (auto&& value = GetValue()) {
+            return value.Copy();
+        }
+        return Value::CreateDefault(m_pValueType);
+    }
+
+    void OptionalView::Reset() const {
+        if (CanModify()) {
+            m_pVTable->pReset(m_optional.Data());
+        }
+    }
+
+    bool OptionalView::SetValue(const ValueRef& value) const {
+        if (!CanModify()) {
+            return false;
+        }
+        if (!m_pVTable->pAssign) {
+            SR_ERROR("OptionalView::SetValue() : value type of \"{}\" is not copyable!", m_optional.GetTypeInfo().name);
+            return false;
+        }
+        if (!value.IsValid() || &value.GetTypeInfo() != m_pValueType) {
+            SR_ERROR("OptionalView::SetValue() : value type \"{}\" does not match value type of \"{}\"!",
+                value.GetTypeInfo().name, m_optional.GetTypeInfo().name);
+            return false;
+        }
+        m_pVTable->pAssign(m_optional.Data(), value.Data());
+        return true;
     }
 }

@@ -40,6 +40,7 @@ namespace SR_UTILS_NS::Reflection {
         SR_NODISCARD ValueRef AsRef() const;
         SR_NODISCARD ArrayView AsArray() const;
         SR_NODISCARD MapView AsMap() const;
+        SR_NODISCARD OptionalView AsOptional() const;
 
         SR_NODISCARD ReflectedCategoryType GetType() const;
 
@@ -61,7 +62,6 @@ namespace SR_UTILS_NS::Reflection {
         SR_NODISCARD const void* Data() const;
         SR_NODISCARD SRClass* GetSRClass() const;
         SR_NODISCARD StringAtom GetEnumType() const;
-        SR_NODISCARD OptionalBase* GetOptionalBase() const;
         SR_NODISCARD const TypeInfo& GetTypeInfo() const;
         SR_NODISCARD SR_HTYPES_NS::RefAccessor GetRefAccessor() const;
         SR_NODISCARD IAllocator* GetAllocator() const;

@@ -59,6 +59,13 @@ namespace SR_UTILS_NS::Reflection {
         void(*pForEach)(const TypeInfo&, void* pMap, bool(*pVisit)(void* pUserData, const void* pKey, void* pValue), void* pUserData) = nullptr;
     };
 
+    /// Операции над Optional. pValue возвращает nullptr, если значения нет; pAssign равен nullptr, если элемент не копируется
+    struct SR_COMMON_DLL_API OptionalVTable {
+        void*(*pValue)(const void* pOptional) = nullptr;
+        void(*pReset)(void* pOptional) = nullptr;
+        void(*pAssign)(void* pOptional, const void* pValue) = nullptr;
+    };
+
     struct SR_COMMON_DLL_API TypeInfoVTable {
         /// any type functions
         using SizeOfAlignFn = Pair<SizeType, SizeType>(*)(const TypeInfo&);
@@ -71,6 +78,7 @@ namespace SR_UTILS_NS::Reflection {
 
         ArrayVTable arrayVTable = {};
         MapVTable mapVTable = {};
+        OptionalVTable optionalVTable = {};
         const FieldInfo* pFields = nullptr;
         uint32_t fieldsCount = 0;
         GetTypeController pGetTypeController = nullptr;
