@@ -343,8 +343,10 @@ namespace SR_WORLD_NS {
             return false;
         }
 
-        if (!serializer.SaveToFile(m_logic->GetSceneDataPath(path))) {
-            SR_ERROR("Scene::SaveAt() : failed to save scene!");
+        /// Сцену могут читать другие процессы движка: файл не должен быть виден записанным наполовину
+        const Path dataPath = m_logic->GetSceneDataPath(path);
+        if (!VFS::Instance().WriteFileAtomic(dataPath.ToStringView(), serializer.ToStringBase())) {
+            SR_ERROR("Scene::SaveAt() : failed to save scene!\n\tPath: {}", dataPath);
             return false;
         }
 
@@ -633,7 +635,10 @@ namespace SR_WORLD_NS {
         SR_LOG("Scene::PlayScene() : play scene \"{}\"", path);
         StringView extension = path.GetExtensionView();
 
-        auto&& runtimePath = CoreResLoader::GetCachePath().Concat(SR_WORLD_NS::Scene::RuntimeScenePath).ConcatExt(extension);
+        /// У каждого процесса своя копия: экземпляры движка запускаются одновременно, а открытый другим процессом
+        /// файл Windows заменить не дает
+        const String runtimeName = SR_FORMAT("{}-{}", SR_WORLD_NS::Scene::RuntimeScenePath, SR_PLATFORM_NS::GetCurrentProcessId());
+        auto&& runtimePath = CoreResLoader::GetCachePath().Concat(runtimeName).ConcatExt(extension);
 
         if (runtimePath.IsDir()) {
             SR_UTILS_NS::VFS::Instance().Delete(runtimePath);
@@ -641,16 +646,34 @@ namespace SR_WORLD_NS {
 
         SR_LOG("Scene::PlayScene() : copying scene: \n\tFrom: {}\n\tTo: {}", path, runtimePath);
 
-        if (!path.Copy(runtimePath)) {
+        const bool isDirectory = path.IsDir();
+        bool isCopied = false;
+        if (isDirectory) {
+            isCopied = path.Copy(runtimePath);
+        }
+        else {
+            String data;
+            isCopied = FileSystem::ReadFile(path, data) && VFS::Instance().WriteFileAtomic(runtimePath.ToStringView(), data);
+        }
+
+        if (!isCopied) {
             SR_ERROR("Scene::PlayScene() : failed to copy scene!\n\tSource: {}\n\tDestination: {}", path, runtimePath);
             return false;
         }
 
-        if (auto&& pRuntimeScene = SR_WORLD_NS::Scene::LoadScene(runtimePath)) {
-            SceneAllocator::Instance().AddSceneToQueue(pRuntimeScene);
-            return true;
+        auto&& pRuntimeScene = SR_WORLD_NS::Scene::LoadScene(runtimePath);
+
+        /// Сцена уже в памяти, а копия на диске не сохраняется (Engine::FlushScene)
+        if (!isDirectory) {
+            VFS::Instance().Delete(runtimePath.ToStringView());
         }
-        return false;
+
+        if (!pRuntimeScene) {
+            return false;
+        }
+
+        SceneAllocator::Instance().AddSceneToQueue(pRuntimeScene);
+        return true;
     }
 
     ISceneModule* Scene::GetModule(StringView name) const {

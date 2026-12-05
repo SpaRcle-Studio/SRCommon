@@ -137,8 +137,6 @@ namespace SR_UTILS_NS {
         bool AddChild(const SceneObject::Ptr& pChild, int32_t index = SR_ID_INVALID);
         void ForEachChild(const SR_HTYPES_NS::Function<void(SceneObject::Ptr&)>& fn);
         void ForEachChild(const SR_HTYPES_NS::Function<void(const SceneObject::Ptr&)>& fn) const;
-        /// @method
-        bool SetParent(const SceneObject::Ptr& parent);
         bool Contains(const SceneObject::Ptr& pChild);
         void SetIdInScene(uint64_t id);
         void SetScene(ScenePtr pScene);
@@ -176,6 +174,7 @@ namespace SR_UTILS_NS {
         void OnMaskDirty();
 
     protected:
+        bool SetParent(const SceneObject::Ptr& parent);
         virtual void OnHierarchyChanged() { }
         void UpdateRoot();
 

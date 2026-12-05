@@ -29,7 +29,8 @@ namespace SR_UTILS_NS {
         LogDir,
         RunScene,
         GameLink,
-        GitHubAuthToken
+        GitHubAuthToken,
+        WindowRect
     );
 
     class SR_COMMON_DLL_API CLIManager : public SR_UTILS_NS::Singleton<CLIManager> {
