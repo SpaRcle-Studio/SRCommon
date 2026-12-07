@@ -116,6 +116,20 @@ namespace SR_UTILS_NS {
         void SetPlayMode(bool isPlayMode);
         void AddTextEvent(InputTextEvent&& event);
 
+        /// Без системного ввода (--no-system-input) клавиатура, мышь и колесо ОС не читаются и курсор не захватывается
+        void SetSystemInputEnabled(bool isEnabled) { m_isSystemInputEnabled = isEnabled; }
+        SR_NODISCARD bool IsSystemInputEnabled() const { return m_isSystemInputEnabled; }
+        /// Ввод ОС читается: включен и окно приложения в фокусе
+        SR_NODISCARD bool IsSystemInputActive() const;
+
+        /// Виртуальный ввод: нажатия складываются с системными и действуют без фокуса окна.
+        /// Нажатия считаются: клавиша отпущена, когда каждое нажатие отпущено
+        void SetVirtualKey(KeyCode key, bool isPressed);
+        void ReleaseVirtualKeys();
+        /// Прибавляется к сдвигу мыши и прокрутке следующего кадра
+        void AddVirtualMouseDrag(const SR_MATH_NS::FVector2& drag);
+        void AddVirtualMouseScroll(const SR_MATH_NS::FVector2& scroll);
+
     private:
         void SetCursorVisible(bool isVisible);
         void Reset();
@@ -141,6 +155,11 @@ namespace SR_UTILS_NS {
         SR_MATH_NS::FVector2 m_mouseScrollCurrent;
 
         std::optional<SR_MATH_NS::FRect> m_focusedWindowRect;
+
+        std::array<uint8_t, 256> m_virtualKeys = {};
+        std::atomic<bool> m_isSystemInputEnabled = true;
+        SR_MATH_NS::FVector2 m_virtualMouseDrag;
+        SR_MATH_NS::FVector2 m_virtualMouseScroll;
 
         std::atomic<bool> m_init = false;
         std::atomic<bool> m_isLocked = false;

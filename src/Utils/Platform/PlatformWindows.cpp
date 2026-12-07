@@ -95,6 +95,39 @@ namespace SR_UTILS_NS::Platform {
         return MoveFileExW(wideSource.data(), wideDestination.data(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
     }
 
+    bool RemoveFile(StringView path) {
+        const String physicalPath(path);
+        const int32_t size = MultiByteToWideChar(CP_UTF8, 0, physicalPath.c_str(), -1, nullptr, 0);
+        if (size <= 0) {
+            return false;
+        }
+        Vector<wchar_t> widePath(size);
+        if (!MultiByteToWideChar(CP_UTF8, 0, physicalPath.c_str(), -1, widePath.data(), size)) {
+            return false;
+        }
+        return DeleteFileW(widePath.data()) != 0;
+    }
+
+    /// GetTempPathW (TMP, TEMP, профиль пользователя) в UTF-8: путь может быть не в кодовой странице системы
+    Path GetTempDirectory() {
+        wchar_t buffer[MAX_PATH + 1] = {};
+        const DWORD length = GetTempPathW(MAX_PATH + 1, buffer);
+        if (length == 0 || length > MAX_PATH) {
+            return Path("C:/Windows/Temp");
+        }
+
+        const int32_t size = WideCharToMultiByte(CP_UTF8, 0, buffer, static_cast<int32_t>(length), nullptr, 0, nullptr, nullptr);
+        if (size <= 0) {
+            return Path("C:/Windows/Temp");
+        }
+
+        Vector<char> utf8(static_cast<uint64_t>(size));
+        if (!WideCharToMultiByte(CP_UTF8, 0, buffer, static_cast<int32_t>(length), utf8.data(), size, nullptr, nullptr)) {
+            return Path("C:/Windows/Temp");
+        }
+        return Path(StringView(utf8.data(), utf8.size()));
+    }
+
     String FormatLocalDateTime(const std::tm& calendar) {
         SYSTEMTIME local = {};
         local.wYear = static_cast<WORD>(calendar.tm_year + 1900);

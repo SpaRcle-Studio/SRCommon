@@ -12,6 +12,7 @@
 #include <Utils/Common/AssertFwd.h>
 #include <Utils/Types/Thread.h>
 #include <Utils/Types/Vector.h>
+#include <Utils/Types/Function.h>
 
 namespace SR_UTILS_NS {
     SR_ENUM_NS_CLASS_T(DebugLogType, uint8_t,
@@ -69,6 +70,17 @@ namespace SR_UTILS_NS {
 
         bool IsSingletonCanBeDestroyed() const override { return false; }
 
+        /// Счетчики с инициализации логгера; Assert считается и в ошибках, ошибки скриптов - отдельно
+        SR_NODISCARD uint64_t GetErrorsCount() const noexcept { return m_countErrors; }
+        SR_NODISCARD uint64_t GetWarningsCount() const noexcept { return m_countWarnings; }
+        SR_NODISCARD uint64_t GetAssertsCount() const noexcept { return m_countAsserts; }
+        SR_NODISCARD uint64_t GetScriptErrorsCount() const noexcept { return m_countScriptErrors; }
+
+        /// Слушатель получает сообщение без стека вызовов под блокировкой логгера в потоке, написавшем сообщение,
+        /// и не должен писать в лог
+        uint64_t AddListener(SR_HTYPES_NS::Function<void(StringView message, DebugLogType type)> listener);
+        void RemoveListener(uint64_t id);
+
     public:
         /// @method
         void Print(StringView msg, DebugLogType type);
@@ -117,8 +129,13 @@ namespace SR_UTILS_NS {
         Path m_logPath;
         File m_file;
         std::atomic<Level> m_level = Level::Low;
-        size_t m_countErrors = 0;
-        size_t m_countWarnings = 0;
+        std::atomic<uint64_t> m_countErrors = 0;
+        std::atomic<uint64_t> m_countWarnings = 0;
+        std::atomic<uint64_t> m_countAsserts = 0;
+        std::atomic<uint64_t> m_countScriptErrors = 0;
+
+        Vector<Pair<uint64_t, SR_HTYPES_NS::Function<void(StringView message, DebugLogType type)>>> m_listeners;
+        uint64_t m_nextListenerId = 1;
 
     };
 }

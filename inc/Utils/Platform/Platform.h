@@ -140,6 +140,8 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern bool OpenFileStream(std::fstream& stream, StringView path, std::ios::openmode mode);
     SR_COMMON_DLL_API extern bool FlushFileToDisk(StringView path);
     SR_COMMON_DLL_API extern bool ReplaceFileAtomic(StringView source, StringView destination);
+    /// Путь в UTF-8
+    SR_COMMON_DLL_API extern bool RemoveFile(StringView path);
     SR_COMMON_DLL_API extern String FormatLocalDateTime(const std::tm& calendar);
     SR_COMMON_DLL_API extern bool IsDirectoryExists(StringView path);
     SR_COMMON_DLL_API extern bool DownloadFile(const String& url, const SR_UTILS_NS::Path& outputPath);
@@ -161,6 +163,8 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern Path GetApplicationDirectory();
     SR_COMMON_DLL_API extern Path GetApplicationUserDataDirectory();
     SR_COMMON_DLL_API extern Path GetUserDataDirectory();
+    /// Временная папка пользователя (Windows - GetTempPathW, иначе TMPDIR или /tmp); не зависит от имени приложения
+    SR_COMMON_DLL_API extern Path GetTempDirectory();
     SR_COMMON_DLL_API extern String GetApplicationName();
     SR_COMMON_DLL_API extern SR_MATH_NS::UVector2 GetScreenResolution();
     SR_COMMON_DLL_API extern double_t GetScreenDPI();

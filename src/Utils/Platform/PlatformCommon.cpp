@@ -72,6 +72,18 @@ namespace SR_PLATFORM_NS {
         return std::rename(sourcePath.c_str(), destinationPath.c_str()) == 0;
     }
 
+    bool RemoveFile(StringView path) {
+        const String physicalPath(path);
+        return std::remove(physicalPath.c_str()) == 0;
+    }
+
+    Path GetTempDirectory() {
+        if (const char* pValue = getenv("TMPDIR"); pValue && pValue[0] != '\0') {
+            return Path(pValue);
+        }
+        return Path("/tmp");
+    }
+
     String FormatLocalDateTime(const std::tm& calendar) {
         char buffer[128] = {};
         std::strftime(buffer, sizeof(buffer), "%x %X", &calendar);

@@ -198,6 +198,9 @@ namespace SR_UTILS_NS {
 
         for (uint64_t i = 0; i < node.children.size(); ++i) {
             if (node.children[i].id.GetHash() == id.GetHash()) {
+                if (node.children[i].type != SerializationDataType::Object) {
+                    return false;
+                }
                 GetImpl().m_walker.emplace_back(&node.children[i]);
                 return true;
             }
@@ -222,7 +225,7 @@ namespace SR_UTILS_NS {
         auto& node = GetImpl().GetWalkNode();
         for (uint64_t i = 0; i < node.children.size(); ++i) {
             if (node.children[i].id.GetHash() == id.GetHash()) {
-                if (node.children[i].children.empty()) {
+                if (node.children[i].type != SerializationDataType::Array || node.children[i].children.empty()) {
                     return 0;
                 }
                 GetImpl().m_walker.emplace_back(&node.children[i]);

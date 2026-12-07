@@ -526,6 +526,17 @@ namespace SR_UTILS_NS {
         m_nextFrameTasks.emplace_back(task);
     }
 
+    uint64_t TaskManager::GetActiveTasksCount() {
+        SR_LOCK_GUARD;
+        uint64_t count = 0;
+        for (auto&& pTask : m_tasks) {
+            if (!pTask->IsCompleted()) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
     void TaskManager::ForEachTask(const Function<void(Task&)>& callback) {
         SR_TRACY_ZONE;
         SR_LOCK_GUARD;

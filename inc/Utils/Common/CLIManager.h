@@ -21,7 +21,8 @@ namespace SR_UTILS_NS {
         Validation         = 1 << 4,
         ErrorWarnAsAssert  = 1 << 5,
         DisableEditor      = 1 << 6,
-        NoGpuAssist        = 1 << 7
+        NoGpuAssist        = 1 << 7,
+        NoSystemInput      = 1 << 8
     );
 
     SR_ENUM_NS_STRUCT_T(CLIOptions, uint32_t,
@@ -30,7 +31,9 @@ namespace SR_UTILS_NS {
         RunScene,
         GameLink,
         GitHubAuthToken,
-        WindowRect
+        WindowRect,
+        AutomationPort,
+        AutomationFile
     );
 
     class SR_COMMON_DLL_API CLIManager : public SR_UTILS_NS::Singleton<CLIManager> {

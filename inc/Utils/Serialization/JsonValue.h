@@ -31,6 +31,8 @@ namespace SR_UTILS_NS {
 
         /// @method
         bool Parse(StringView json);
+        /// Parse без записи в лог: ошибка - в errorMessage
+        bool TryParse(StringView json, String& errorMessage);
         /// @method
         bool LoadResource(StringView path);
         /// @method
@@ -103,6 +105,8 @@ namespace SR_UTILS_NS {
         SR_NODISCARD StringView GetString() const noexcept;
         /// @method @evaluate
         SR_NODISCARD String ToJson() const;
+        /// Одной строкой, без записи в лог; строки не в UTF-8 пишутся как есть. Пусто - не удалось
+        SR_NODISCARD String ToCompactJson() const;
         /// @method @evaluate
         SR_NODISCARD JsonValue Clone() const;
         /// @method @evaluate

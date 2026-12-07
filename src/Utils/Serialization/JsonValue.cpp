@@ -192,11 +192,20 @@ namespace SR_UTILS_NS {
     }
 
     bool JsonValue::Parse(StringView json) {
+        String error;
+        if (TryParse(json, error)) {
+            return true;
+        }
+        SR_ERROR("JsonValue::Parse() : {}", error);
+        return false;
+    }
+
+    bool JsonValue::TryParse(StringView json, String& errorMessage) {
         SR_TRACY_ZONE;
         if (json.empty()) {
             SetNull();
             m_valid = false;
-            SR_ERROR("JsonValue::Parse() : empty JSON");
+            errorMessage = "empty JSON";
             return false;
         }
         yyjson_read_err error = {};
@@ -204,7 +213,7 @@ namespace SR_UTILS_NS {
         if (!pParsed) {
             SetNull();
             m_valid = false;
-            SR_ERROR("JsonValue::Parse() : invalid JSON at byte {}: {}", error.pos, error.msg);
+            errorMessage = "invalid JSON at byte {}: {}"_format(error.pos, error.msg);
             return false;
         }
         auto&& pRoot = yyjson_doc_get_root(pParsed);
@@ -230,7 +239,7 @@ namespace SR_UTILS_NS {
         if (!pDocument) {
             SetNull();
             m_valid = false;
-            SR_ERROR("JsonValue::Parse() : cannot allocate JSON document");
+            errorMessage = "cannot allocate JSON document";
             return false;
         }
         Data().Reset();
@@ -276,6 +285,22 @@ namespace SR_UTILS_NS {
         const yyjson_write_flag flags = YYJSON_WRITE_PRETTY | YYJSON_WRITE_NEWLINE_AT_END;
         if (!yyjson_mut_val_write_opts(static_cast<yyjson_mut_val*>(m_value), flags, &allocator, &length, &error)) {
             SR_ERROR("JsonValueView::ToJson() : cannot write JSON: {}", error.msg);
+            return {};
+        }
+        result.resize(length);
+        return result;
+    }
+
+    String JsonValueView::ToCompactJson() const {
+        SR_TRACY_ZONE;
+        if (!IsValid()) {
+            return {};
+        }
+        String result;
+        const yyjson_alc allocator = { JsonValue::Impl::WriteAllocate, JsonValue::Impl::WriteReallocate, JsonValue::Impl::WriteFree, &result };
+        size_t length = 0;
+        yyjson_write_err error = {};
+        if (!yyjson_mut_val_write_opts(static_cast<yyjson_mut_val*>(m_value), YYJSON_WRITE_ALLOW_INVALID_UNICODE, &allocator, &length, &error)) {
             return {};
         }
         result.resize(length);

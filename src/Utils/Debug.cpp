@@ -34,10 +34,16 @@ namespace SR_UTILS_NS {
             case DebugLogType::Warn:
                 ++m_countWarnings;
                 break;
-            case DebugLogType::Error:
             case DebugLogType::Assert:
+                ++m_countAsserts;
+                ++m_countErrors;
+                break;
+            case DebugLogType::Error:
             case DebugLogType::VulkanError:
                 ++m_countErrors;
+                break;
+            case DebugLogType::ScriptError:
+                ++m_countScriptErrors;
                 break;
             default:
                 break;
@@ -47,6 +53,10 @@ namespace SR_UTILS_NS {
             if (type == DebugLogType::Warn || type == DebugLogType::Error || type == DebugLogType::VulkanError) {
                 type = DebugLogType::Assert;
             }
+        }
+
+        for (auto&& listener : m_listeners) {
+            listener.second(rawMsg, type);
         }
 
         auto&& m_messageBuffer = m_message.text;
@@ -244,6 +254,24 @@ namespace SR_UTILS_NS {
     void Debug::Warn(StringView msg) { Print(msg, DebugLogType::Warn);}
     void Debug::Error(StringView msg) { Print(msg, DebugLogType::Error); }
     void Debug::VulkanError(StringView msg) { Print(msg, DebugLogType::VulkanError); }
+
+    uint64_t Debug::AddListener(SR_HTYPES_NS::Function<void(StringView message, DebugLogType type)> listener) {
+        SR_LOCK_GUARD;
+        const uint64_t id = m_nextListenerId++;
+        m_listeners.emplace_back(id, std::move(listener));
+        return id;
+    }
+
+    void Debug::RemoveListener(uint64_t id) {
+        SR_LOCK_GUARD;
+        for (SizeType i = 0; i < m_listeners.size(); ++i) {
+            if (m_listeners[i].first == id) {
+                m_listeners.erase(m_listeners.begin() + i);
+                return;
+            }
+        }
+    }
+
     bool Debug::Assert(StringView msg) { Print(msg, DebugLogType::Assert); return false; }
     void Debug::ScriptLog(StringView msg) { Print(msg, DebugLogType::ScriptLog); }
     void Debug::ScriptError(StringView msg) { Print(msg, DebugLogType::ScriptError); }
@@ -261,7 +289,7 @@ namespace SR_UTILS_NS {
             Print(msg, DebugLogType::Debug);
         }
         else {
-            const auto msg = "Debugger has been stopped with errors!\n\tErrors count: {}\n\tWarnings count: {}"_format(m_countErrors, m_countWarnings);
+            const auto msg = "Debugger has been stopped with errors!\n\tErrors count: {}\n\tWarnings count: {}"_format(m_countErrors.load(), m_countWarnings.load());
             Print(msg, DebugLogType::Debug);
         }
 

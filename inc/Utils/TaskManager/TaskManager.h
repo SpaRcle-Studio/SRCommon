@@ -81,6 +81,8 @@ namespace SR_UTILS_NS {
         void SetDescription(TaskId taskId, StringView description);
 
         void WaitForIdle();
+        /// Задачи, которые еще ждут запуска или выполняются (асинхронная загрузка ресурсов и т.п.)
+        SR_NODISCARD uint64_t GetActiveTasksCount();
         void RemoveDiscardable();
         void ForEachTask(const Function<void(Task&)>& callback);
 

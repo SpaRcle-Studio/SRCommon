@@ -49,11 +49,13 @@ namespace SR_UTILS_NS {
         auto&& mouseState = SR_PLATFORM_NS::GetMouseState();
 
         /// Прокрутка приходит и окну без фокуса, если курсор над ним
-        m_mouseScroll = IsAppFocused() ? m_mouseScrollCurrent : SR_MATH_NS::FVector2(0, 0);
+        m_mouseScroll = (IsSystemInputActive() ? m_mouseScrollCurrent : SR_MATH_NS::FVector2(0, 0)) + m_virtualMouseScroll;
         m_mouseScrollCurrent = SR_MATH_NS::FVector2(0, 0);
+        m_virtualMouseScroll = SR_MATH_NS::FVector2(0, 0);
 
+        /// Захват курсора переносит системный курсор: без системного ввода он не захватывается
         auto&& pActiveLock = GetActiveLock();
-        const bool isLocked = IsAppFocused() && pActiveLock;
+        const bool isLocked = IsSystemInputActive() && pActiveLock;
 
         if (isLocked) {
         #ifdef SR_LINUX
@@ -123,11 +125,14 @@ namespace SR_UTILS_NS {
         #endif
             SetCursorVisible(m_customCursors.empty() || !IsAppFocused());
             /// Позиция системная: без фокуса курсор ходит по чужим окнам, и его сдвиг - не ввод приложения
-            m_mouseDrag = IsAppFocused() ? (m_mouse - m_mousePrev) : SR_MATH_NS::FVector2(0, 0);
+            m_mouseDrag = IsSystemInputActive() ? (m_mouse - m_mousePrev) : SR_MATH_NS::FVector2(0, 0);
         }
 
+        m_mouseDrag += m_virtualMouseDrag;
+        m_virtualMouseDrag = SR_MATH_NS::FVector2(0, 0);
+
         for (uint8_t i = 0; i < 5; ++i) {
-            if (IsAppFocused() && mouseState.buttonStates[i]) {
+            if ((IsSystemInputActive() && mouseState.buttonStates[i]) || m_virtualKeys[i] > 0) {
                 switch (m_keys[i]) {
                 case State::UnPressed:
                     SetState(i, State::Down);
@@ -160,16 +165,6 @@ namespace SR_UTILS_NS {
     void Input::UpdateKeyboard() {
         SR_TRACY_ZONE;
 
-        if (!IsAppFocused()) {
-        #ifdef SR_ANDROID
-            for (uint16_t i = 5; i < 256; ++i) {
-                const bool pressed = m_keys[i] == State::Down || m_keys[i] == State::Pressed;
-                SetState(i, pressed ? State::Up : State::UnPressed);
-            }
-        #endif
-            return;
-        }
-
         static constexpr State kDownTransition[4] = {
             State::Down,    // UnPressed -> Down
             State::Pressed, // Down -> Pressed
@@ -184,10 +179,12 @@ namespace SR_UTILS_NS {
             State::UnPressed, // Up -> UnPressed
         };
 
-        const SR_PLATFORM_NS::KeyboardState keyboardState = SR_PLATFORM_NS::GetSystemKeyboardState();
+        /// Без фокуса системная клавиатура принадлежит другому окну: зажатые до потери фокуса клавиши отпускаются,
+        /// остаются только виртуальные нажатия
+        const SR_PLATFORM_NS::KeyboardState keyboardState = IsSystemInputActive() ? SR_PLATFORM_NS::GetSystemKeyboardState() : SR_PLATFORM_NS::KeyboardState();
 
         for (uint16_t i = 5; i < 256; ++i) {
-            const State* table = keyboardState.keyStates[i] ? kDownTransition : kUpTransition;
+            const State* table = (keyboardState.keyStates[i] || m_virtualKeys[i] > 0) ? kDownTransition : kUpTransition;
             const State next = table[KeyStateToIndex(m_keys[i])];
             if (next != m_keys[i]) {
                 SetState(i, next);
@@ -222,9 +219,11 @@ namespace SR_UTILS_NS {
         UpdateMouse(dt);
         UpdateKeyboard();
     #if !defined(SR_ANDROID)
-        PointerInput::Instance().CollectMouse();
+        if (IsSystemInputActive()) {
+            PointerInput::Instance().CollectMouse();
+        }
     #endif
-        if (!IsAppFocused()) {
+        if (!IsSystemInputActive()) {
             PointerInput::Instance().CancelAll();
         }
         PointerInput::Instance().BeginFrame();
@@ -273,6 +272,33 @@ namespace SR_UTILS_NS {
     }
 
     int32_t Input::GetMouseWheel() const { return m_mouseScroll.CastToInt().y; }
+
+    void Input::SetVirtualKey(KeyCode key, bool isPressed) {
+        SR_LOCK_GUARD;
+
+        auto&& pressCount = m_virtualKeys[static_cast<uint8_t>(key)];
+        if (isPressed) {
+            pressCount = pressCount < SR_UINT8_MAX ? pressCount + 1 : pressCount;
+        }
+        else if (pressCount > 0) {
+            --pressCount;
+        }
+    }
+
+    void Input::ReleaseVirtualKeys() {
+        SR_LOCK_GUARD;
+        m_virtualKeys = {};
+    }
+
+    void Input::AddVirtualMouseDrag(const SR_MATH_NS::FVector2& drag) {
+        SR_LOCK_GUARD;
+        m_virtualMouseDrag += drag;
+    }
+
+    void Input::AddVirtualMouseScroll(const SR_MATH_NS::FVector2& scroll) {
+        SR_LOCK_GUARD;
+        m_virtualMouseScroll += scroll;
+    }
 
     bool Input::GetMouseDown(MouseCode code) { return GetKeyDown(static_cast<KeyCode>(code)); }
     bool Input::GetMouseUp(MouseCode code) { return GetKeyUp(static_cast<KeyCode>(code)); }
@@ -394,6 +420,8 @@ namespace SR_UTILS_NS {
     bool Input::IsPlayMode() const { return m_isPlayMode; }
 
     bool Input::IsAppFocused() const { return m_focusedWindowRect.has_value(); }
+
+    bool Input::IsSystemInputActive() const { return m_isSystemInputEnabled && IsAppFocused(); }
 
     bool Input::IsCursorLocked() const { return GetActiveLock() != nullptr; }
 
