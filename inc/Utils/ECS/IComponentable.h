@@ -94,6 +94,7 @@ namespace SR_UTILS_NS {
         virtual SR_HTYPES_NS::Ref<SR_WORLD_NS::Scene> GetScene() const;
 
         void OnPostLoad() override;
+        void CloneTo(SRClass& clone) const override;
 
     private:
         static ComponentPtr CreateComponentByName(SR_UTILS_NS::StringAtom name);

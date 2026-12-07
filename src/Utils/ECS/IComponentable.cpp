@@ -342,6 +342,15 @@ namespace SR_UTILS_NS {
         }
     }
 
+    void IComponentable::CloneTo(SRClass& clone) const {
+        Super::CloneTo(clone);
+
+        IComponentable& componentableClone = static_cast<IComponentable&>(clone);
+        for (auto&& pComponent : componentableClone.m_components) {
+            pComponent->SetParent(&componentableClone);
+        }
+    }
+
     void IComponentable::OnPriorityChanged() {
         if (IsDestroyed()) {
             return;
