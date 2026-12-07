@@ -82,6 +82,10 @@ namespace SR_MATH_NS {
         SR_NODISCARD bool Intersects(const OctreeNodeId& node, uint8_t maxLevel) const;
         /// Добавлен ли сам узел или узел, который его содержит
         SR_NODISCARD bool ContainsSelfOrAncestor(const OctreeNodeId& node, uint8_t maxLevel) const;
+        /// Добавлен ли сам узел или узел внутри него
+        SR_NODISCARD bool ContainsSelfOrDescendant(const OctreeNodeId& node) const {
+            return m_cover.contains(node);
+        }
         SR_NODISCARD bool IsEmpty() const noexcept {
             return m_nodes.empty();
         }
