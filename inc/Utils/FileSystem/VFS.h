@@ -49,6 +49,9 @@ namespace SR_UTILS_NS {
 
         /// @method
         bool ResolvePath(Path& path, FileMode mode, bool reportError = true) const;
+        /// Все существующие физические пути виртуального пути, от старшей точки монтирования к младшей
+        /// (ResolvePath возвращает только первый)
+        void ForEachResolvedPath(StringView path, FileMode mode, const SR_HTYPES_NS::Function<void(const String&)>& callback) const;
 
         void UnResolvePath(String& path) const;
 

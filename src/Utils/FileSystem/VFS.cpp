@@ -328,6 +328,33 @@ namespace SR_UTILS_NS {
         return false;
     }
 
+    void VFS::ForEachResolvedPath(StringView path, FileMode mode, const SR_HTYPES_NS::Function<void(const String&)>& callback) const {
+        SR_TRACY_ZONE;
+
+        String resolved;
+
+        std::shared_lock lock(m_mountsMutex);
+
+        const bool isRead = SR_MATH_NS::IsMaskIncludedSubMask(mode, FileMode::Read);
+        const bool isWrite = SR_MATH_NS::IsMaskIncludedSubMask(mode, FileMode::Write);
+
+        for (auto&& mount : m_mounts) {
+            if ((isRead && !mount.pBackend->ReadSupports()) || (isWrite && !mount.pBackend->WriteSupports())) {
+                continue;
+            }
+
+            if (!mount.pBackend->IsApplicable(path)) {
+                continue;
+            }
+
+            resolved.clear();
+            mount.pBackend->ResolveVirtualPath(path, resolved);
+            if (SR_PLATFORM_NS::GetPathType(resolved) != FSItemType::Undefined) {
+                callback(resolved);
+            }
+        }
+    }
+
     bool VFS::ResolvePath(Path& path, FileMode mode, bool reportError) const {
         SR_TRACY_ZONE;
         auto&& resolvedPath = gVFSThreadLocal.resolvePathResolvedPath;

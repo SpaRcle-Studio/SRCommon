@@ -45,10 +45,21 @@ namespace SR_UTILS_NS {
         m_fileSystemWatcher = FileSystemWatcher::MakeShared();
         const bool embeddedResources = StoreUtils::Temp::GetBool("ApplicationHasEmbeddedResources", false);
         if (!embeddedResources || CLIManager::Instance().GetProjectPath()) {
-            Path resourcesWatchFolder = GetResPath();
-            if (VFS::Instance().ResolvePath(resourcesWatchFolder, embeddedResources ? FileMode::Write : FileMode::Read)) {
-                SR_LOG("ResourceManager::Initialize() : starting file system watcher for \"{}\"...", resourcesWatchFolder);
-                m_fileSystemWatcher->AddListener(resourcesWatchFolder);
+            /// У ресурсов несколько точек монтирования (движок, проект игры): файлы младших тоже загружаются
+            /// и должны перезагружаться при правке
+            Vector<String> watchFolders;
+            VFS::Instance().ForEachResolvedPath(GetResPath().ToStringView(), embeddedResources ? FileMode::Write : FileMode::Read, [&watchFolders](const String& folder) {
+                if (std::find(watchFolders.begin(), watchFolders.end(), folder) == watchFolders.end()) {
+                    watchFolders.emplace_back(folder);
+                }
+            });
+
+            for (auto&& folder : watchFolders) {
+                SR_LOG("ResourceManager::Initialize() : starting file system watcher for \"{}\"...", folder);
+                m_fileSystemWatcher->AddListener(Path(folder));
+            }
+
+            if (!watchFolders.empty()) {
                 m_fileSystemWatcher->StartAsyncWatch();
             }
         }

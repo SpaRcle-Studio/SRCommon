@@ -120,7 +120,6 @@ namespace SR_UTILS_NS {
             m_pathTmp.GetInternalUnsafeString().append(event.filename);
             m_pathTmp.Normalize();
             m_messageCache->SetPath(FILE_MSG_ID, m_pathTmp);
-
             m_pathTmp = event.dir;
             m_pathTmp.GetInternalUnsafeString().append(event.oldFilename);
             m_pathTmp.Normalize();

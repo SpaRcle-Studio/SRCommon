@@ -51,18 +51,20 @@ namespace SR_UTILS_NS {
     }
 
     void FileWatcher::Subscribe() {
-        if (m_subscription.has_value()) {
+        if (m_modifiedSubscription.IsValid()) {
             return;
         }
 
-        m_subscription = SR_UTILS_NS::ResourceManager::Instance().GetFileSystemWatcher()->Subscribe(
-            FileSystemWatcher::MODIFIED_EVENT_ID,
-            SR_UTILS_NS::Bind(&FileWatcher::Signal, this, SR_UTILS_NS::Placeholders::_1)
-        );
+        auto&& pWatcher = SR_UTILS_NS::ResourceManager::Instance().GetFileSystemWatcher();
+        m_modifiedSubscription = pWatcher->Subscribe(FileSystemWatcher::MODIFIED_EVENT_ID, SR_UTILS_NS::Bind(&FileWatcher::Signal, this, SR_UTILS_NS::Placeholders::_1));
+        m_movedSubscription = pWatcher->Subscribe(FileSystemWatcher::MOVED_EVENT_ID, SR_UTILS_NS::Bind(&FileWatcher::Signal, this, SR_UTILS_NS::Placeholders::_1));
+        m_addedSubscription = pWatcher->Subscribe(FileSystemWatcher::ADDED_EVENT_ID, SR_UTILS_NS::Bind(&FileWatcher::Signal, this, SR_UTILS_NS::Placeholders::_1));
     }
 
     void FileWatcher::Unsubscribe() {
-        m_subscription.reset();
+        m_modifiedSubscription.Reset();
+        m_movedSubscription.Reset();
+        m_addedSubscription.Reset();
     }
 
     void FileWatcher::Signal(const SubscriptionMessage& message) {

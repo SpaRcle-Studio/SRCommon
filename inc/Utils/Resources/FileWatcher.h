@@ -42,7 +42,10 @@ namespace SR_UTILS_NS {
         void Signal(const SR_UTILS_NS::SubscriptionMessage& message);
 
     private:
-        std::optional<Subscription> m_subscription;
+        /// Сохранение через временный файл (большинство редакторов) - не изменение файла, а перенос поверх него
+        Subscription m_modifiedSubscription;
+        Subscription m_movedSubscription;
+        Subscription m_addedSubscription;
         SR_UTILS_NS::Path m_path;
         CallBack m_callBack;
         String m_name;
