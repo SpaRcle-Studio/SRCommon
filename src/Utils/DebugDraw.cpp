@@ -50,6 +50,13 @@ namespace SR_UTILS_NS {
         }
     }
 
+    void IDebugDraw::RemoveFrom(void* pUserIdentifier, uint64_t id) {
+        auto&& pIt = m_callbacks.find(pUserIdentifier);
+        if (pIt != m_callbacks.end() && pIt->second.removeCallback) {
+            pIt->second.removeCallback(id);
+        }
+    }
+
     /// ---------------------------------------------------- LINE DRAWING ----------------------------------------------
 
     uint64_t IDebugDraw::DrawLine(uint64_t id, const SR_MATH_NS::FVector3& start, const SR_MATH_NS::FVector3& end, const SR_MATH_NS::FColor& color, float_t time) {

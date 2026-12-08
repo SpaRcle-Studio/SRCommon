@@ -62,6 +62,9 @@ namespace SR_UTILS_NS {
         void SwitchCallbacks(void* pUserIdentifier);
         void Remove(uint64_t id);
         void TryRemove(uint64_t* id);
+        /// Удаление у владельца, который рисовал фигуру (текущий мог смениться вместе со сценой);
+        /// владельца без колбэков уже нет вместе с его фигурами
+        void RemoveFrom(void* pUserIdentifier, uint64_t id);
 
     public:
         uint64_t DrawMesh(SR_HTYPES_NS::RawMesh* pRawMesh, int32_t meshId, uint64_t id, const SR_MATH_NS::FVector3& pos, const SR_MATH_NS::Quaternion& rot, const SR_MATH_NS::FVector3& scale, const SR_MATH_NS::FColor& color, float_t time);
