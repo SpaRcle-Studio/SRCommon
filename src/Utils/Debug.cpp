@@ -20,6 +20,20 @@
 #include <Codegen/Debug.generated.hpp>
 
 namespace SR_UTILS_NS {
+    /// thread_local не экспортируется из DLL, поэтому доступ только через Begin/EndExpectedErrors
+    static thread_local uint32_t g_expectedErrorsDepth = 0;
+
+    void Debug::BeginExpectedErrors() {
+        ++g_expectedErrorsDepth;
+    }
+
+    void Debug::EndExpectedErrors() {
+        SRAssert(g_expectedErrorsDepth > 0);
+        if (g_expectedErrorsDepth > 0) {
+            --g_expectedErrorsDepth;
+        }
+    }
+
     void Debug::Print(StringView rawMsg, DebugLogType type) {
         SR_TRACY_ZONE;
         SR_LOCK_GUARD;
@@ -28,6 +42,11 @@ namespace SR_UTILS_NS {
             SR_PLATFORM_NS::WriteConsoleError("Debug::Print() : debugger isn't initialized!\n\tMessage: {}{}{}"_format(rawMsg, "\n", SR_UTILS_NS::GetStacktrace()));
             Breakpoint();
             return;
+        }
+
+        const bool isExpected = g_expectedErrorsDepth > 0 && (type == DebugLogType::Warn || type == DebugLogType::Error || type == DebugLogType::VulkanError);
+        if (isExpected) {
+            type = DebugLogType::Log;
         }
 
         switch (type) {
@@ -80,7 +99,7 @@ namespace SR_UTILS_NS {
         m_messagePrefixBuffer += SR_UTILS_NS::EnumReflector::ToStringAtom(type).ToStringView();
         m_messagePrefixBuffer += "] [";
         m_messagePrefixBuffer += SR_UTILS_NS::GetThisThreadId().ToStringView();
-        m_messagePrefixBuffer += "] ";
+        m_messagePrefixBuffer += isExpected ? "] [Expected] " : "] ";
 
         if (m_showUseMemory) {
             FormatTo(m_messageMemoryBuffer, "<{} MB> ", static_cast<uint32_t>(SR_PLATFORM_NS::GetProcessUsedMemory() / 1024 / 1024));

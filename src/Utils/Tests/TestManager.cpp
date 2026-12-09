@@ -117,6 +117,8 @@ namespace SR_UTILS_NS {
         m_pTestManagerAsset->RemoveUsePoint();
         m_pTestManagerAsset.Reset();
 
+        OnTestResult(CheckLogIsClean());
+
         SR_LOG_TEST("TestManager::RunAll() : all tests finished! Test results:"
                     "\n\tSuccess: {}\n\tError: {}\n\tSkipped: {}",
                     m_testResults[static_cast<uint32_t>(TestExecutionResult::Success)],
@@ -129,6 +131,26 @@ namespace SR_UTILS_NS {
         }
 
         return TestExecutionResult::Success;
+    }
+
+    TestExecutionResult TestManager::CheckLogIsClean() const {
+        auto&& debug = SR_UTILS_NS::Debug::Instance();
+        const uint64_t errorsCount = debug.GetErrorsCount();
+        const uint64_t warningsCount = debug.GetWarningsCount();
+
+        if (errorsCount == 0 && warningsCount == 0) {
+            SR_LOG_TEST("TestManager::CheckLogIsClean() : log check passed, no errors and warnings.");
+            return TestExecutionResult::Success;
+        }
+
+        /// CI считает прогон проваленным при любой ошибке или предупреждении в логе, даже если все тесты прошли.
+        SR_LOG_TEST("TestManager::CheckLogIsClean() : log check failed! Tests wrote errors or warnings to the log:"
+                    "\n\tErrors: {}\n\tWarnings: {}"
+                    "\n\tTests must not write errors and warnings: fix their cause, find them in the log by 'Error'/'Warn' level."
+                    "\n\tA negative test that expects errors must wrap the call in SR_UTILS_NS::DebugExpectedErrorsScope.",
+                    errorsCount, warningsCount);
+
+        return TestExecutionResult::Error;
     }
 
     void TestManager::OnTestResult(TestExecutionResult result) {

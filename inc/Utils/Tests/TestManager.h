@@ -74,6 +74,8 @@ namespace SR_UTILS_NS {
         void OnTestResult(TestExecutionResult result);
 
     private:
+        SR_NODISCARD TestExecutionResult CheckLogIsClean() const;
+
         TestManagerAsset::Ptr m_pTestManagerAsset;
         std::array<uint32_t, static_cast<uint32_t>(TestExecutionResult::Count)> m_testResults;
 

@@ -81,6 +81,11 @@ namespace SR_UTILS_NS {
         uint64_t AddListener(SR_HTYPES_NS::Function<void(StringView message, DebugLogType type)> listener);
         void RemoveListener(uint64_t id);
 
+        /// Ошибки и предупреждения текущего потока до парного EndExpectedErrors пишутся как Log с пометкой [Expected]
+        /// и не учитываются в счётчиках. Ассерты не подавляются
+        void BeginExpectedErrors();
+        void EndExpectedErrors();
+
     public:
         /// @method
         void Print(StringView msg, DebugLogType type);
@@ -137,6 +142,15 @@ namespace SR_UTILS_NS {
         Vector<Pair<uint64_t, SR_HTYPES_NS::Function<void(StringView message, DebugLogType type)>>> m_listeners;
         uint64_t m_nextListenerId = 1;
 
+    };
+
+    class DebugExpectedErrorsScope {
+    public:
+        DebugExpectedErrorsScope() { Debug::Instance().BeginExpectedErrors(); }
+        ~DebugExpectedErrorsScope() { Debug::Instance().EndExpectedErrors(); }
+
+        DebugExpectedErrorsScope(const DebugExpectedErrorsScope&) = delete;
+        DebugExpectedErrorsScope& operator=(const DebugExpectedErrorsScope&) = delete;
     };
 }
 
