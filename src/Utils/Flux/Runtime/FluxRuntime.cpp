@@ -4,6 +4,7 @@
 
 #include <Utils/Flux/Runtime/FluxRuntime.h>
 #include <Utils/Flux/Runtime/FluxUtils.h>
+#include <Utils/Flux/Graph/FluxCompileUtils.h>
 #include <Utils/Reflection/TypeInfoSerialization.h>
 #include <Utils/Reflection/Method.h>
 #include <Utils/Reflection/Property.h>
@@ -630,7 +631,7 @@ namespace SR_FLUX_NS {
         m_callArguments.clear();
         m_callValues.clear();
 
-        SRClass* pCallable = SR_UTILS_NS::GetSingletonManager()->GetSingletonMeta(instruction.callable.object.GetHash());
+        SRClass* pCallable = GetSingletonCallableInstance(instruction.callable);
         const bool isSingleton = pCallable;
 
         for (SizeType i = isSingleton ? 0 : 1; i < instruction.operands.size(); ++i) {

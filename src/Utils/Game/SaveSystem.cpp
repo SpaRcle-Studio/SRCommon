@@ -11,8 +11,6 @@
 #include <Codegen/SaveSystem.generated.hpp>
 
 namespace SR_UTILS_NS {
-    SR_MAYBE_UNUSED_VAR SaveSystem::Instance();
-
     SaveSlot::SaveSlot()
         : Serializable()
     {

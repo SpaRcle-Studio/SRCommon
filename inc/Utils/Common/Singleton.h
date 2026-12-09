@@ -96,6 +96,17 @@ namespace SR_UTILS_NS {
 
     };
 
+    template<typename T> constexpr bool IsSingletonClassV = std::is_base_of_v<SingletonBase, T> && !std::is_abstract_v<T>;
+
+    template<typename T> SRClass* GetSingletonClassInstance() noexcept {
+        if constexpr (IsSingletonClassV<T>) {
+            return &T::Instance();
+        }
+        else {
+            return nullptr;
+        }
+    }
+
     /// =============================================== Implementation =================================================
 
     template<typename T> Singleton<T> *Singleton<T>::GetSingleton() noexcept {

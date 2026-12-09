@@ -7,6 +7,10 @@
 
 #include <Utils/stdInclude.h>
 
+namespace SR_UTILS_NS {
+    class SRClass;
+}
+
 namespace SR_UTILS_NS::Reflection {
     struct TypeInfo;
     class Method;
@@ -24,6 +28,9 @@ namespace SR_FLUX_NS {
     /// Объект синглтона среда исполнения разрешает по имени, поэтому в инструкцию он не
     /// передаётся - его пин занят первым аргументом вызова
     SR_NODISCARD extern SR_COMMON_DLL_API bool IsSingletonCallable(const FluxCallable& callable);
+
+    /// Создаёт синглтон, если он ещё не создан. nullptr, если владелец вызова не синглтон
+    SR_NODISCARD extern SR_COMMON_DLL_API SRClass* GetSingletonCallableInstance(const FluxCallable& callable);
 
     /// Пин, с которого начинаются аргументы вызова
     SR_NODISCARD extern SR_COMMON_DLL_API uint32_t GetFirstArgumentPin(FluxGraphNodeType type, const FluxCallable& callable);

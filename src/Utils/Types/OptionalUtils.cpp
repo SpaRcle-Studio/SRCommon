@@ -7,8 +7,6 @@
 #include <Codegen/OptionalUtils.generated.hpp>
 
 namespace SR_UTILS_NS {
-    SR_MAYBE_UNUSED_VAR OptionalUtils::Instance();
-
     Reflection::Value OptionalUtils::GetValue(const Reflection::Value& value) const {
         return value.AsOptional().CopyValue();
     }

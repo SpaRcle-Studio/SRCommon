@@ -4,6 +4,7 @@
 
 #include <Utils/Flux/Graph/FluxCompileUtils.h>
 #include <Utils/Flux/Graph/FluxGraph.h>
+#include <Utils/TypeTraits/Factory.h>
 
 namespace SR_FLUX_NS {
     uint32_t GetCallObjectPin(const FluxGraphNodeType type) {
@@ -11,7 +12,13 @@ namespace SR_FLUX_NS {
     }
 
     bool IsSingletonCallable(const FluxCallable& callable) {
-        return GetSingletonManager()->GetSingletonMeta(callable.object.GetHash()) != nullptr;
+        auto&& pMeta = Factory::Instance().GetType(callable.object);
+        return pMeta && pMeta->IsSingleton();
+    }
+
+    SRClass* GetSingletonCallableInstance(const FluxCallable& callable) {
+        auto&& pMeta = Factory::Instance().GetType(callable.object);
+        return pMeta ? pMeta->GetSingletonInstance() : nullptr;
     }
 
     uint32_t GetFirstArgumentPin(const FluxGraphNodeType type, const FluxCallable& callable) {

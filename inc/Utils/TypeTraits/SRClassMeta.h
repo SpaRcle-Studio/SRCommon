@@ -61,6 +61,9 @@ namespace SR_UTILS_NS {
         SR_NODISCARD virtual SR_UTILS_NS::StringAtom GetFactoryName() const noexcept;
         SR_NODISCARD virtual SR_UTILS_NS::StringAtom GetDisplayName() const noexcept;
         SR_NODISCARD virtual SRClass* Allocate() const noexcept;
+        SR_NODISCARD virtual bool IsSingleton() const noexcept;
+        /// Создаёт синглтон, если он ещё не создан.
+        SR_NODISCARD virtual SRClass* GetSingletonInstance() const noexcept;
 
         SR_NODISCARD bool IsSameOrInherited(SR_UTILS_NS::StringAtom name) const;
 

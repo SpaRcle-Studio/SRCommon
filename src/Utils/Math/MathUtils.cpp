@@ -7,8 +7,6 @@
 #include <Codegen/MathUtils.generated.hpp>
 
 namespace SR_MATH_NS {
-    SR_MAYBE_UNUSED auto&& mathUtilsInstance = MathUtils::Instance();
-
     FVector2 MathUtils::MultiplyFVector2Float(const FVector2& a, float_t b) const {
         return a * b;
     }

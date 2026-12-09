@@ -8,8 +8,6 @@
 #include <Codegen/FluxUtils.generated.hpp>
 
 namespace SR_FLUX_NS {
-    SR_MAYBE_UNUSED auto&& fluxUtilsInitInstance = FluxUtils::Instance();
-
     FluxComponent::Ptr FluxUtils::GetActiveFluxComponent() const {
         auto&& pRuntime = FluxRuntime::GetCurrent();
         return pRuntime ? FluxComponent::Ptr(dynamic_cast<FluxComponent*>(pRuntime->GetOwner())) : FluxComponent::Ptr();

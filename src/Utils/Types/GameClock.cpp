@@ -7,9 +7,6 @@
 #include <Codegen/GameClock.generated.hpp>
 
 namespace SR_HTYPES_NS {
-    /// Скрипты получают Instance() только у синглтонов, созданных до регистрации биндингов
-    SR_MAYBE_UNUSED auto&& gameClockInstance = GameClock::Instance();
-
     void GameClock::Advance(float_t dt) noexcept {
         if (m_isPaused || dt <= 0.f) {
             return;

@@ -187,6 +187,14 @@ namespace SR_UTILS_NS {
         return nullptr;
     }
 
+    bool SRClassMeta::IsSingleton() const noexcept {
+        return false;
+    }
+
+    SRClass* SRClassMeta::GetSingletonInstance() const noexcept {
+        return nullptr;
+    }
+
     void SRClassMeta::ForEachSRClass(SRClass& srClass, const SR_HTYPES_NS::Function<void(SRClass&)>& function) const noexcept {
         for (auto&& pBase : GetBaseMetas()) {
             pBase->ForEachSRClass(srClass, function);
