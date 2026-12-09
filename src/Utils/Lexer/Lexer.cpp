@@ -285,8 +285,14 @@ namespace SR_UTILS_NS {
                 m_offset += 1; /// skip '*'
                 m_position += 1;
                 while (m_offset + 1 < m_source.size() && !(m_source[m_offset] == '*' && m_source[m_offset + 1] == '/')) {
+                    if (m_source[m_offset] == '\n') {
+                        ++m_line;
+                        m_position = 0;
+                    }
+                    else {
+                        m_position += 1;
+                    }
                     m_offset += 1;
-                    m_position += 1;
                 }
                 /// skip "*/"
                 if (m_offset + 1 < m_source.size() && (m_source[m_offset] == '*' && m_source[m_offset + 1] == '/')) {

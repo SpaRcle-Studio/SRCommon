@@ -196,7 +196,7 @@ namespace SR_UTILS_NS::LexerDetails {
         { }
 
         LexerMessage(LexerReturnCode code, const Lexem* pLexem)
-            : LexerMessage(code, *pLexem)
+            : LexerMessage(pLexem ? LexerMessage(code, *pLexem) : LexerMessage(code))
         { }
 
         SR_NODISCARD String ToString(const Vector<LexerInclude>& files, uint8_t tab) const;

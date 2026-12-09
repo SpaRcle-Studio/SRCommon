@@ -126,9 +126,9 @@ namespace SR_UTILS_NS::LexerDetails {
             else {
                 auto&& resourcesPath = SR_UTILS_NS::ResourceManager::Instance().GetResPath();
             #ifdef SR_WIN32
-                message += "\n{}File: {}/{}:{}:{}"_format(tabs, resourcesPath, files[fileIndex].name.ToStringView(), line, position);
+                message += "\n{}File: {}/{}:{}:{}"_format(tabs, resourcesPath, files[fileIndex].name.ToStringView(), line + 1, position + 1);
             #else
-                message += "\n{}File: file:///{}/{}:{}:{}"_format(tabs, resourcesPath, files[fileIndex].name.ToStringView(), line, position);
+                message += "\n{}File: file:///{}/{}:{}:{}"_format(tabs, resourcesPath, files[fileIndex].name.ToStringView(), line + 1, position + 1);
             #endif
             }
         }
