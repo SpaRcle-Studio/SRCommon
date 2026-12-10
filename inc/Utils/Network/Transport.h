@@ -66,6 +66,9 @@ namespace SR_NETWORK_NS {
         /// Дописывает в events все накопившиеся события
         virtual void Poll(Vector<TransportEvent>& events) = 0;
 
+        /// Забирает буфер данных обработанного события для следующих сообщений; false - буфер не нужен
+        virtual bool RecycleBuffer(Vector<uint8_t>& /* data */) { return false; }
+
         virtual void Shutdown() = 0;
 
         /// Сглаженное время туда и обратно в секундах, 0 - еще не измерено или соединения нет

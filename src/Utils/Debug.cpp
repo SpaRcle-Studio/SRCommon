@@ -234,11 +234,10 @@ namespace SR_UTILS_NS {
         if (SR_PLATFORM_NS::IsSupportThreads()) {
             m_stopOutput = false;
             m_asyncOutput = true;
-            SR_HTYPES_NS::Thread::Factory::Instance().Create(m_pOutputThread, [this]() {
+            SR_HTYPES_NS::Thread::Factory::Instance().Create(m_pOutputThread, "Logger", [this]() {
                 m_pOutputThread->Synchronize();
                 return ProcessMessages();
             });
-            m_pOutputThread->SetName("Logger");
         }
     #endif
 

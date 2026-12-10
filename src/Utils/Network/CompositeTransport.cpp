@@ -100,6 +100,15 @@ namespace SR_NETWORK_NS {
         }
     }
 
+    bool CompositeTransport::RecycleBuffer(Vector<uint8_t>& data) {
+        for (auto&& pTransport : m_transports) {
+            if (pTransport->RecycleBuffer(data)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void CompositeTransport::Shutdown() {
         for (auto&& pTransport : m_transports) {
             pTransport->Shutdown();

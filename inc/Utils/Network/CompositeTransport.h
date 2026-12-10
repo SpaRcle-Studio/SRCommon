@@ -26,6 +26,7 @@ namespace SR_NETWORK_NS {
         void Disconnect(ConnectionId connection) override;
         bool Send(ConnectionId connection, NetworkChannel channel, const void* pData, uint32_t size) override;
         void Poll(Vector<TransportEvent>& events) override;
+        bool RecycleBuffer(Vector<uint8_t>& data) override;
         void Shutdown() override;
         SR_NODISCARD float_t GetRoundTripTime(ConnectionId connection) const override;
         SR_NODISCARD bool IsDatagramActive(ConnectionId connection) const override;

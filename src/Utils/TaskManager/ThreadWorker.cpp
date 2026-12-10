@@ -121,12 +121,10 @@ namespace SR_UTILS_NS {
         m_isActive = true;
 
         if (m_useThreads) {
-            if (!SR_HTYPES_NS::Thread::Factory::Instance().Create(m_thread, &ThreadWorker::Work, this)) {
+            if (!SR_HTYPES_NS::Thread::Factory::Instance().Create(m_thread, m_name.ToStringView(), &ThreadWorker::Work, this)) {
                 SRHalt("ThreadWorker::Start() : failed to create thread!");
                 return;
             }
-
-            m_thread->SetName(m_name);
         }
     }
 
@@ -153,8 +151,6 @@ namespace SR_UTILS_NS {
     }
 
     bool ThreadWorker::Work() {
-        SR_TRACY_THREAD_NAME(m_name.c_str());
-
         SR_TRACY_ZONE_S(m_name.c_str());
         SR_TRACY_FRAME_MARK_N(m_name.c_str());
 

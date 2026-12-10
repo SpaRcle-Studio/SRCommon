@@ -40,6 +40,7 @@ namespace SR_NETWORK_NS {
         /// Отложенное сообщение считается отправленным, даже если соединение закроется раньше
         bool Send(ConnectionId connection, NetworkChannel channel, const void* pData, uint32_t size) override;
         void Poll(Vector<TransportEvent>& events) override;
+        bool RecycleBuffer(Vector<uint8_t>& data) override { return m_pTransport->RecycleBuffer(data); }
         void Shutdown() override;
         /// С добавленной задержкой
         SR_NODISCARD float_t GetRoundTripTime(ConnectionId connection) const override;

@@ -279,6 +279,8 @@ namespace SR_HTYPES_NS {
         }
 
         m_main = new Thread(SR_UTILS_NS::GetThisThreadId());
+        m_main->m_name = "Main thread";
+        SR_TRACY_THREAD_NAME(m_main->m_name.c_str());
 
         SR_LOG("Thread::Factory::SetMainThread() : main thread id: \"{}\"", m_main->GetId());
     }

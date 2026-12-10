@@ -39,6 +39,9 @@ namespace SR_UTILS_NS {
     public:
         BinarySerializer();
 
+        /// Очищает записанное, сохраняя память пулов для следующей записи
+        void Reset();
+
     public:
         SR_NODISCARD std::unique_ptr<IDeserializer> CreateDeserializer() const override;
 

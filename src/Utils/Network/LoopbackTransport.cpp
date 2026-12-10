@@ -169,6 +169,10 @@ namespace SR_NETWORK_NS {
         event.channel = channel;
 
         if (size > 0) {
+            if (!m_pNetwork->m_freeBuffers.empty()) {
+                event.data = std::move(m_pNetwork->m_freeBuffers.back());
+                m_pNetwork->m_freeBuffers.pop_back();
+            }
             event.data.resize(size);
             memcpy(event.data.data(), pData, size);
         }
@@ -204,6 +208,24 @@ namespace SR_NETWORK_NS {
         if (delivered > 0) {
             m_pending.erase(m_pending.begin(), m_pending.begin() + delivered);
         }
+    }
+
+    bool LoopbackTransport::RecycleBuffer(Vector<uint8_t>& data) {
+        /// Ограничение пула: всплеск сообщений не должен навсегда удерживать память
+        static constexpr SizeType MaxFreeBuffers = 64;
+
+        if (data.capacity() == 0) {
+            return false;
+        }
+
+        std::lock_guard lock(m_pNetwork->m_mutex);
+        if (m_pNetwork->m_freeBuffers.size() >= MaxFreeBuffers) {
+            return false;
+        }
+
+        data.clear();
+        m_pNetwork->m_freeBuffers.emplace_back(std::move(data));
+        return true;
     }
 
     void LoopbackTransport::Shutdown() {

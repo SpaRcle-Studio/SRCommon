@@ -85,7 +85,7 @@ namespace SR_UTILS_NS::Platform {
         if (!info.backgroundOutput) {
             return true;
         }
-        return SR_HTYPES_NS::Thread::Factory::Instance().Create(m_outputThread, [this]() {
+        return SR_HTYPES_NS::Thread::Factory::Instance().Create(m_outputThread, "Process output", [this]() {
             while (!m_pumpOutput()) {
                 SR_HTYPES_NS::Thread::Sleep(20);
             }

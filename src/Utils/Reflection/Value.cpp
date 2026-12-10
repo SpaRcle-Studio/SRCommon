@@ -137,6 +137,23 @@ namespace SR_UTILS_NS::Reflection {
         return result;
     }
 
+    bool Value::MoveTo(void* pDst) {
+        if (!m_typeInfo || !pDst || IsRef()) {
+            return false;
+        }
+        auto&& lifecycle = m_typeInfo->vtable.lifecycle;
+        if (!lifecycle.isTriviallyRelocatable && !lifecycle.pMoveConstructAt) {
+            return false;
+        }
+        m_typeInfo->MoveConstructAt(pDst, Data());
+        /// Перемещение побайтовым копированием оставляет владение у pDst: деструктор источника освободил бы его ресурсы
+        if (!lifecycle.isTriviallyRelocatable) {
+            m_typeInfo->DestructAt(Data());
+        }
+        ReleaseStorage();
+        return true;
+    }
+
     bool Value::IsRef() const {
         return m_storage.storageType == ReflectedValueStorageType::Reference || m_storage.storageType == ReflectedValueStorageType::ConstReference;
     }

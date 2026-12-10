@@ -246,6 +246,15 @@ namespace SR_UTILS_NS {
         m_root.type = SerializationDataType::Root;
     }
 
+    void BinarySerializer::Reset() {
+        /// Узлы лежат в пулах: дерево отпускается до сброса пулов, иначе новые узлы перезапишут живой буфер
+        m_root.children = Vector<SerializationNode>(GetNodesPool());
+        m_stringsPool->ResetMemory();
+        m_nodesPool->ResetMemory();
+        m_stack.resize(1);
+        m_walker.resize(1);
+    }
+
     std::unique_ptr<IDeserializer> BinarySerializer::CreateDeserializer() const {
         SR_TRACY_ZONE;
 

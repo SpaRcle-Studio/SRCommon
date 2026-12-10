@@ -70,8 +70,7 @@ namespace SR_UTILS_NS {
         }
 
         if (m_createThread) {
-            SR_HTYPES_NS::Thread::Factory::Instance().Create(m_thread, m_function, m_state);
-            m_thread->SetName("Task");
+            SR_HTYPES_NS::Thread::Factory::Instance().Create(m_thread, "Task", m_function, m_state);
         }
         else {
             m_function(m_state);
@@ -168,7 +167,8 @@ namespace SR_UTILS_NS {
 
         for (uint32_t threadIndex = 0; threadIndex < threadCount; ++threadIndex) {
             SR_HTYPES_NS::Thread::Ptr pThread = nullptr;
-            SR_HTYPES_NS::Thread::Factory::Instance().Create(pThread, [this, threadIndex]() -> bool {
+            auto&& threadName = "Task manager {}"_format(threadIndex);
+            SR_HTYPES_NS::Thread::Factory::Instance().Create(pThread, threadName, [this, threadIndex]() -> bool {
                 if (!m_isInited.load()) {
                     return true;
                 }
@@ -273,7 +273,6 @@ namespace SR_UTILS_NS {
                 return true;
             });
 
-            pThread->SetName("Task manager {}"_format(threadIndex));
             m_threads.emplace_back(pThread);
 
             if (!pThread->Joinable()) {

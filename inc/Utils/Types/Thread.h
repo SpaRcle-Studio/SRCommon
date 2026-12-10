@@ -60,7 +60,8 @@ namespace SR_HTYPES_NS {
             SR_NODISCARD Ptr TryGetThisThread();
             SR_NODISCARD uint32_t GetThreadsCount();
 
-            template<class Functor, typename... Args> bool Create(Ptr& pThread, Functor&& fn, Args&&... args);
+            /// Имя применяется в самом потоке до первого вызова fn: у каждого потока движка должно быть имя
+            template<class Functor, typename... Args> bool Create(Ptr& pThread, StringView name, Functor&& fn, Args&&... args);
 
             bool IsSingletonCanBeDestroyed() const override { return false; }
 
@@ -116,21 +117,26 @@ namespace SR_HTYPES_NS {
     };
 
     template<class Functor, typename... Args>
-    bool Thread::Factory::Create(Thread::Ptr& pThread, Functor&& fn, Args&&... args)  {
+    bool Thread::Factory::Create(Thread::Ptr& pThread, StringView name, Functor&& fn, Args&&... args)  {
         SR_TRACY_ZONE;
 
+        SRAssert2(!name.empty(), "Thread::Factory::Create() : thread name is empty!");
+
     #ifdef SR_THREADS_ALLOWED
-        SR_LOG("Thread::Factory::Create() : creating new thread...");
+        SR_LOG("Thread::Factory::Create() : creating new thread \"{}\"...", name);
     #else
-        SR_LOG("Thread::Factory::Create() : creating new fake thread...");
+        SR_LOG("Thread::Factory::Create() : creating new fake thread \"{}\"...", name);
     #endif
 
         SR_LOCK_GUARD;
 
         pThread = new Thread();
+        pThread->m_name = name;
 
     #ifdef SR_THREADS_ALLOWED
         pThread->GetImpl().thread = std::thread([fn = std::forward<Functor>(fn), pThread, argsTuple = std::make_tuple(std::forward<Args>(args)...)]() mutable {
+            /// До SetId: Create ждет HasId, поэтому чтение m_name не пересекается с SetName вызывающего
+            SR_TRACY_THREAD_NAME(pThread->m_name.c_str());
             SR_TRACY_ZONE_N("Thread");
 
             pThread->SetId(SR_UTILS_NS::GetThisThreadId());

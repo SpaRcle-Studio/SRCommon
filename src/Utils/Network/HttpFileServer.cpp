@@ -20,7 +20,7 @@ namespace SR_NETWORK_NS {
             return false;
         }
         m_stop = false;
-        return SR_HTYPES_NS::Thread::Factory::Instance().Create(m_thread, [this, root]() {
+        return SR_HTYPES_NS::Thread::Factory::Instance().Create(m_thread, "HTTP file server", [this, root]() {
             Serve(root);
             return false;
         });

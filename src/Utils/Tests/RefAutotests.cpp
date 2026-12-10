@@ -406,7 +406,7 @@ namespace SR_UTILS_NS {
         std::array<SR_HTYPES_NS::Thread::Ptr, ThreadsCount> threads = { };
         for (auto&& pThread : threads) {
             /// captured by pointer: copies in the thread body would be released only together with the thread
-            SR_HTYPES_NS::Thread::Factory::Instance().Create(pThread, [pShared = &pObject, pSharedWeak = &pWeak]() -> bool {
+            SR_HTYPES_NS::Thread::Factory::Instance().Create(pThread, "Ref autotest", [pShared = &pObject, pSharedWeak = &pWeak]() -> bool {
                 for (uint32_t i = 0; i < Iterations; ++i) {
                     SR_HTYPES_NS::Ref<RefAutoTests::SharedObject> pCopy = *pShared;
                     SR_HTYPES_NS::Ref<RefAutoTests::SharedObject> pLocked = pSharedWeak->Lock();

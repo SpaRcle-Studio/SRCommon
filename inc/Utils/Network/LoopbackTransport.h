@@ -54,6 +54,8 @@ namespace SR_NETWORK_NS {
         SR_HTYPES_NS::Time::ClockT::time_point m_startTime = SR_HTYPES_NS::Time::ClockT::now();
         double_t m_manualTime = 0.0;
         bool m_isManualTime = false;
+        /// Буферы данных доставленных сообщений: Send переиспользует их вместо выделения
+        Vector<Vector<uint8_t>> m_freeBuffers;
 
     };
 
@@ -68,6 +70,7 @@ namespace SR_NETWORK_NS {
         void Disconnect(ConnectionId connection) override;
         bool Send(ConnectionId connection, NetworkChannel channel, const void* pData, uint32_t size) override;
         void Poll(Vector<TransportEvent>& events) override;
+        bool RecycleBuffer(Vector<uint8_t>& data) override;
         void Shutdown() override;
         SR_NODISCARD float_t GetRoundTripTime(ConnectionId connection) const override;
 

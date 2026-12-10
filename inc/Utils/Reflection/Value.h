@@ -47,6 +47,9 @@ namespace SR_UTILS_NS::Reflection {
         SR_NODISCARD Value Copy() const;
         SR_NODISCARD Value Ref() const;
 
+        /// Перемещает своё значение в неинициализированную память pDst и становится пустым; ссылку не перемещает
+        bool MoveTo(void* pDst);
+
         SR_NODISCARD bool IsRef() const;
         SR_NODISCARD bool IsConst() const;
         SR_NODISCARD bool IsEmbedded() const;
