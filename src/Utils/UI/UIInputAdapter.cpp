@@ -9,7 +9,8 @@ namespace SR_UTILS_NS {
     UINavigationState UIInputAdapter::ReadKeyboard() {
         auto&& input = Input::Instance();
         UINavigationState result;
-        result.focused = input.IsAppFocused();
+        /// Окно без системного ввода фокус не держит, но виртуальный ввод (Automation) должен доходить до интерфейса
+        result.focused = input.IsAppFocused() || !input.IsSystemInputEnabled();
         const bool tab = input.GetKeyDown(KeyCode::Tab);
         const bool shift = input.GetKey(KeyCode::LShift) || input.GetKey(KeyCode::RShift);
         result.nextFocus = tab && !shift;
