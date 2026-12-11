@@ -347,6 +347,21 @@ namespace SR_UTILS_NS::Platform {
         return size;
     }
 
+    String GetSystemLanguage() {
+        AConfiguration* config = AConfiguration_new();
+        AConfiguration_fromAssetManager(
+            config,
+            pAndroidInstance->activity->assetManager
+        );
+
+        /// без завершающего нуля; язык не задан - нули
+        char code[2] = {};
+        AConfiguration_getLanguage(config, code);
+        AConfiguration_delete(config);
+
+        return code[0] != '\0' ? String(StringView(code, 2)) : String();
+    }
+
     double_t GetScreenDPI() {
         AConfiguration* config = AConfiguration_new();
         AConfiguration_fromAssetManager(

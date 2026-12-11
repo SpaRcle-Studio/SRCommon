@@ -143,6 +143,10 @@ EM_JS(void, SRWebTakeCommandLineArgs, (char* pOut, int size), {
     }
 });
 
+EM_JS(void, SRWebGetLanguage, (char* pOut, int size), {
+    stringToUTF8((globalThis.navigator?.language || "").substring(0, 2), pOut, size);
+});
+
 EM_JS_DEPS(srengine_platform, "$lengthBytesUTF8,$stringToUTF8");
 
 EM_ASYNC_JS(int, SRWebDownloadFile, (const char* urlPointer, const char* pathPointer), {
@@ -678,6 +682,12 @@ namespace SR_PLATFORM_NS {
 
     SR_MATH_NS::UVector2 GetScreenResolution() {
         return {static_cast<uint32_t>(EM_ASM_INT({ return screen.width; })), static_cast<uint32_t>(EM_ASM_INT({ return screen.height; }))};
+    }
+
+    String GetSystemLanguage() {
+        char code[8] = {};
+        SRWebGetLanguage(code, sizeof(code));
+        return String(code);
     }
 
     double_t GetScreenDPI() {

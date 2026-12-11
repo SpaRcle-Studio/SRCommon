@@ -167,6 +167,8 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern Path GetTempDirectory();
     SR_COMMON_DLL_API extern String GetApplicationName();
     SR_COMMON_DLL_API extern SR_MATH_NS::UVector2 GetScreenResolution();
+    /// Двухбуквенный код языка системы ("ru"); пусто - неизвестен
+    SR_COMMON_DLL_API extern String GetSystemLanguage();
     SR_COMMON_DLL_API extern double_t GetScreenDPI();
     SR_COMMON_DLL_API extern Vector<SR_MATH_NS::UVector2> GetScreenResolutions();
     SR_COMMON_DLL_API extern bool FileIsHidden(const Path& path);

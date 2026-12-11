@@ -3,155 +3,266 @@
 //
 
 #include <Utils/Localization/LocalizationManager.h>
-#include <Utils/FileSystem/FileSystem.h>
+#include <Utils/Common/SubscriptionMessage.h>
+#include <Utils/Events/Broadcaster.h>
+#include <Utils/FileSystem/VFS.h>
+#include <Utils/Platform/Platform.h>
+#include <Utils/Profile/TracyContext.h>
 #include <Utils/Resources/ResourceManager.h>
+#include <Utils/Serialization/JsonValue.h>
 
-#include <rapidyaml/src/ryml.hpp>
+#include <Codegen/LocalizationManager.generated.hpp>
 
-namespace SR_UTILS_NS::Localization {
+namespace SR_UTILS_NS {
+    bool LocalizationManager::Init(StringView folder) {
+        SR_TRACY_ZONE;
 
-    LocalizationFile::LocalizationFile(const std::unordered_map<Locale, Path>& localePaths, const Locale& languageToLoad) {
-        m_localePaths = localePaths;
-        LoadLocalizationStrings(m_localePaths[languageToLoad]);
-
-        //localizationStrings.insert();
-    }
-
-    LocalizationFile::~LocalizationFile() {
-        //m_watchedFile ///TODO: Что делать с FileWatcher
-    }
-
-    void LocalizationFile::LoadLocalizationStrings(const Path& filePath) {
-        auto&& pFileContents = FileSystem::ReadFileAsBlob(filePath);
-        if (!pFileContents) {
-            SR_ERROR("LocalizationFile::LoadLocalizationStrings() : failed to read localization file! Path: {}", filePath);
-            return;
+        {
+            std::unique_lock lock(m_dataMutex);
+            m_folder = Path(folder);
+            if (!LoadLanguages()) {
+                return false;
+            }
+            LoadCatalogs(ChooseLanguage(StringAtom()));
         }
 
-        ryml::Tree tree = ryml::parse_in_arena(ryml::csubstr(pFileContents->data(), pFileContents->size()));
-        ryml::ConstNodeRef root = tree.crootref();
-        for (auto&& n : root.children()) {
-            auto&& key = n.key();
-            auto&& value = n.val();
-            m_locStrings[StringAtom(key.str, key.len)] = String(std::string_view(value.str, value.len));
-        }
+        SubscribeToFiles();
+        NotifyChanged();
+        return true;
     }
 
-    void LocalizationFile::SwitchFileByLocale(const Locale& newLocale) {
-        if (m_localePaths.contains(newLocale)) {
-            LoadLocalizationStrings(m_localePaths[newLocale]);
-        }
-        else {
-            SR_WARN("LocalizationFile::SwitchFileByLocale() : Chosen locale is not supported by file! Locale code: %i"); ///TODO: SR_FORMAT locale code
-        }
-    }
+    void LocalizationManager::SetLanguage(const String& code) {
+        SR_TRACY_ZONE;
 
-    UnicodeString LocalizationFile::GetStringById(const StringAtom &id) {
-        return m_locStrings[id];
-    }
-
-    /*LocalizationGroup::LocalizationGroup(const std::list<LocalizationFile>& locFiles) :
-        m_locFiles(locFiles)
-    { }
-
-    void LocalizationGroup::AddLocFile(const LocalizationFile& locFile) {
-        m_locFiles.emplace_back(locFile);
-    }
-
-    void LocalizationGroup::ChangeLocale(Locale newLocale) {
-        for (auto&& locFile : m_locFiles) {
-            locFile.SwitchFileByLocale(newLocale);
-        }
-    }
-
-    LocalizationGroup::~LocalizationGroup() {
-        ///
-    } */
-
-    void LocalizationManager::MakeLocGroup(std::unordered_map<StringAtom, LocalizationFile>& locFiles,
-                                           const StringAtom& groupId) {
-        Vector<LocalizationFile*> localizationGroup;
-        localizationGroup.reserve(locFiles.size());
-        for (auto&& file : locFiles) {
-            localizationGroup.emplace_back(&file.second);
-            m_localizationFiles.insert(std::move(file));
-        }
-        m_localizationGroups[groupId] = std::move(localizationGroup);
-    }
-
-    void LocalizationManager::RegisterLocGroup(const Vector<StringAtom> &locFileIds, const StringAtom &groupId) {
-        Vector<LocalizationFile*> locFiles;
-        locFiles.reserve(locFileIds.size());
-        for (auto&& id : locFileIds) {
-            locFiles.emplace_back(&m_localizationFiles[id]);
-        }
-        m_localizationGroups[groupId] = std::move(locFiles);
-    }
-
-    void LocalizationManager::RemoveLocGroup(const StringAtom& id) {
-        m_localizationGroups.erase(id);
-        ///TODO: что делать с файлами в m_localizationGroups
-    }
-
-    void LocalizationManager::ChangeLocGroupLocale(const StringAtom& id, const Locale& newLocale) {
-        for (auto&& file : m_localizationGroups[id]) {
-            file->SwitchFileByLocale(newLocale);
-        }
-    }
-
-    void LocalizationManager::AddLocFileIntoGroup(const StringAtom &fileId, const StringAtom &groupId) {
-
-    }
-
-    void LocalizationManager::RemoveLocFileFromGroup(const StringAtom &fileId, const StringAtom &groupId) {
-
-    }
-
-    StringAtom LocalizationManager::MakeLocFile(const std::unordered_map<Locale, Path>& localePaths,
-                                                const Locale& languageToLoad,
-                                                StringAtom fileId) {
-        LocalizationFile locFile = LocalizationFile(localePaths, languageToLoad);
-        m_localizationFiles[fileId] = locFile;
-        return fileId;
-    }
-
-    void LocalizationManager::LoadInfoAsConfigFile(const SpaRcle::Utils::Path &filePath) {
-        Path resourcesFolder = SR_UTILS_NS::ResourceManager::Instance().GetResPath();
-        auto&& pFileContents = FileSystem::ReadFileAsBlob(filePath.ToString());
-        if (!pFileContents) {
-            SR_ERROR("LocalizationManager::LoadInfoAsConfigFile() : failed to read localization config file! Path: {}", filePath);
-            return;
-        }
-
-        ryml::Tree tree = ryml::parse_in_place(pFileContents->data());
-        ryml::ConstNodeRef root = tree.crootref();
-
-        for (auto&& locGroup : root.children()) {
-            Vector<StringAtom> locFileIds;
-            locFileIds.reserve(locGroup.num_children());
-
-            for (auto&& locFile : locGroup.children()) {
-                auto&& languageKey = locFile[0].key();
-                Locale languageToLoad = std::string_view(languageKey.str, languageKey.len);
-                std::unordered_map<Locale, Path> localePaths;
-
-                for (auto&& localePath : locFile) {
-                    auto&& pathValue = localePath.val();
-                    auto&& localeKey = localePath.key();
-                    localePaths[Locale(std::string_view(localeKey.str, localeKey.len))] = resourcesFolder.Concat(std::string_view(pathValue.str, pathValue.len));
-                }
-
-                auto&& fileKey = locFile.key();
-                locFileIds.emplace_back(MakeLocFile(localePaths, languageToLoad, StringAtom(fileKey.str, fileKey.len)));
+        {
+            std::unique_lock lock(m_dataMutex);
+            if (m_languages.empty()) {
+                return;
             }
 
-            auto&& groupKey = locGroup.key();
-            RegisterLocGroup(locFileIds, StringAtom(groupKey.str, groupKey.len));
+            const StringAtom language = ChooseLanguage(StringAtom(code));
+            if (language == m_catalog.GetLanguage().code) {
+                return;
+            }
+            LoadCatalogs(language);
+        }
+
+        NotifyChanged();
+    }
+
+    String LocalizationManager::GetLanguage() const {
+        std::shared_lock lock(m_dataMutex);
+        return String(m_catalog.GetLanguage().code);
+    }
+
+    uint32_t LocalizationManager::GetLanguagesCount() const {
+        std::shared_lock lock(m_dataMutex);
+        return static_cast<uint32_t>(m_languages.size());
+    }
+
+    String LocalizationManager::GetLanguageCode(uint32_t index) const {
+        std::shared_lock lock(m_dataMutex);
+        return index < m_languages.size() ? String(m_languages[index].code) : String();
+    }
+
+    String LocalizationManager::GetLanguageName(uint32_t index) const {
+        std::shared_lock lock(m_dataMutex);
+        return index < m_languages.size() ? m_languages[index].name : String();
+    }
+
+    void LocalizationManager::Reload() {
+        SR_TRACY_ZONE;
+
+        {
+            std::unique_lock lock(m_dataMutex);
+            if (m_folder.empty() || !LoadLanguages()) {
+                return;
+            }
+            LoadCatalogs(ChooseLanguage(m_catalog.GetLanguage().code));
+        }
+
+        NotifyChanged();
+    }
+
+    bool LocalizationManager::Has(StringView id) const {
+        std::shared_lock lock(m_dataMutex);
+        return !id.empty() && m_catalog.Find(StringAtom(id));
+    }
+
+    String LocalizationManager::Format(StringView id, std::span<const Localization::MessageArgument> arguments) const {
+        if (id.empty()) {
+            return String();
+        }
+
+        const StringAtom atom(id);
+        {
+            std::shared_lock lock(m_dataMutex);
+            if (auto&& pMessage = m_catalog.Find(atom)) {
+                String result;
+                Localization::MessageFormatter(m_catalog, arguments).Append(pMessage->ToStringView(), result);
+                return result;
+            }
+        }
+
+        std::lock_guard lock(m_missingMutex);
+        if (!m_missing.contains(atom)) {
+            m_missing.insert(atom);
+            SR_WARN("LocalizationManager::Format() : no message '{}'", id);
+        }
+        return String(id);
+    }
+
+    void LocalizationManager::OnSingletonDestroy() {
+        m_fileSubscriptions.clear();
+        m_updateSubscription.Reset();
+        Singleton<LocalizationManager>::OnSingletonDestroy();
+    }
+
+    Path LocalizationManager::GetFolder() const {
+        return ResourceManager::Instance().GetResPath().Concat(m_folder);
+    }
+
+    const Localization::LanguageInfo* LocalizationManager::FindLanguage(StringAtom code) const {
+        for (auto&& language : m_languages) {
+            if (language.code == code) {
+                return &language;
+            }
+        }
+        return nullptr;
+    }
+
+    StringAtom LocalizationManager::ChooseLanguage(StringAtom code) const {
+        if (FindLanguage(code)) {
+            return code;
+        }
+        const StringAtom system(SR_PLATFORM_NS::GetSystemLanguage());
+        return FindLanguage(system) ? system : m_fallback;
+    }
+
+    bool LocalizationManager::LoadLanguages() {
+        JsonValue document;
+        if (!document.LoadResource(m_folder.Concat("Languages.json").ToStringView())) {
+            SR_ERROR("LocalizationManager::LoadLanguages() : failed to load languages of '{}'", m_folder);
+            return false;
+        }
+
+        const JsonValueView root = document.View();
+        if (!root.Contains("languages") || !root.Contains("fallback")) {
+            SR_ERROR("LocalizationManager::LoadLanguages() : '{}/Languages.json' needs \"languages\" and \"fallback\"", m_folder);
+            return false;
+        }
+
+        Vector<Localization::LanguageInfo> languages;
+        for (auto&& entry : root["languages"]) {
+            if (!entry.Contains("code")) {
+                SR_ERROR("LocalizationManager::LoadLanguages() : a language without \"code\"");
+                continue;
+            }
+
+            Localization::LanguageInfo language;
+            language.code = entry["code"].GetString();
+            language.name = entry.Contains("name") ? entry["name"].GetString() : entry["code"].GetString();
+            if (entry.Contains("decimal")) {
+                language.decimalSeparator = entry["decimal"].GetString();
+            }
+            if (entry.Contains("group")) {
+                language.groupSeparator = entry["group"].GetString();
+            }
+            languages.emplace_back(std::move(language));
+        }
+
+        m_languages = std::move(languages);
+        m_fallback = root["fallback"].GetString();
+        if (!FindLanguage(m_fallback)) {
+            SR_ERROR("LocalizationManager::LoadLanguages() : there is no fallback language '{}'", m_fallback);
+            m_languages.clear();
+            return false;
+        }
+        return true;
+    }
+
+    void LocalizationManager::LoadCatalogs(StringAtom code) {
+        SR_TRACY_ZONE;
+
+        const Path folder = GetFolder();
+        m_catalog.SetFallback(nullptr);
+        m_catalog.Load(*FindLanguage(code), folder.Concat(code.ToStringView()).ToStringView());
+
+        m_fallbackCatalog.Clear();
+        if (code != m_fallback) {
+            m_fallbackCatalog.Load(*FindLanguage(m_fallback), folder.Concat(m_fallback.ToStringView()).ToStringView());
+            m_catalog.SetFallback(&m_fallbackCatalog);
+            ReportMissingTranslations();
+        }
+
+        {
+            std::lock_guard lock(m_missingMutex);
+            m_missing.clear();
+        }
+
+        SR_LOG("LocalizationManager::LoadCatalogs() : language '{}', {} messages", code, m_catalog.GetMessages().size());
+    }
+
+    void LocalizationManager::ReportMissingTranslations() const {
+        static constexpr uint32_t MAX_REPORTED = 20;
+
+        uint32_t count = 0;
+        String ids;
+        for (auto&& message : m_fallbackCatalog.GetMessages()) {
+            if (m_catalog.GetMessages().contains(message.first)) {
+                continue;
+            }
+            if (++count <= MAX_REPORTED) {
+                ids += "\n\t";
+                ids += message.first;
+            }
+        }
+
+        if (count > 0) {
+            SR_WARN("LocalizationManager::ReportMissingTranslations() : {} messages are not translated to '{}':{}", count, m_catalog.GetLanguage().code, ids);
         }
     }
 
-    //void LocalizationManager::RegisterTextComponent(std::string &id,
-    //                                                SR_GTYPES_NS::ITextComponent *textComponent) {
-    //    m_textComponents.insert(textComponent);
-    //}
+    void LocalizationManager::NotifyChanged() {
+        ++m_revision;
+        Broadcaster::Instance().Broadcast(Events::EVENT_ON_LANGUAGE_CHANGED_ID);
+    }
+
+    void LocalizationManager::SubscribeToFiles() {
+        if (m_updateSubscription.IsValid()) {
+            return;
+        }
+
+        auto&& pWatcher = ResourceManager::Instance().GetFileSystemWatcher();
+        if (!pWatcher) {
+            return;
+        }
+
+        for (auto&& event : { FileSystemWatcher::MODIFIED_EVENT_ID, FileSystemWatcher::ADDED_EVENT_ID, FileSystemWatcher::DELETED_EVENT_ID, FileSystemWatcher::MOVED_EVENT_ID }) {
+            m_fileSubscriptions.emplace_back(pWatcher->Subscribe(event, [this](const SubscriptionMessage& message) {
+                OnFileChanged(message.GetPathRef(FileSystemWatcher::FILE_MSG_ID));
+            }));
+        }
+
+        m_updateSubscription = Broadcaster::Instance().Subscribe(Events::EVENT_ON_ENGINE_UPDATE_ID, [this](auto&&) {
+            if (m_isReloadRequested.exchange(false)) {
+                Reload();
+            }
+        });
+    }
+
+    void LocalizationManager::OnFileChanged(const Path& path) {
+        if (path.GetExtensionView() != StringView("json")) {
+            return;
+        }
+
+        Path virtualPath = path;
+        VFS::Instance().UnResolvePath(virtualPath);
+        virtualPath.Normalize();
+
+        std::shared_lock lock(m_dataMutex);
+        if (virtualPath.ToStringView().contains(m_folder.ToStringView())) {
+            m_isReloadRequested = true;
+        }
+    }
 }

@@ -588,6 +588,16 @@ namespace SR_PLATFORM_NS {
         return SR_MATH_NS::UVector2();
     }
 
+    String GetSystemLanguage() {
+        for (auto&& name : { "LC_ALL", "LC_MESSAGES", "LANG" }) {
+            const char* value = std::getenv(name);
+            if (value && std::strlen(value) >= 2 && value[0] != 'C') {
+                return String(StringView(value, 2));
+            }
+        }
+        return String();
+    }
+
     double_t GetScreenDPI() {
         if (!gLinuxPlatformDisplayPtr) {
             gLinuxPlatformDisplayPtr = XOpenDisplay(nullptr);

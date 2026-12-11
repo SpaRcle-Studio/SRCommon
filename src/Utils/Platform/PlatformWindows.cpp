@@ -899,6 +899,14 @@ namespace SR_UTILS_NS::Platform {
         return SR_MATH_NS::UVector2(w, h);
     }
 
+    String GetSystemLanguage() {
+        char code[16] = {};
+        if (GetLocaleInfoA(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), LOCALE_SISO639LANGNAME, code, sizeof(code)) == 0) {
+            return String();
+        }
+        return String(code);
+    }
+
     double_t GetScreenDPI() {
         const HDC hdc = GetDC(NULL);
         const int32_t ret = GetDeviceCaps(hdc, LOGPIXELSX);
