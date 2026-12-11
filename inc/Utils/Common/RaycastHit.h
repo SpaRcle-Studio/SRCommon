@@ -21,6 +21,10 @@ namespace SR_UTILS_NS {
         /// @property
         uint64_t mask = 0xFFFFFFFFFFFFFFFF;
 
+        /// Объекты с тегом tag (TagManager) под маску не попадают
+        /// @method
+        void ExcludeTag(StringAtom tag);
+
         static LayerMask Any() {
             static LayerMask allMask = LayerMask();
             return allMask;

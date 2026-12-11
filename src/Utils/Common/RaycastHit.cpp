@@ -5,10 +5,15 @@
 #include <Utils/Common/RaycastHit.h>
 #include <Utils/ECS/SceneObject.h>
 #include <Utils/ECS/Component.h>
+#include <Utils/ECS/TagManager.h>
 
 #include <Codegen/RaycastHit.generated.hpp>
 
 namespace SR_UTILS_NS {
+    void LayerMask::ExcludeTag(StringAtom tag) {
+        mask &= ~TagManager::Instance().TagToMask(tag);
+    }
+
     SR_HTYPES_NS::Ref<Entity> RayCastHit::GetEntity() const {
         return SR_HTYPES_NS::Ref<Entity>(static_cast<Entity*>(pHandlerEntity));
     }
