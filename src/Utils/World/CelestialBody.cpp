@@ -114,27 +114,27 @@ namespace SR_UTILS_NS {
     }
 
     SR_MATH_NS::Vector3<double_t> CelestialBody::BodyToInertial(const SR_MATH_NS::Vector3<double_t>& vector, double_t time) const {
-        return RotateX(RotateY(vector, GetRotationAngle(time)), SR_RAD(m_axialTilt));
+        return RotateY(RotateX(RotateY(vector, GetRotationAngle(time)), SR_RAD(m_axialTilt)), GetPrecessionAngle(time));
     }
 
     SR_MATH_NS::Vector3<double_t> CelestialBody::InertialToBody(const SR_MATH_NS::Vector3<double_t>& vector, double_t time) const {
-        return RotateY(RotateX(vector, -SR_RAD(m_axialTilt)), -GetRotationAngle(time));
+        return RotateY(RotateX(RotateY(vector, -GetPrecessionAngle(time)), -SR_RAD(m_axialTilt)), -GetRotationAngle(time));
     }
 
     SR_MATH_NS::FVector4 CelestialBody::GetBodyToInertialQuaternion(double_t time) const {
         const double_t halfTilt = SR_RAD(m_axialTilt) * 0.5;
-        const double_t halfRotation = GetRotationAngle(time) * 0.5;
+        /// Произведение поворотов Y(прецессия) * X(наклон) * Y(вращение): углы вокруг Y входят суммой и разностью
+        const double_t halfSum = (GetPrecessionAngle(time) + GetRotationAngle(time)) * 0.5;
+        const double_t halfDifference = (GetPrecessionAngle(time) - GetRotationAngle(time)) * 0.5;
 
         const double_t sinX = std::sin(halfTilt);
         const double_t cosX = std::cos(halfTilt);
-        const double_t sinY = std::sin(halfRotation);
-        const double_t cosY = std::cos(halfRotation);
 
         return SR_MATH_NS::FVector4(
-            static_cast<float_t>(sinX * cosY),
-            static_cast<float_t>(cosX * sinY),
-            static_cast<float_t>(sinX * sinY),
-            static_cast<float_t>(cosX * cosY)
+            static_cast<float_t>(sinX * std::cos(halfDifference)),
+            static_cast<float_t>(cosX * std::sin(halfSum)),
+            static_cast<float_t>(-sinX * std::sin(halfDifference)),
+            static_cast<float_t>(cosX * std::cos(halfSum))
         );
     }
 
@@ -185,6 +185,31 @@ namespace SR_UTILS_NS {
         return 2.0 * SR_PI * std::sqrt(m_semiMajorAxis * m_semiMajorAxis * m_semiMajorAxis / pParent->GetGravitationalParameter());
     }
 
+    double_t CelestialBody::GetStarOrbitPeriod() const {
+        constexpr uint32_t maxDepth = 32;
+
+        const CelestialBody* pBody = this;
+        for (uint32_t depth = 0; depth < maxDepth; ++depth) {
+            auto&& pParent = pBody->GetParentBody();
+            if (!pParent || !pParent->GetParentBody()) {
+                break;
+            }
+            pBody = pParent;
+        }
+
+        return pBody->GetOrbitalPeriod();
+    }
+
+    double_t CelestialBody::GetSeasonPeriod() const {
+        const double_t frequency = std::abs(GetFrequency(GetStarOrbitPeriod()) - GetFrequency(m_precessionPeriod));
+        return frequency > 0.0 ? 1.0 / frequency : 0.0;
+    }
+
+    double_t CelestialBody::GetSolarDay() const {
+        const double_t frequency = std::abs(GetFrequency(m_rotationPeriod) - GetFrequency(GetStarOrbitPeriod()));
+        return frequency > 0.0 ? 1.0 / frequency : 0.0;
+    }
+
     SR_MATH_NS::FVector3 CelestialBody::GetBodyStarDirectionAt(double_t time) const {
         auto&& pStar = GetRootBody();
         if (pStar == this) {
@@ -215,12 +240,25 @@ namespace SR_UTILS_NS {
     }
 
     double_t CelestialBody::GetRotationAngle(double_t time) const {
-        if (SR_EQUALS(m_rotationPeriod, 0.0)) {
-            return SR_RAD(m_rotationPhase);
+        /// Период вращения - относительно звёзд, поэтому поворот самой оси из него вычитается
+        return GetPeriodicAngle(time, m_rotationPeriod) + SR_RAD(m_rotationPhase) - GetPrecessionAngle(time);
+    }
+
+    double_t CelestialBody::GetPrecessionAngle(double_t time) const {
+        return GetPeriodicAngle(time, m_precessionPeriod);
+    }
+
+    double_t CelestialBody::GetPeriodicAngle(double_t time, double_t period) {
+        if (SR_EQUALS(period, 0.0)) {
+            return 0.0;
         }
 
-        const double_t turns = time / m_rotationPeriod;
-        return (turns - std::floor(turns)) * 2.0 * SR_PI + SR_RAD(m_rotationPhase);
+        const double_t turns = time / period;
+        return (turns - std::floor(turns)) * 2.0 * SR_PI;
+    }
+
+    double_t CelestialBody::GetFrequency(double_t period) {
+        return SR_EQUALS(period, 0.0) ? 0.0 : 1.0 / period;
     }
 
     SR_MATH_NS::Vector3<double_t> CelestialBody::RotateX(const SR_MATH_NS::Vector3<double_t>& vector, double_t angle) {

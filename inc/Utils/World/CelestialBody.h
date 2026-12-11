@@ -63,6 +63,13 @@ namespace SR_UTILS_NS {
         /// Звездный период вращения, 0 - не вращается
         /// @method @evaluate
         SR_NODISCARD double_t GetRotationPeriod() const noexcept { return m_rotationPeriod; }
+        /// Период смены сезонов: обращение вокруг звезды относительно оси, которая сама поворачивается (precessionPeriod).
+        /// У спутника - год его планеты, 0 - сезоны не меняются
+        /// @method @evaluate
+        SR_NODISCARD double_t GetSeasonPeriod() const;
+        /// Средние солнечные сутки, 0 - звезда не восходит и не заходит
+        /// @method @evaluate
+        SR_NODISCARD double_t GetSolarDay() const;
         /// Направление от тела на звезду системы в осях тела (полюс +Y) на момент time, у звезды - ноль.
         /// Широта направления - склонение звезды (сезоны), долгота - местное время суток
         /// @method @evaluate
@@ -106,7 +113,17 @@ namespace SR_UTILS_NS {
         void UnregisterBody();
 
         SR_NODISCARD SR_MATH_NS::Vector3<double_t> GetAbsolutePosition(double_t time, uint32_t depth) const;
+        /// Поворот вокруг полюса, отсчитанный от направления наклона оси
         SR_NODISCARD double_t GetRotationAngle(double_t time) const;
+        /// Поворот направления наклона оси вокруг севера эклиптики
+        SR_NODISCARD double_t GetPrecessionAngle(double_t time) const;
+        /// Период обращения вокруг звезды: у спутника - период планеты
+        SR_NODISCARD double_t GetStarOrbitPeriod() const;
+
+        /// Угол поворота с периодом period (со знаком) на момент time, 0 - поворота нет
+        SR_NODISCARD static double_t GetPeriodicAngle(double_t time, double_t period);
+        /// Частота оборотов, 0 - поворота нет
+        SR_NODISCARD static double_t GetFrequency(double_t period);
 
         SR_NODISCARD static SR_MATH_NS::Vector3<double_t> RotateX(const SR_MATH_NS::Vector3<double_t>& vector, double_t angle);
         SR_NODISCARD static SR_MATH_NS::Vector3<double_t> RotateY(const SR_MATH_NS::Vector3<double_t>& vector, double_t angle);
@@ -144,6 +161,8 @@ namespace SR_UTILS_NS {
         double_t m_rotationPhase = 0.0;
         /// @property @group(Rotation) @tooltip(Tilt of the rotation axis from the ecliptic north (around X), degrees)
         double_t m_axialTilt = 0.0;
+        /// @property @group(Rotation) @tooltip(Period of the axis turn around the ecliptic north, seconds. Negative - against the orbital motion, seasons change faster than the orbit. The day length and the orbit stay the same. 0 - the axis does not turn)
+        double_t m_precessionPeriod = 0.0;
 
         /// @property @tooltip(Rotate the object so that its forward points from the body to the observer: a DirectionalLight on it shines from the body)
         bool m_orientToObserver = false;
