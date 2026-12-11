@@ -20,6 +20,7 @@
 #include <Utils/Serialization/SRASerialization.h>
 #include <Utils/FileSystem/FileSystem.h>
 #include <Utils/FileSystem/VFS.h>
+#include <Utils/Events/Broadcaster.h>
 
 #include <Enum/SceneLogicType.hpp>
 
@@ -333,6 +334,8 @@ namespace SR_WORLD_NS {
             SR_ERROR("Scene::SaveAt() : different extensions!\n\tSave path: {}\n\tScene path: {}", path, m_path);
             return false;
         }
+
+        Broadcaster::Instance().Broadcast(Events::EVENT_ON_BEFORE_SCENE_SAVE_ID);
 
         SRASerializer serializer;
         serializer.SetUseTabs(true);

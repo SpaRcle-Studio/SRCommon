@@ -485,25 +485,54 @@ namespace SR_UTILS_NS {
         SR_TRACY_ZONE;
         std::shared_lock lock(m_mountsMutex);
 
-        for (auto&& mount : m_mounts) {
-            if (mount.pBackend->IsApplicable(path)) {
-                auto&& realPath = mount.pBackend->GetRealPath();
-                if (path.starts_with(realPath)) {
-                    path.remove_prefix(realPath.size());
-                    if (!path.empty() && path.front() == '/') {
-                        path.remove_prefix(1);
-                    }
-                    if (!mount.pBackend->GetVirtualPath().empty()) {
-                        path.insert(0, mount.pBackend->GetVirtualPath());
-                        path.insert(mount.pBackend->GetVirtualPath().size(), "/");
-                    }
+        const VFSMount* pMount = nullptr;
+
+        /// реальные папки точек монтирования вложены друг в друга (пакеты лежат внутри папки данных пользователя):
+        /// абсолютный путь принадлежит точке с самой длинной совпадающей папкой, а не первой по приоритету
+        if (SR_PLATFORM_NS::IsAbsolutePath(path)) {
+            for (auto&& mount : m_mounts) {
+                const StringView realPath = mount.pBackend->GetRealPath();
+                if (realPath.empty() || !path.starts_with(realPath)) {
+                    continue;
                 }
-                return;
+                if (path.size() > realPath.size() && realPath.back() != '/' && path[realPath.size()] != '/') {
+                    continue;
+                }
+                if (!mount.pBackend->IsApplicable(path)) {
+                    continue;
+                }
+                if (!pMount || realPath.size() > pMount->pBackend->GetRealPath().size()) {
+                    pMount = &mount;
+                }
             }
         }
 
-        SR_ERROR("VFS::UnResolvePath() : no applicable backend found for path \"{}\"!", path);
-        path.clear();
+        if (!pMount) {
+            for (auto&& mount : m_mounts) {
+                if (mount.pBackend->IsApplicable(path)) {
+                    pMount = &mount;
+                    break;
+                }
+            }
+        }
+
+        if (!pMount) {
+            SR_ERROR("VFS::UnResolvePath() : no applicable backend found for path \"{}\"!", path);
+            path.clear();
+            return;
+        }
+
+        auto&& realPath = pMount->pBackend->GetRealPath();
+        if (path.starts_with(realPath)) {
+            path.remove_prefix(realPath.size());
+            if (!path.empty() && path.front() == '/') {
+                path.remove_prefix(1);
+            }
+            if (!pMount->pBackend->GetVirtualPath().empty()) {
+                path.insert(0, pMount->pBackend->GetVirtualPath());
+                path.insert(pMount->pBackend->GetVirtualPath().size(), "/");
+            }
+        }
     }
 
     void VFS::UnResolvePath(Path& path) const {

@@ -54,6 +54,8 @@ namespace SR_UTILS_NS {
             m_pWatcher->Unlock();
         }
 
+        SR_NODISCARD const Path& GetPath() const noexcept { return m_path; }
+
     private:
         FileSystemWatcher* m_pWatcher = nullptr;
         Path m_path;
@@ -73,6 +75,9 @@ namespace SR_UTILS_NS {
     FileSystemWatcher::~FileSystemWatcher() {
     #ifdef SR_EFSW_USE
         delete static_cast<efsw::FileWatcher*>(m_pImpl);
+        for (auto&& pListener : m_removedListeners) {
+            delete static_cast<FileSystemUpdateListener*>(pListener);
+        }
     #endif
     }
 
@@ -157,6 +162,25 @@ namespace SR_UTILS_NS {
             SRHalt("FileSystemWatcher::AddListener() : listener already exists!");
         }
         m_listeners[id] = pListener;
+    #endif
+    }
+
+    void FileSystemWatcher::RemoveListener(const Path& path) {
+        SR_TRACY_ZONE;
+
+    #ifdef SR_EFSW_USE
+        for (auto pIt = m_listeners.begin(); pIt != m_listeners.end(); ++pIt) {
+            auto&& pListener = static_cast<FileSystemUpdateListener*>(pIt->second);
+            if (pListener->GetPath() != path) {
+                continue;
+            }
+
+            static_cast<efsw::FileWatcher*>(m_pImpl)->removeWatch(static_cast<efsw::WatchID>(pIt->first));
+            /// поток efsw может быть внутри handleFileAction этого слушателя: удаляется вместе с FileWatcher
+            m_removedListeners.emplace_back(pListener);
+            m_listeners.erase(pIt);
+            return;
+        }
     #endif
     }
 

@@ -44,7 +44,9 @@ namespace SR_UTILS_NS {
         void Lock();
         void Unlock();
 
+        /// Папку можно добавить и после StartAsyncWatch
         void AddListener(const Path& path);
+        void RemoveListener(const Path& path);
 
         void OnEvent(Event&& event);
         Event& AddEmptyEvent();
@@ -53,6 +55,7 @@ namespace SR_UTILS_NS {
         RawPointerHolder<SubscriptionMessage> m_messageCache;
         void* m_pImpl = nullptr;
         Map<uint64_t, void*> m_listeners;
+        Vector<void*> m_removedListeners;
         bool m_isAsyncWatchingActive = false;
         std::recursive_mutex m_mutex;
         uint32_t m_usedEvents = 0;
