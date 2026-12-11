@@ -22,7 +22,8 @@ namespace SR_UTILS_NS {
         ErrorWarnAsAssert  = 1 << 5,
         DisableEditor      = 1 << 6,
         NoGpuAssist        = 1 << 7,
-        NoSystemInput      = 1 << 8
+        NoSystemInput      = 1 << 8,
+        Mute               = 1 << 9
     );
 
     SR_ENUM_NS_STRUCT_T(CLIOptions, uint32_t,
