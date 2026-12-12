@@ -51,6 +51,7 @@ namespace SR_UTILS_NS {
         info.isAbstract |= pMeta->IsAbstract();
 
         m_nameTypeId[StringView(typeIdName)] = name;
+        ++m_revision;
 
         return true;
     }
@@ -75,6 +76,7 @@ namespace SR_UTILS_NS {
         Reflection::UnregisterObjectTypes(name);
 
         m_types.erase(pIt);
+        ++m_revision;
         return true;
     }
 

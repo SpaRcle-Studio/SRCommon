@@ -61,7 +61,6 @@ namespace SR_UTILS_NS::Reflection {
     }
 
     void Value::Destroy() {
-        SR_TRACY_ZONE_MAYBE_NO_INIT;
         if (m_typeInfo && !IsRef()) {
             m_typeInfo->DestructAt(m_storage.GetData());
         }

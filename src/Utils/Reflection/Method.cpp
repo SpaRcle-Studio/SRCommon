@@ -76,7 +76,6 @@ namespace SR_UTILS_NS::Reflection {
 
 
     void Method::InvokeRaw(Owner& owner, void* const* pArgs, void* pReturn) const {
-        SR_TRACY_ZONE;
         m_pThunk(owner, pArgs, pReturn);
     }
 

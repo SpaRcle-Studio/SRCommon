@@ -95,6 +95,8 @@ namespace SR_UTILS_NS {
         SR_NODISCARD const TypeInfo* GetTypeInfo(SR_UTILS_NS::StringAtom name) const noexcept;
         void ForEachClassInModule(SR_UTILS_NS::StringAtom moduleName, const SR_HTYPES_NS::Function<void(const SRClassMeta*)>& func) const noexcept;
         void ForEachClass(const SR_HTYPES_NS::Function<void(const SRClassMeta*)>& func) const noexcept;
+        /// Меняется при регистрации и снятии типов: мета снятого типа живёт в выгруженном модуле, кеш по ней устарел
+        SR_NODISCARD uint64_t GetRevision() const noexcept { return m_revision; }
 
     private:
         bool RegisterImpl(SR_UTILS_NS::StringAtom moduleName, MetaGetterT metaGetter, AllocatorT allocator, bool isAbstract, const char* typeIdName);
@@ -107,6 +109,7 @@ namespace SR_UTILS_NS {
     private:
         SR_HTYPES_NS::FlatHashMap<StringView, StringAtom> m_nameTypeId;
         SR_HTYPES_NS::FlatHashMap<SR_UTILS_NS::StringAtom, TypeInfo> m_types;
+        uint64_t m_revision = 0;
         bool m_logRegistration = false;
 
     };
