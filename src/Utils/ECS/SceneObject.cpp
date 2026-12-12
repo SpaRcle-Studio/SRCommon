@@ -818,6 +818,8 @@ namespace SR_UTILS_NS {
     void SceneObject::OnPostLoad() {
         for (auto&& pChild : m_children) {
             pChild->SetParent(StaticPointerCast<SceneObject>(GetThis()));
+            /// OnRootRegistered не спускается ниже объекта со своим слоем: дети префаба с явным слоем получают его здесь
+            pChild->OnParentLayerChanged();
         }
         Super::OnPostLoad();
     }
