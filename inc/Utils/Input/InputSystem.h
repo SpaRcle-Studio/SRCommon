@@ -59,6 +59,8 @@ namespace SR_UTILS_NS {
 
         /// @method @evaluate
         SR_NODISCARD SR_MATH_NS::FVector2 GetMouseDrag();
+        /// Сдвиг курсора в пикселях экрана, без приведения к 96 DPI (перемещение окон, события виджетов)
+        SR_NODISCARD SR_MATH_NS::FVector2 GetMouseDragPixels() const noexcept { return m_mouseDragPixels; }
         /// @method @evaluate
         SR_NODISCARD SR_MATH_NS::FVector2 GetMousePos() const;
         /// @method @evaluate
@@ -149,6 +151,8 @@ namespace SR_UTILS_NS {
         uint64_t m_updateIndex = 0;
 
         SR_MATH_NS::FVector2 m_mouseDrag;
+        SR_MATH_NS::FVector2 m_mouseDragPixels;
+        float_t m_mouseDragDPIScale = 0.f;
         SR_MATH_NS::FVector2 m_mouse;
         SR_MATH_NS::FVector2 m_mousePrev;
         SR_MATH_NS::FVector2 m_mouseScroll;

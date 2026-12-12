@@ -450,6 +450,15 @@ namespace SR_UTILS_NS::Platform {
         AddVectoredExceptionHandler(1, SRHeapCorruptionHandler);
         SetPriorityClass(GetCurrentProcess(), REALTIME_PRIORITY_CLASS);
 
+        /// Должно быть до создания первого окна процесса, иначе Windows растягивает окна как DPI-unaware.
+        /// Функция и DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4) недоступны в заголовках при версии Windows этого модуля.
+        if (const HMODULE hUser32 = GetModuleHandleW(L"user32.dll")) {
+            auto&& pSetDpiAwarenessContext = reinterpret_cast<BOOL(WINAPI*)(HANDLE)>(GetProcAddress(hUser32, "SetProcessDpiAwarenessContext"));
+            if (pSetDpiAwarenessContext && !pSetDpiAwarenessContext(reinterpret_cast<HANDLE>(-4)) && GetLastError() != ERROR_ACCESS_DENIED) {
+                SR_PLATFORM_NS::WriteConsoleLog("Platform::InitializePlatform() : failed to set DPI awareness, error: {}\n"_format(GetLastError()));
+            }
+        }
+
         HKEY hKey = nullptr;
         constexpr const wchar_t* subKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\ComDlg32\\LastVisitedPidlMRU";
         const LSTATUS openResult = RegOpenKeyExW(HKEY_CURRENT_USER, subKey, 0, KEY_QUERY_VALUE | KEY_SET_VALUE, &hKey);

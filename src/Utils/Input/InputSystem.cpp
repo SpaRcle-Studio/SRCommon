@@ -126,6 +126,18 @@ namespace SR_UTILS_NS {
             m_mouseDrag = IsSystemInputActive() ? (m_mouse - m_mousePrev) : SR_MATH_NS::FVector2(0, 0);
         }
 
+        m_mouseDragPixels = m_mouseDrag;
+
+    #ifdef SR_WIN32
+        /// Позиция курсора в физических пикселях: сдвиг приводится к 96 DPI, иначе чувствительность обзора растёт с масштабом экрана.
+        /// Системный DPI процесса не меняется до перезахода в систему.
+        if (m_mouseDragDPIScale <= 0.f) {
+            const double_t dpi = SR_PLATFORM_NS::GetScreenDPI();
+            m_mouseDragDPIScale = dpi > 0.0 ? static_cast<float_t>(96.0 / dpi) : 1.f;
+        }
+        m_mouseDrag = m_mouseDrag * m_mouseDragDPIScale;
+    #endif
+
         m_mouseDrag += m_virtualMouseDrag;
         m_virtualMouseDrag = SR_MATH_NS::FVector2(0, 0);
 
