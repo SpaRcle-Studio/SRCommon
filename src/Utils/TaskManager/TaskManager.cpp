@@ -160,7 +160,7 @@ namespace SR_UTILS_NS {
         uint32_t threadCount = 1;
     #ifdef SR_THREADS_ALLOWED
         const uint32_t coreCount = std::thread::hardware_concurrency();
-        threadCount = coreCount > 2 ? SR_MIN(coreCount - 2, 4u) : 1;
+        threadCount = coreCount > 2 ? SR_CLAMP(coreCount / 2, SR_MIN(coreCount - 2, 4u), 8u) : 1;
     #endif
 
         SR_INFO("TaskManager::InitSingleton() : run {} task manager threads...", threadCount);
@@ -181,6 +181,9 @@ namespace SR_UTILS_NS {
 
                 SR_TRACY_ZONE_N("TaskManager");
 
+                /// до чтения списка задач: иначе задача, добавленная перед ожиданием, не разбудит поток
+                const uint64_t revision = m_revision.load();
+
                 bool isEmpty = false;
                 {
                     SR_LOCK_GUARD;
@@ -189,7 +192,7 @@ namespace SR_UTILS_NS {
 
                 if (isEmpty) {
                     SR_TRACY_ZONE_COLOR(0x000088);
-                    SR_PLATFORM_NS::Sleep(5);
+                    WaitTasksChanged(revision);
                     return true;
                 }
 
@@ -227,13 +230,8 @@ namespace SR_UTILS_NS {
                             }
                         }
 
-                        if (highestPriority == TaskPriority::Unknown) {
-                            m_delayedTasks.clear();
-                            return true;
-                        }
-
                         for (auto&& pTask : m_tasks) {
-                            if (pTask->IsWaiting() && pTask->GetPriority() == highestPriority && !m_delayedTasks.count(pTask.get()) &&
+                            if (highestPriority != TaskPriority::Unknown && pTask->IsWaiting() && pTask->GetPriority() == highestPriority && !m_delayedTasks.count(pTask.get()) &&
                                 !m_runningTasks.count(pTask.get()) && (canRunDiscardable || pTask->GetPriority() != TaskPriority::Discardable)) {
                                 pTaskWithHighestPriority = pTask;
                                 break;
@@ -260,14 +258,18 @@ namespace SR_UTILS_NS {
                         else if (!pTaskWithHighestPriority->IsStopped()) {
                             SRHalt("TaskManager::InitSingleton() : task is completed, but not found in the list of tasks!");
                         }
+                        NotifyTasksChanged();
                     }
                     else {
                         m_delayedTasks.insert(pTaskWithHighestPriority.get());
                     }
                 }
                 else {
-                    SR_LOCK_GUARD;
-                    m_delayedTasks.clear();
+                    {
+                        SR_LOCK_GUARD;
+                        m_delayedTasks.clear();
+                    }
+                    WaitTasksChanged(revision);
                 }
 
                 return true;
@@ -282,6 +284,28 @@ namespace SR_UTILS_NS {
         m_isInited.store(true);
 
         Singleton::InitSingleton();
+    }
+
+    void TaskManager::NotifyTasksChanged() {
+    #ifdef SR_THREADS_ALLOWED
+        {
+            std::lock_guard lock(m_revisionMutex);
+            ++m_revision;
+        }
+        m_revisionCondition.notify_all();
+    #endif
+    }
+
+    void TaskManager::WaitTasksChanged(uint64_t revision) {
+    #ifdef SR_THREADS_ALLOWED
+        std::unique_lock lock(m_revisionMutex);
+        m_revisionCondition.wait_for(lock, std::chrono::milliseconds(5), [this, revision]() {
+            return m_revision.load() != revision;
+        });
+    #else
+        SR_UNUSED_VARIABLE(revision);
+        SR_PLATFORM_NS::Sleep(5);
+    #endif
     }
 
     TaskManager::TaskId TaskManager::ExecuteAsync(const SR_HTYPES_NS::Function<void(Task::AtomicState&)>& function, TaskPriority priority) {
@@ -299,6 +323,7 @@ namespace SR_UTILS_NS {
         pTask->SetId(uniqueId);
         m_ids.insert(uniqueId);
         m_tasks.emplace_back(pTask);
+        NotifyTasksChanged();
 
         return uniqueId;
     }
@@ -318,6 +343,7 @@ namespace SR_UTILS_NS {
         pTask->SetId(uniqueId);
         m_ids.insert(uniqueId);
         m_tasks.emplace_back(pTask);
+        NotifyTasksChanged();
 
         return uniqueId;
     }
@@ -483,7 +509,11 @@ namespace SR_UTILS_NS {
             goto retry;
         }
 
-        while (IsActive(taskId)) {
+        for (;;) {
+            const uint64_t revision = m_revision.load();
+            if (!IsActive(taskId)) {
+                break;
+            }
             if (SR_PLATFORM_NS::IsSupportThreads()) {
                 SR_LOCK_GUARD;
                 for (auto&& pTask : m_tasks) {
@@ -505,7 +535,7 @@ namespace SR_UTILS_NS {
                 }
             }
             if (SR_PLATFORM_NS::IsSupportThreads()) {
-                SR_PLATFORM_NS::Sleep(5);
+                WaitTasksChanged(revision);
             }
             else {
                 SR_HTYPES_NS::Thread::Factory::Instance().ManuallyUpdateThreads();

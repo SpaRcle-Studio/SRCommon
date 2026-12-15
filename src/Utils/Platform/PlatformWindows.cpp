@@ -58,6 +58,29 @@ namespace SR_UTILS_NS::Platform {
         return stream.is_open();
     }
 
+    Path::Type GetPathType(StringView path) {
+        SR_TRACY_ZONE;
+
+        if (path.size() < 2 || path[1] != ':') {
+            return Path::Type::Undefined;
+        }
+
+        /// Кодировка узких путей - как у функций CRT, которыми открываются файлы: она зависит от локали
+        const UINT codePage = ___lc_codepage_func() == CP_UTF8 ? CP_UTF8 : CP_ACP;
+
+        std::array<wchar_t, 1024> widePath;
+        if (!MultiByteToWideChar(codePage, 0, path.data(), -1, widePath.data(), static_cast<int32_t>(widePath.size()))) {
+            return Path::Type::Undefined;
+        }
+
+        const DWORD attributes = GetFileAttributesW(widePath.data());
+        if (attributes == INVALID_FILE_ATTRIBUTES) {
+            return Path::Type::Undefined;
+        }
+
+        return (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ? Path::Type::Folder : Path::Type::File;
+    }
+
     bool FlushFileToDisk(StringView path) {
         const String physicalPath(path);
         const int32_t size = MultiByteToWideChar(CP_UTF8, 0, physicalPath.c_str(), -1, nullptr, 0);

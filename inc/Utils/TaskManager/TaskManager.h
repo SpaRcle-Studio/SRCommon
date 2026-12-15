@@ -90,8 +90,14 @@ namespace SR_UTILS_NS {
         SR_NODISCARD uint64_t GetUniqueId() const;
         void OnSingletonDestroy() override;
         void InitSingleton() override;
+        void NotifyTasksChanged();
+        /// Ждет изменения списка задач после revision, но не дольше нескольких миллисекунд
+        void WaitTasksChanged(uint64_t revision);
 
     private:
+        std::mutex m_revisionMutex;
+        std::condition_variable m_revisionCondition;
+        std::atomic<uint64_t> m_revision = 0;
         Vector<Function<void()>> m_nextFrameTasks;
         Vector<SR_HTYPES_NS::Thread::Ptr> m_threads;
         std::atomic<bool> m_isRun = false;

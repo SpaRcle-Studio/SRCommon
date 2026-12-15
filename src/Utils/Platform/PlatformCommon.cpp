@@ -339,21 +339,17 @@ namespace SR_PLATFORM_NS {
     }
 #endif
 
-#if !defined(SR_ANDROID)
+#if !defined(SR_ANDROID) && !defined(SR_WIN32)
     Path::Type GetPathType(StringView path) {
         SR_TRACY_ZONE;
 
-    #ifdef SR_WIN32
-        if (path.size() < 2 || path[1] != ':') {
-            return Path::Type::Undefined;
-        }
-    #elif defined(SR_LINUX)
+    #if defined(SR_LINUX)
         if (path.empty() || path[0] != '/') {
             return Path::Type::Undefined;
         }
     #endif
 
-    #if defined(SR_MSVC) || defined (SR_LINUX) || defined(SR_EMSCRIPTEN)
+    #if defined (SR_LINUX) || defined(SR_EMSCRIPTEN)
         struct stat s{};
         if(stat(path.data(), &s) == 0) {
             if (s.st_mode & S_IFDIR) {
@@ -364,13 +360,6 @@ namespace SR_PLATFORM_NS {
         }
 
         return Path::Type::Undefined;
-    #elif defined(SR_WIN32)
-        DWORD attrib = GetFileAttributes(path.data());
-
-        if ((attrib & FILE_ATTRIBUTE_DIRECTORY) != 0)
-            return Path::Type::Folder;
-
-        return Path::Type::File;
     #else
         SRHalt("Unsupported OS!");
         return Path::Type::Undefined;
