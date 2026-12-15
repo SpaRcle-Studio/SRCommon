@@ -192,7 +192,7 @@ namespace SR_UTILS_NS {
 
                 if (isEmpty) {
                     SR_TRACY_ZONE_COLOR(0x000088);
-                    WaitTasksChanged(revision);
+                    WaitTasksChanged(revision, 250);
                     return true;
                 }
 
@@ -269,7 +269,7 @@ namespace SR_UTILS_NS {
                         SR_LOCK_GUARD;
                         m_delayedTasks.clear();
                     }
-                    WaitTasksChanged(revision);
+                    WaitTasksChanged(revision, 5);
                 }
 
                 return true;
@@ -296,15 +296,15 @@ namespace SR_UTILS_NS {
     #endif
     }
 
-    void TaskManager::WaitTasksChanged(uint64_t revision) {
+    void TaskManager::WaitTasksChanged(uint64_t revision, uint32_t timeoutMilliseconds) {
     #ifdef SR_THREADS_ALLOWED
         std::unique_lock lock(m_revisionMutex);
-        m_revisionCondition.wait_for(lock, std::chrono::milliseconds(5), [this, revision]() {
+        m_revisionCondition.wait_for(lock, std::chrono::milliseconds(timeoutMilliseconds), [this, revision]() {
             return m_revision.load() != revision;
         });
     #else
         SR_UNUSED_VARIABLE(revision);
-        SR_PLATFORM_NS::Sleep(5);
+        SR_PLATFORM_NS::Sleep(timeoutMilliseconds);
     #endif
     }
 
@@ -359,6 +359,7 @@ namespace SR_UTILS_NS {
 
     void TaskManager::OnSingletonDestroy() {
         m_isRun = false;
+        NotifyTasksChanged();
 
         SR_LOG("TaskManager::OnSingletonDestroy() : stopping task manager...");
 
@@ -535,7 +536,7 @@ namespace SR_UTILS_NS {
                 }
             }
             if (SR_PLATFORM_NS::IsSupportThreads()) {
-                WaitTasksChanged(revision);
+                WaitTasksChanged(revision, 5);
             }
             else {
                 SR_HTYPES_NS::Thread::Factory::Instance().ManuallyUpdateThreads();

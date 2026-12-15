@@ -620,6 +620,10 @@ namespace SR_PLATFORM_NS {
     void Sleep(uint64_t milliseconds) {
     }
 
+    bool SleepPrecise(uint64_t microseconds) {
+        return false;
+    }
+
     uint64_t GetProcessUsedMemory() {
         // Browser process RSS is unavailable; report the committed WASM heap capacity.
         return emscripten_get_heap_size();

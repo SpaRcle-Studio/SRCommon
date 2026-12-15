@@ -763,6 +763,37 @@ namespace SR_UTILS_NS::Platform {
         ::Sleep(static_cast<DWORD>(milliseconds));
     }
 
+    bool SleepPrecise(uint64_t microseconds) {
+        SR_TRACY_ZONE;
+
+        /// CREATE_WAITABLE_TIMER_HIGH_RESOLUTION есть не во всех SDK, до Windows 10 1803 таймер с ним не создаётся
+        constexpr DWORD highResolutionFlag = 0x00000002;
+
+        struct TimerHolder {
+            HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr, highResolutionFlag, TIMER_MODIFY_STATE | SYNCHRONIZE);
+
+            ~TimerHolder() {
+                if (handle) {
+                    CloseHandle(handle);
+                }
+            }
+        };
+
+        thread_local TimerHolder timer;
+        if (!timer.handle) {
+            return false;
+        }
+
+        /// Отрицательное значение - относительное время в единицах по 100 нс
+        LARGE_INTEGER dueTime;
+        dueTime.QuadPart = -static_cast<LONGLONG>(microseconds) * 10;
+        if (!SetWaitableTimer(timer.handle, &dueTime, 0, nullptr, nullptr, FALSE)) {
+            return false;
+        }
+
+        return WaitForSingleObject(timer.handle, INFINITE) == WAIT_OBJECT_0;
+    }
+
     uint64_t GetProcessUsedMemory() {
         SR_TRACY_ZONE;
 #ifdef SR_MINGW

@@ -128,6 +128,9 @@ namespace SR_UTILS_NS::Platform {
     SR_COMMON_DLL_API extern void PasteFilesFromClipboard(const SR_UTILS_NS::Path& topath);
     SR_COMMON_DLL_API extern void ClearClipboard();
     SR_COMMON_DLL_API extern void Sleep(uint64_t milliseconds);
+    /// Сон с точностью около полумиллисекунды: Sleep на Windows округляется до системного тика (до 15.6 мс).
+    /// false - точного таймера нет, поток не спал
+    SR_COMMON_DLL_API extern bool SleepPrecise(uint64_t microseconds);
     SR_COMMON_DLL_API extern void WriteConsoleLog(StringView msg);
     SR_COMMON_DLL_API extern void WriteConsoleError(StringView msg);
     SR_COMMON_DLL_API extern void WriteConsoleWarn(StringView msg);

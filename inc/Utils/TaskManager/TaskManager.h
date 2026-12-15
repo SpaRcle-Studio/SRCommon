@@ -91,8 +91,8 @@ namespace SR_UTILS_NS {
         void OnSingletonDestroy() override;
         void InitSingleton() override;
         void NotifyTasksChanged();
-        /// Ждет изменения списка задач после revision, но не дольше нескольких миллисекунд
-        void WaitTasksChanged(uint64_t revision);
+        /// Ждет изменения списка задач после revision, но не дольше timeoutMilliseconds
+        void WaitTasksChanged(uint64_t revision, uint32_t timeoutMilliseconds);
 
     private:
         std::mutex m_revisionMutex;

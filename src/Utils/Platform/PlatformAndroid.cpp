@@ -211,6 +211,11 @@ namespace SR_UTILS_NS::Platform {
         usleep(milliseconds * 1000);
     }
 
+    bool SleepPrecise(uint64_t microseconds) {
+        std::this_thread::sleep_for(std::chrono::microseconds(microseconds));
+        return true;
+    }
+
     uint64_t GetProcessUsedMemory() {
         FILE* pStatusFile = fopen("/proc/self/status", "r");
         if (!pStatusFile) {
