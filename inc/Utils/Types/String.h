@@ -115,7 +115,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD SizeType find_first_of(char c, SizeType pos = 0) const;
         SR_NODISCARD SizeType find_first_of(StringView str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find_last_of(char c, SizeType pos = npos) const;
-        SR_NODISCARD SizeType find_last_of(StringView str, SizeType pos = 0) const;
+        SR_NODISCARD SizeType find_last_of(StringView str, SizeType pos = npos) const;
 
         SR_NODISCARD const char* begin() const;
         SR_NODISCARD const char* end() const;
@@ -161,6 +161,7 @@ namespace SR_UTILS_NS {
 
     private:
         void Deallocate();
+        SR_NODISCARD bool IsOwnData(const char* str) const noexcept;
 
     private:
         char* m_data = nullptr;
@@ -233,6 +234,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD const char& front() const;
         SR_NODISCARD StringView substr(SizeType pos, SizeType count = npos) const;
 
+        /// Only a prefix or a suffix can be erased: the view does not own the characters.
         StringView& erase(SizeType pos, SizeType count = npos);
 
         SR_NODISCARD char operator[](size_t index) const;
@@ -246,7 +248,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD SizeType find(const String& str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find(char c, SizeType pos = 0) const;
         SR_NODISCARD SizeType find_last_of(char c, SizeType pos = npos) const;
-        SR_NODISCARD SizeType find_last_of(StringView str, SizeType pos = 0) const;
+        SR_NODISCARD SizeType find_last_of(StringView str, SizeType pos = npos) const;
         SR_NODISCARD bool contains(StringView str) const;
         SR_NODISCARD bool ends_with(StringView str) const;
         SR_NODISCARD bool starts_with(StringView str) const;

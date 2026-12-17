@@ -13,6 +13,54 @@ namespace SR_UTILS_NS {
     namespace Details {
         SR_COMMON_DLL_API extern void StringFormatError(StringView msg, bool breakPoint);
         SR_COMMON_DLL_API uint64_t StringFormatHashStrView(std::string_view sv);
+
+        /// A negative number wraps around for an unsigned T, as in strtoul. Characters after the number are ignored.
+        template<typename T> SR_NODISCARD bool ParseInteger(StringView str, T& result) {
+            const char* pBegin = str.data();
+            const char* pEnd = pBegin + str.size();
+
+            while (pBegin != pEnd && std::isspace(static_cast<unsigned char>(*pBegin))) {
+                ++pBegin;
+            }
+
+            if (pBegin != pEnd && *pBegin == '+') {
+                ++pBegin;
+            }
+
+            if constexpr (std::is_unsigned_v<T>) {
+                if (pBegin != pEnd && *pBegin == '-') {
+                    int64_t negative = 0;
+                    if (std::from_chars(pBegin, pEnd, negative).ec != std::errc()) {
+                        return false;
+                    }
+                    result = static_cast<T>(negative);
+                    return true;
+                }
+            }
+
+            return std::from_chars(pBegin, pEnd, result).ec == std::errc();
+        }
+
+        /// strtod needs a null-terminated string, libstdc++ and NDK have no from_chars for floating point numbers.
+        template<typename T> SR_NODISCARD bool ParseFloatingPoint(StringView str, T& result) {
+            char buffer[128];
+            const SizeType size = SR_MIN(str.size(), static_cast<SizeType>(sizeof(buffer) - 1));
+            if (size == 0) {
+                return false;
+            }
+
+            std::memcpy(buffer, str.data(), size);
+            buffer[size] = '\0';
+
+            char* pParsedEnd = nullptr;
+            if constexpr (std::is_same_v<T, float>) {
+                result = std::strtof(buffer, &pParsedEnd);
+            }
+            else {
+                result = static_cast<T>(std::strtod(buffer, &pParsedEnd));
+            }
+            return pParsedEnd != buffer;
+        }
     }
 
     static SR_INLINE double_t ParseDouble(std::string_view sv) {
@@ -218,29 +266,21 @@ namespace SR_UTILS_NS {
             else if constexpr (std::is_same<T, uint8_t>()) {
                 return static_cast<uint8_t>(str.front());
             }
-            else if constexpr (std::is_same<T, int16_t>()) {
-                return static_cast<T>(std::stoi(str.data()));
+            else if constexpr (std::is_integral_v<T>) {
+                T result = 0;
+                if (!Details::ParseInteger<T>(str, result)) {
+                    Details::StringFormatError("LexicalCast() : failed to cast!\n", true);
+                    return T();
+                }
+                return result;
             }
-            else if constexpr (std::is_same<T, uint16_t>()) {
-                return static_cast<uint16_t>(std::stoi(str.data()));
-            }
-            else if constexpr (std::is_same<T, int32_t>()) {
-                return std::stoi(str.data());
-            }
-            else if constexpr (std::is_same<T, int64_t>()) {
-                return std::stoll(str.data());
-            }
-            else if constexpr (std::is_same<T, uint32_t>()) {
-                return static_cast<uint32_t>(std::stoi(str.data()));
-            }
-            else if constexpr (std::is_same<T, uint64_t>()) {
-                return static_cast<uint64_t>(std::stoll(str.data()));
-            }
-            else if constexpr (std::is_same<T, float_t>() || std::is_same<T, float>()) {
-                return std::stof(str.data());
-            }
-            else if constexpr (std::is_same<T, double_t>() || std::is_same<T, double>() || std::is_same<T, Math::Unit>()) {
-                return std::stod(str.data());
+            else if constexpr (std::is_floating_point_v<T>) {
+                T result = 0;
+                if (!Details::ParseFloatingPoint<T>(str, result)) {
+                    Details::StringFormatError("LexicalCast() : failed to cast!\n", true);
+                    return T();
+                }
+                return result;
             }
             else if constexpr (std::is_same<T, SR_MATH_NS::FColor>()) {
                 if (str.empty()) {

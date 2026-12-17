@@ -686,14 +686,14 @@ namespace SR_PLATFORM_NS {
         const pthread_t thread = reinterpret_cast<pthread_t>(nativeHandle);
         pid_t threadId = -1;
 
-    #if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
+    #if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 42))
         threadId = pthread_gettid_np(thread);
     #else
         if (pthread_equal(thread, pthread_self())) {
             threadId = static_cast<pid_t>(syscall(SYS_gettid));
         }
         else {
-            SR_WARN("Platform::SetThreadPriority() : setting another thread's priority requires glibc 2.34 or newer!");
+            SR_WARN("Platform::SetThreadPriority() : setting another thread's priority requires glibc 2.42 or newer!");
             return;
         }
     #endif

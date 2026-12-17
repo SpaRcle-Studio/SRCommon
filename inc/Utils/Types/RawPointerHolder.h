@@ -14,6 +14,7 @@ namespace SR_UTILS_NS {
         using CopyFn = T*(*)(const T&);
     public:
         RawPointerHolder() = default;
+        RawPointerHolder(std::nullptr_t) noexcept { } /// NOLINT
 
         template<typename Y> RawPointerHolder(Y* ptr)
             : m_ptr(ptr)
@@ -66,7 +67,7 @@ namespace SR_UTILS_NS {
                 if (m_deleter && m_ptr) {
                     m_deleter(m_ptr);
                 }
-                m_ptr = (other.m_ptr && other.m_copier) ? m_copier(*other.m_ptr) : nullptr;
+                m_ptr = other.m_ptr ? other.m_copier(*other.m_ptr) : nullptr;
                 m_deleter = other.m_deleter;
                 m_copier = other.m_copier;
             }
@@ -133,6 +134,15 @@ namespace SR_UTILS_NS {
             m_ptr = nullptr;
             m_deleter = nullptr;
             m_copier = nullptr;
+        }
+
+        /// The caller becomes the owner, the deleter is not called.
+        SR_NODISCARD T* Release() noexcept {
+            T* ptr = m_ptr;
+            m_ptr = nullptr;
+            m_deleter = nullptr;
+            m_copier = nullptr;
+            return ptr;
         }
 
     private:

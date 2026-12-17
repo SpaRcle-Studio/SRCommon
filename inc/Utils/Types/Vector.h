@@ -150,6 +150,9 @@ namespace SR_UTILS_NS {
         SR_NODISCARD void* AllocateMemory(SizeType size) const;
         void FreeMemory(void* pData, SizeType size) const;
 
+        /// Reserves more than required, so that a series of small increases copies the elements amortized O(1) times.
+        void Grow(SizeType requiredCapacity);
+
     private:
         T* m_data = nullptr;
         SizeType m_size = 0;
@@ -244,26 +247,25 @@ namespace SR_UTILS_NS {
             return begin() + index;
         }
 
-        if (m_size + count > m_capacity) {
-            reserve(m_size + count);
-        }
+        /// value may be an element of this vector or have another type convertible to T
+        const T temp(std::forward<ValueType>(value));
+
+        Grow(m_size + count);
 
         T* data = static_cast<T*>(m_data);
 
         if constexpr (std::is_trivially_copyable_v<T>) {
             std::memmove(data + index + count, data + index, sizeof(T) * (m_size - index));
-            for (SizeType i = 0; i < count; ++i) {
-                std::memcpy((void*)(data + index + i), (void*)(&value), sizeof(T));
-            }
         }
         else {
             for (SizeType i = m_size; i > index; --i) {
                 new (data + i + count - 1) T(std::move(data[i - 1]));
                 data[i - 1].~T();
             }
-            for (SizeType i = 0; i < count; ++i) {
-                new (data + index + i) T(std::forward<ValueType>(value));
-            }
+        }
+
+        for (SizeType i = 0; i < count; ++i) {
+            new ((void*)(data + index + i)) T(temp);
         }
 
         m_size += count;
@@ -277,28 +279,23 @@ namespace SR_UTILS_NS {
             return begin() + index;
         }
 
-        if (m_size + count > m_capacity) {
-            reserve(m_size + count);
-        }
+        Grow(m_size + count);
 
         T* data = static_cast<T*>(m_data);
 
         if constexpr (std::is_trivially_copyable_v<T>) {
             std::memmove(data + index + count, data + index, sizeof(T) * (m_size - index));
-            for (SizeType i = 0; i < count; ++i) {
-                std::memcpy((void*)(data + index + i), (void*)(&(*pFirst)), sizeof(T));
-                ++pFirst;
-            }
         }
         else {
             for (SizeType i = m_size; i > index; --i) {
                 new (data + i + count - 1) T(std::move(data[i - 1]));
                 data[i - 1].~T();
             }
-            for (SizeType i = 0; i < count; ++i) {
-                new (data + index + i) T(*pFirst);
-                ++pFirst;
-            }
+        }
+
+        for (SizeType i = 0; i < count; ++i) {
+            new ((void*)(data + index + i)) T(*pFirst);
+            ++pFirst;
         }
 
         m_size += count;
@@ -339,7 +336,12 @@ namespace SR_UTILS_NS {
 
     template<typename T> template<typename... ValueType> T& Vector<T>::emplace_back(ValueType &&... value) {
         if (m_size >= m_capacity) {
+            /// the arguments may refer to elements of this vector, reserve() destroys them
+            T temp(std::forward<ValueType>(value)...);
             reserve(m_capacity > 0 ? m_capacity * SR_VECTOR_REALLOCATE_MULTIPLIER : SR_VECTOR_INITIAL_CAPACITY);
+            new ((void*)(m_data + m_size)) T(std::move(temp));
+            ++m_size;
+            return back();
         }
 
         if constexpr (std::is_trivially_copyable_v<T>) {
@@ -466,6 +468,9 @@ namespace SR_UTILS_NS {
             return end();
         }
 
+        /// value may be an element of this vector or have another type convertible to T
+        T temp(std::forward<ValueType>(value));
+
         if (m_size >= m_capacity) {
             reserve(m_capacity > 0 ? m_capacity * SR_VECTOR_REALLOCATE_MULTIPLIER : SR_VECTOR_INITIAL_CAPACITY);
         }
@@ -474,14 +479,14 @@ namespace SR_UTILS_NS {
 
         if constexpr (std::is_trivially_copyable_v<T>) {
             std::memmove(data + index + 1, data + index, sizeof(T) * (m_size - index));
-            std::memcpy((void*)(data + index), (void*)(&value), sizeof(T));
+            std::memcpy((void*)(data + index), (void*)(&temp), sizeof(T));
         }
         else {
             for (SizeType i = m_size; i > index; --i) {
                 new (data + i) T(std::move(data[i - 1]));
                 data[i - 1].~T();
             }
-            new (data + index) T(std::forward<ValueType>(value));
+            new (data + index) T(std::move(temp));
         }
 
         ++m_size;
@@ -517,7 +522,12 @@ namespace SR_UTILS_NS {
 
     template<typename T> void Vector<T>::push_back(const T& value) {
         if (m_size >= m_capacity) {
+            /// value may be an element of this vector, reserve() destroys it
+            T temp(value);
             reserve(m_capacity > 0 ? m_capacity * SR_VECTOR_REALLOCATE_MULTIPLIER : SR_VECTOR_INITIAL_CAPACITY);
+            new ((void*)(m_data + m_size)) T(std::move(temp));
+            ++m_size;
+            return;
         }
 
         if (std::is_trivially_copyable_v<T>) {
@@ -531,7 +541,12 @@ namespace SR_UTILS_NS {
 
     template<typename T> void Vector<T>::push_back(T&& value) {
         if (m_size >= m_capacity) {
+            /// value may be an element of this vector, reserve() destroys it
+            T temp(std::move(value));
             reserve(m_capacity > 0 ? m_capacity * SR_VECTOR_REALLOCATE_MULTIPLIER : SR_VECTOR_INITIAL_CAPACITY);
+            new ((void*)(m_data + m_size)) T(std::move(temp));
+            ++m_size;
+            return;
         }
 
         if (std::is_trivially_copyable_v<T>) {
@@ -784,8 +799,13 @@ namespace SR_UTILS_NS {
     }
 
     template<typename T> void Vector<T>::resize(const SizeType newSize, const T& value) {
-        if (newSize > m_size) {
-            reserve(newSize);
+        if (newSize > m_capacity) {
+            /// value may be an element of this vector, Grow() destroys it
+            const T temp(value);
+            Grow(newSize);
+            ConstructRange(m_size, newSize, temp);
+        }
+        else if (newSize > m_size) {
             ConstructRange(m_size, newSize, value);
         }
         else if (newSize < m_size) {
@@ -796,13 +816,20 @@ namespace SR_UTILS_NS {
 
     template<typename T> void Vector<T>::resize(const SizeType newSize) {
         if (newSize > m_size) {
-            reserve(newSize);
+            Grow(newSize);
             ConstructRange(m_size, newSize);
         }
         else if (newSize < m_size) {
             DestructRange(newSize, m_size);
         }
         m_size = newSize;
+    }
+
+    template<typename T> void Vector<T>::Grow(const SizeType requiredCapacity) {
+        if (requiredCapacity > m_capacity) {
+            const SizeType grownCapacity = m_capacity * SR_VECTOR_REALLOCATE_MULTIPLIER;
+            reserve(requiredCapacity > grownCapacity ? requiredCapacity : grownCapacity);
+        }
     }
 
     template<typename T> void Vector<T>::reserve(const SizeType newCapacity) {
