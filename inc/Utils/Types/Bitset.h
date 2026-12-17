@@ -20,7 +20,7 @@ namespace SR_UTILS_NS {
 
     public:
         void SetAll() noexcept {
-            for (uint32_t i = 0; i < WORDS_COUNT; ++i) {
+            for (uint32_t i = 0; i + 1 < WORDS_COUNT; ++i) {
                 m_words[i] = ~Word(0);
             }
             m_words[WORDS_COUNT - 1] = LAST_WORD_MASK;
