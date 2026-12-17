@@ -19,7 +19,6 @@ namespace SR_UTILS_NS {
 
         StringAtom(StringHashInfo* pInfo); /// NOLINT
         StringAtom(const char* str); /// NOLINT
-        StringAtom(const std::string& str); /// NOLINT
         StringAtom(std::string_view str); /// NOLINT
         StringAtom(const String& str); /// NOLINT
         StringAtom(StringView str); /// NOLINT
@@ -29,12 +28,10 @@ namespace SR_UTILS_NS {
         operator std::string_view() const noexcept; /// NOLINT
         operator StringView() const noexcept; /// NOLINT
         bool operator==(const StringAtom& rhs) const noexcept;
-        bool operator==(const std::string& rhs) const noexcept;
         bool operator==(const std::string_view& rhs) const noexcept;
         bool operator==(const String& rhs) const noexcept;
         bool operator==(StringView rhs) const noexcept;
         bool operator==(const char* rhs) const noexcept;
-        StringAtom& operator=(const std::string& str);
         StringAtom& operator=(const String& str);
         StringAtom& operator=(const std::string_view& str);
         StringAtom& operator=(const StringView& str);
@@ -109,7 +106,6 @@ namespace SR_UTILS_NS {
         }
 
         return
-            std::is_same_v<T, volatile std::string> ||
             std::is_same_v<T, volatile std::string_view> ||
             std::is_same_v<T, volatile String> ||
             std::is_same_v<T, volatile StringView> ||

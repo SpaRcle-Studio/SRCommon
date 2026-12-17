@@ -26,10 +26,6 @@ namespace SR_UTILS_NS {
         : m_path(path)
     { }
 
-    Path::Path(const std::wstring& path)
-        : m_path(SR_WS2S(path))
-    { }
-
     Path::Path(SR_UTILS_NS::StringAtom stringAtom)
         : m_path(stringAtom.ToStringView())
     { }
@@ -354,15 +350,6 @@ namespace SR_UTILS_NS {
 
     bool Path::IsHidden() const {
         return Platform::FileIsHidden(GetNormalized());
-    }
-
-    std::wstring Path::ToUnicodeString() const {
-        return SR_S2WS(GetNormalized());
-    }
-
-    std::wstring Path::ToWinApiPath() const {
-        auto&& wstring = ToUnicodeString();
-        return SR_UTILS_NS::StringUtils::ReplaceAll<std::wstring>(wstring, L"/"sv, L"\\"sv);
     }
 
     bool Path::IsEmpty() const {

@@ -5,7 +5,6 @@
 #include <Utils/World/SceneLogic.h>
 
 #include <Utils/World/SceneDefaultLogic.h>
-#include <Utils/World/SceneCubeChunkLogic.h>
 #include <Utils/World/ScenePrefabLogic.h>
 
 #include <Codegen/SceneLogic.generated.hpp>

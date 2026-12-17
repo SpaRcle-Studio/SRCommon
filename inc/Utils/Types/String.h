@@ -28,11 +28,10 @@ namespace SR_UTILS_NS {
         String(const char* str, SizeType size, IAllocator* pAllocator);
         String(StringView str, IAllocator* pAllocator);
         String(const String& str, IAllocator* pAllocator);
-        String(const std::string& str, IAllocator* pAllocator);
         String(std::string_view str, IAllocator* pAllocator);
+        String(SizeType count, char fillChar);
 
         String(const char* str); /// NOLINT
-        String(const std::string& str); /// NOLINT
         String(std::string_view str); /// NOLINT
         String(StringAtom str); /// NOLINT
         String(const String& other); /// NOLINT
@@ -42,9 +41,7 @@ namespace SR_UTILS_NS {
         ~String();
 
         String& operator=(const char* str);
-        String& operator=(const std::string& str);
         String& operator=(std::string_view str);
-        String& operator=(std::string&& str) noexcept;
         String& operator=(const String& other);
         String& operator=(StringView str);
         String& operator=(StringAtom str);
@@ -57,12 +54,10 @@ namespace SR_UTILS_NS {
         String& operator+=(StringAtom rhs);
         String& operator+=(const char* rhs);
         String& operator+=(char rhs);
-        String& operator+=(const std::string& rhs);
         String& operator+=(std::string_view rhs);
 
         SR_NODISCARD String operator+(const String& rhs) const;
         SR_NODISCARD String operator+(const char* rhs) const;
-        SR_NODISCARD String operator+(const std::string& rhs) const;
         SR_NODISCARD String operator+(std::string_view rhs) const;
         SR_NODISCARD String operator+(StringView rhs) const;
 
@@ -72,14 +67,11 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool operator!=(const StringView& rhs) const noexcept;
         SR_NODISCARD bool operator==(const char* rhs) const noexcept;
         SR_NODISCARD bool operator!=(const char* rhs) const noexcept;
-        SR_NODISCARD bool operator==(const std::string& rhs) const noexcept;
-        SR_NODISCARD bool operator!=(const std::string& rhs) const noexcept;
         SR_NODISCARD bool operator==(std::string_view rhs) const noexcept;
         SR_NODISCARD bool operator!=(std::string_view rhs) const noexcept;
         SR_NODISCARD bool operator<(const String& other) const noexcept;
         SR_NODISCARD bool operator>(const String& other) const noexcept;
 
-        SR_NODISCARD operator std::string() const; /// NOLINT
         SR_NODISCARD operator std::string_view() const; /// NOLINT
         SR_NODISCARD operator StringView() const; /// NOLINT
 
@@ -128,7 +120,6 @@ namespace SR_UTILS_NS {
         String& append(const String& str);
         String& append(const StringView& str);
         String& append(const char* str);
-        String& append(const std::string& str);
         String& append(std::string_view str);
         String& append(char c);
         String& append(const char* str, SizeType count);
@@ -197,11 +188,6 @@ namespace SR_UTILS_NS {
             , m_size(size)
         { }
 
-        constexpr StringView(const std::string& str)
-            : m_data(str.data())
-            , m_size(static_cast<SizeType>(str.size()))
-        { }
-
         constexpr StringView(std::string_view str)
             : m_data(str.data())
             , m_size(static_cast<SizeType>(str.size()))
@@ -258,8 +244,6 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool operator!=(const StringView& rhs) const noexcept;
         SR_NODISCARD bool operator==(const char* rhs) const noexcept;
         SR_NODISCARD bool operator!=(const char* rhs) const noexcept;
-        SR_NODISCARD bool operator==(const std::string& rhs) const noexcept;
-        SR_NODISCARD bool operator!=(const std::string& rhs) const noexcept;
         SR_NODISCARD bool operator==(const String& rhs) const noexcept;
         SR_NODISCARD bool operator!=(const String& rhs) const noexcept;
         SR_NODISCARD bool operator==(std::string_view rhs) const noexcept;
@@ -303,7 +287,6 @@ namespace std {
 }
 
 SR_COMMON_DLL_API extern SR_UTILS_NS::String operator+(const char* lhs, const SR_UTILS_NS::String& rhs);
-SR_COMMON_DLL_API extern SR_UTILS_NS::String operator+(const std::string& lhs, const SR_UTILS_NS::String& rhs);
 SR_COMMON_DLL_API extern SR_UTILS_NS::String operator+(std::string_view lhs, const SR_UTILS_NS::String& rhs);
 
 template<> struct fmt::formatter<SR_UTILS_NS::String> {

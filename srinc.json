@@ -18,9 +18,6 @@
         "src/Utils/Platform/WindowsMemoryAllocationHooks.cpp",
         "src/Utils/Platform/PlatformEmscripten.cpp",
 
-        "src/Utils/ECS/EntityRefOld.cpp",
-        "src/Utils/World/Observer.cpp",
-        "src/Utils/World/Region.cpp",
-        "src/Utils/World/Chunk.cpp"
+        "src/Utils/ECS/EntityRefOld.cpp"
     ]
 }

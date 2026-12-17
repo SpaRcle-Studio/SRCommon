@@ -365,8 +365,8 @@ namespace SR_MATH_NS {
             return Quaternion::AngleAxis(angle, crossAxis);
         }
 
-        SR_NODISCARD std::string ToString() const {
-            return "(" + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(z) + ")";
+        SR_NODISCARD SR_UTILS_NS::String ToString() const {
+            return SR_FORMAT(std::is_floating_point_v<T> ? "({:f}, {:f}, {:f})" : "({}, {}, {})", x, y, z);
         }
 
         /// @script

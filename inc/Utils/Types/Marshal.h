@@ -108,7 +108,7 @@ namespace SR_HTYPES_NS {
             MarshalUtils::SaveShortString(*this, value.ToStringRef());
         }
         else if constexpr (IsStringV<T>) {
-            MarshalUtils::SaveShortString(*this, value);  //нужно вызывать Write<std::string>()
+            MarshalUtils::SaveShortString(*this, value);
         }
         else if constexpr (std::is_same_v<T, UnicodeString>) {
             MarshalUtils::SaveUnicodeString(*this, value);

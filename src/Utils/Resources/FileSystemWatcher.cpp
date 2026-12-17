@@ -157,7 +157,7 @@ namespace SR_UTILS_NS {
 
     #ifdef SR_EFSW_USE
         auto&& pListener = new FileSystemUpdateListener(this, path);
-        const efsw::WatchID id = static_cast<efsw::FileWatcher*>(m_pImpl)->addWatch(path.ToString(), pListener, true);
+        const efsw::WatchID id = static_cast<efsw::FileWatcher*>(m_pImpl)->addWatch(path.c_str(), pListener, true);
         if (m_listeners.find(id) != m_listeners.end()) {
             SRHalt("FileSystemWatcher::AddListener() : listener already exists!");
         }

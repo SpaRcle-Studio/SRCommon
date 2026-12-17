@@ -27,10 +27,6 @@ namespace SR_UTILS_NS {
         return Format(format_str.c_str(), std::forward<Args>(args)...);
     }
 
-    template <class... Args> SR_NODISCARD String Format(const std::string& format_str, Args&&... args) {
-        return Format(format_str.c_str(), std::forward<Args>(args)...);
-    }
-
     template <class... Args> SR_NODISCARD String Format(const String& format_str, Args&&... args) {
         return Format(format_str.c_str(), std::forward<Args>(args)...);
     }

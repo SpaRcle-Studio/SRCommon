@@ -23,10 +23,10 @@ bool ContainsTracyProcess()
 
     if (Process32FirstW(snapshot, &entry)) {
         do {
-            std::wstring name = entry.szExeFile;
-            std::wstring lowerName = name;
-            std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::towlower);
-            if (lowerName.find(L"tracy") != std::wstring::npos) {
+            for (wchar_t* pSymbol = entry.szExeFile; *pSymbol; ++pSymbol) {
+                *pSymbol = static_cast<wchar_t>(::towlower(*pSymbol));
+            }
+            if (::wcsstr(entry.szExeFile, L"tracy")) {
                 found = true;
                 break;
             }

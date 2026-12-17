@@ -17,10 +17,6 @@ namespace SR_UTILS_NS {
         : StringAtom(SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(str))
     { }
 
-    StringAtom::StringAtom(const std::string& str)
-        : StringAtom(SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(std::string_view(str)))
-    { }
-
     StringAtom::StringAtom(std::string_view str)
         : StringAtom(SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(str))
     { }
@@ -59,17 +55,8 @@ namespace SR_UTILS_NS {
         return m_info == rhs.m_info;
     }
 
-    bool StringAtom::operator==(const std::string& rhs) const noexcept {
-        return m_info != nullptr && m_info->data == rhs;
-    }
-
     bool StringAtom::operator==(const char* rhs) const noexcept {
         return m_info != nullptr && m_info->data == rhs;
-    }
-
-    StringAtom& StringAtom::operator=(const std::string& str) {
-        m_info = SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(std::string_view(str));
-        return *this;
     }
 
     StringAtom& StringAtom::operator=(const std::string_view& str) {

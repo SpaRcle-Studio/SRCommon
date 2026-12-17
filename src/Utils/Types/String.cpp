@@ -29,19 +29,15 @@ namespace SR_UTILS_NS {
         : String(str.m_data, str.m_size, pAllocator)
     { }
 
-    String::String(const std::string& str, IAllocator* pAllocator)
-        : String(str.data(), static_cast<SizeType>(str.size()), pAllocator)
-    { }
-
     String::String(std::string_view str, IAllocator* pAllocator)
         : String(str.data(), static_cast<SizeType>(str.size()), pAllocator)
     { }
 
-    String::String(const char* str)
-        : String(std::string_view(str))
-    { }
+    String::String(SizeType count, char fillChar) {
+        resize(count, fillChar);
+    }
 
-    String::String(const std::string& str)
+    String::String(const char* str)
         : String(std::string_view(str))
     { }
 
@@ -105,10 +101,6 @@ namespace SR_UTILS_NS {
         return *this = std::string_view(str);
     }
 
-    String& String::operator=(const std::string& str) {
-        return *this = std::string_view(str);
-    }
-
     String& String::operator=(std::string_view str) {
         if (IsOwnData(str.data())) {
             SubStrInPlace(static_cast<SizeType>(str.data() - m_data), static_cast<SizeType>(str.size()));
@@ -128,10 +120,6 @@ namespace SR_UTILS_NS {
 
     String& String::operator=(StringAtom str) {
         return *this = std::string_view(str.data(), str.size());
-    }
-
-    String& String::operator=(std::string&& str) noexcept {
-        return *this = std::string_view(str);
     }
 
     String& String::operator=(const String& other) {
@@ -169,7 +157,6 @@ namespace SR_UTILS_NS {
     String& String::operator+=(StringView rhs) { return *this += std::string_view(rhs.data(), rhs.size()); }
     String& String::operator+=(StringAtom rhs) { return *this += std::string_view(rhs.data(), rhs.size()); }
     String& String::operator+=(const char* rhs) { return *this += std::string_view(rhs); }
-    String& String::operator+=(const std::string& rhs) { return *this += std::string_view(rhs); }
     String& String::operator+=(const char rhs) {
         if (m_size + 1 > m_capacity) {
             reserve(SR_MAX(m_size + 1, m_capacity * 2));
@@ -183,7 +170,6 @@ namespace SR_UTILS_NS {
 
     String String::operator+(const String& rhs) const { return *this + std::string_view(rhs.m_data, rhs.m_size); }
     String String::operator+(const char* rhs) const { return *this + std::string_view(rhs); }
-    String String::operator+(const std::string& rhs) const { return *this + std::string_view(rhs); }
 
     String String::operator+(std::string_view rhs) const {
         if (m_size == 0) {
@@ -236,8 +222,6 @@ namespace SR_UTILS_NS {
         return m_size == 0 || memcmp(m_data, rhs, m_size) == 0;
     }
     bool String::operator!=(const char* rhs) const noexcept { return !(*this == rhs); }
-    bool String::operator==(const std::string& rhs) const noexcept { return *this == std::string_view(rhs); }
-    bool String::operator!=(const std::string& rhs) const noexcept { return !(*this == rhs); }
     bool String::operator==(std::string_view rhs) const noexcept {
         if (m_size != rhs.size()) {
             return false;
@@ -265,10 +249,6 @@ namespace SR_UTILS_NS {
             return dummy;
         }
         return m_data[index];
-    }
-
-    String::operator std::string() const {
-        return std::string(m_data ? m_data : "", m_size);
     }
 
     String::operator std::string_view() const {
@@ -375,7 +355,6 @@ namespace SR_UTILS_NS {
         char* newData = (char*)(m_allocator ? m_allocator->Allocate(newSize + 1) : SRMalloc(newSize + 1));
         if (m_data) {
             memcpy(newData, m_data, m_size);
-            newData[m_size] = '\0';
             if (m_allocator) {
                 m_allocator->Free(m_data, m_capacity + 1);
             }
@@ -383,6 +362,7 @@ namespace SR_UTILS_NS {
                 SRFree(m_data);
             }
         }
+        newData[m_size] = '\0';
         m_data = newData;
         m_capacity = newSize;
     }
@@ -394,9 +374,6 @@ namespace SR_UTILS_NS {
         return append(std::string_view(str.data(), str.size()));
     }
     String& String::append(const char* str) {
-        return append(std::string_view(str));
-    }
-    String& String::append(const std::string& str) {
         return append(std::string_view(str));
     }
 
@@ -853,8 +830,6 @@ namespace SR_UTILS_NS {
     bool StringView::operator!=(const StringView& rhs) const noexcept { return !(*this == rhs); }
     bool StringView::operator==(const char* rhs) const noexcept { return *this == std::string_view(rhs); }
     bool StringView::operator!=(const char* rhs) const noexcept { return !(*this == rhs); }
-    bool StringView::operator==(const std::string& rhs) const noexcept { return *this == std::string_view(rhs); }
-    bool StringView::operator!=(const std::string& rhs) const noexcept { return !(*this == rhs); }
     bool StringView::operator==(const String& rhs) const noexcept { return *this == std::string_view(rhs.data(), rhs.size()); }
     bool StringView::operator!=(const String& rhs) const noexcept { return !(*this == rhs); }
     bool StringView::operator==(std::string_view rhs) const noexcept { return *this == StringView(rhs); }
@@ -940,9 +915,6 @@ namespace SR_UTILS_NS {
 }
 
 SR_UTILS_NS::String operator+(const char* lhs, const SR_UTILS_NS::String& rhs) {
-    return SR_UTILS_NS::String(lhs) + rhs;
-}
-SR_UTILS_NS::String operator+(const std::string& lhs, const SR_UTILS_NS::String& rhs) {
     return SR_UTILS_NS::String(lhs) + rhs;
 }
 SR_UTILS_NS::String operator+(std::string_view lhs, const SR_UTILS_NS::String& rhs) {

@@ -44,7 +44,7 @@ namespace SR_UTILS_NS {
 
     #ifdef SR_DEBUG
         if (m_reserved.count(id)) {
-            SRHalt("EntityController::Reserve() : entity already reserved! Id: " + std::to_string(id));
+            SRHalt("EntityController::Reserve() : entity already reserved! Id: {}", id);
             return false;
         }
     #endif
@@ -59,7 +59,7 @@ namespace SR_UTILS_NS {
 
     #ifdef SR_DEBUG
         if (m_entities.count(id) != 0) {
-            SRHalt("EntityController::GetReserved() : entity is registered! Something went wrong... \n\tId: " + std::to_string(id));
+            SRHalt("EntityController::GetReserved() : entity is registered! Something went wrong... \n\tId: {}", id);
             return nullptr;
         }
     #endif
@@ -69,7 +69,7 @@ namespace SR_UTILS_NS {
             return allocator();
         }
 
-        SRHalt("Entity id isn't reserved! \n\tId: " + std::to_string(id));
+        SRHalt("Entity id isn't reserved! \n\tId: {}", id);
 
         return nullptr;
     }
@@ -100,7 +100,7 @@ namespace SR_UTILS_NS {
         id = Random::Instance().UInt64();
 
         if (m_entities.count(id) || m_reserved.count(id) || id == SR_INVALID_ENTITY_ID) {
-            SR_WARN("EntityController::Register() : collision detected! Id: " + std::to_string(id));
+            SR_WARN("EntityController::Register() : collision detected! Id: {}", id);
             goto retry;
         }
 
@@ -151,7 +151,7 @@ namespace SR_UTILS_NS {
             return true;
         }
 
-        SRHalt("Entity isn't reserved! Id: " + std::to_string(id));
+        SRHalt("Entity isn't reserved! Id: {}", id);
 
         return false;
     }

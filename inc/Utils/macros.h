@@ -226,7 +226,7 @@
 
 #define SR_FAST_CONSTRUCTOR SR_FORCE_INLINE SR_CONSTEXPR
 
-#define SR_MAKE_ASSERT_MSG(msg) (msg).append("\nFile: ").append(__FILE__).append("\nLine: ").append(std::to_string(__LINE__))
+#define SR_MAKE_ASSERT_MSG(msg) (msg).append("\nFile: " __FILE__ "\nLine: " SR_EXPAND_AND_STRINGIFY(__LINE__))
 
 #ifdef SR_USE_VULKAN
     #define VK_PROTOTYPES

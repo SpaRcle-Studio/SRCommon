@@ -3,6 +3,7 @@
 //
 
 #include <Utils/Network/IHTTPClient.h>
+#include <Utils/Common/StringUtils.h>
 
 #include <winhttp.h>
 
@@ -25,26 +26,15 @@ namespace SR_NETWORK_NS {
 
     };
 
-    std::wstring UTF8ToWide(std::string_view string) {
-        if (string.empty())
-            return {};
-        const int size = MultiByteToWideChar( CP_UTF8, 0, string.data(), static_cast<int>(string.size()), nullptr, 0);
-        if (size <= 0)
-            return {};
-        std::wstring result(size, L'\0');
-        MultiByteToWideChar( CP_UTF8, 0, string.data(), static_cast<int>(string.size()), result.data(), size);
+    SR_UTILS_NS::WideString UTF8ToWide(StringView string) {
+        SR_UTILS_NS::WideString result;
+        SR_UTILS_NS::StringUtils::Instance().ConvertToWideString(string.data(), static_cast<uint32_t>(string.size()), result);
         return result;
     }
 
-    String WideToUTF8(std::wstring_view string) {
-        if (string.empty())
-            return {};
-        const int size = WideCharToMultiByte( CP_UTF8, 0, string.data(), static_cast<int>(string.size()), nullptr, 0, nullptr, nullptr);
-        if (size <= 0)
-            return {};
+    String WideToUTF8(const wchar_t* pString, SizeType size) {
         String result;
-        result.resize(static_cast<SizeType>(size));
-        WideCharToMultiByte( CP_UTF8, 0, string.data(), static_cast<int>(string.size()), result.data(), size, nullptr, nullptr);
+        SR_UTILS_NS::StringUtils::Instance().ConvertToUTF8(pString, static_cast<uint32_t>(size), result);
         return result;
     }
 
@@ -69,7 +59,7 @@ namespace SR_NETWORK_NS {
             return false;
         }
 
-        const std::wstring url = UTF8ToWide(request.url);
+        const SR_UTILS_NS::WideString url = UTF8ToWide(request.url);
         if (url.empty()) {
             SR_ERROR("WindowsHTTPClient::Send() : url is empty!");
             return false;
@@ -88,14 +78,12 @@ namespace SR_NETWORK_NS {
             return false;
         }
 
-        std::wstring host(static_cast<size_t>(components.dwHostNameLength), L'\0');
-        std::wstring path(static_cast<size_t>(components.dwUrlPathLength), L'\0');
-        std::wstring extraInfo(static_cast<size_t>(components.dwExtraInfoLength), L'\0');
+        /// WinHTTP всегда пишет wchar_t, но без UNICODE wininet.h объявляет URL_COMPONENTS с полями char*.
+        auto&& pHostName = reinterpret_cast<const wchar_t*>(components.lpszHostName);
+        auto&& pUrlPath = reinterpret_cast<const wchar_t*>(components.lpszUrlPath);
+        auto&& pExtraInfo = reinterpret_cast<const wchar_t*>(components.lpszExtraInfo);
 
-        std::memcpy(host.data(), components.lpszHostName, components.dwHostNameLength * sizeof(wchar_t));
-        std::memcpy(path.data(), components.lpszUrlPath, components.dwUrlPathLength * sizeof(wchar_t));
-        std::memcpy(extraInfo.data(), components.lpszExtraInfo, components.dwExtraInfoLength * sizeof(wchar_t));
-
+        const SR_UTILS_NS::WideString host(pHostName, components.dwHostNameLength);
         if (host.empty())
             return false;
 
@@ -103,20 +91,19 @@ namespace SR_NETWORK_NS {
         if (!method)
             return false;
 
-        std::wstring wideHost = host;
-        HINTERNET connection = WinHttpConnect(m_session, wideHost.c_str(), components.nPort, 0);
+        HINTERNET connection = WinHttpConnect(m_session, host.c_str(), components.nPort, 0);
         if (!connection)
             return false;
 
         const bool secure = components.nPort == INTERNET_DEFAULT_HTTPS_PORT;
         const DWORD flags = secure ? WINHTTP_FLAG_SECURE : 0;
 
-        std::wstring requestPath = path;
+        SR_UTILS_NS::WideString requestPath(pUrlPath, components.dwUrlPathLength);
 
         if (requestPath.empty())
             requestPath = L"/";
 
-        requestPath += extraInfo;
+        requestPath.append(pExtraInfo, components.dwExtraInfoLength);
 
         HINTERNET handle = WinHttpOpenRequest(
             connection,
@@ -138,11 +125,11 @@ namespace SR_NETWORK_NS {
             /*
              * Headers
              */
-            std::wstring headers;
+            SR_UTILS_NS::WideString headers;
 
             for (const auto& [name, value] : request.headers) {
-                const std::wstring wideName = UTF8ToWide(name);
-                const std::wstring wideValue = UTF8ToWide(value);
+                const SR_UTILS_NS::WideString wideName = UTF8ToWide(name);
+                const SR_UTILS_NS::WideString wideValue = UTF8ToWide(value);
 
                 if (wideName.empty())
                     continue;
@@ -218,7 +205,7 @@ namespace SR_NETWORK_NS {
                 WINHTTP_NO_HEADER_INDEX);
 
             if (GetLastError() == ERROR_INSUFFICIENT_BUFFER) {
-                std::wstring rawHeaders( headersSize / sizeof(wchar_t), L'\0');
+                SR_UTILS_NS::WideString rawHeaders(headersSize / sizeof(wchar_t), L'\0');
                 if (WinHttpQueryHeaders(
                     handle,
                     WINHTTP_QUERY_RAW_HEADERS_CRLF,
@@ -228,8 +215,8 @@ namespace SR_NETWORK_NS {
                     WINHTTP_NO_HEADER_INDEX))
                 {
                     // Убираем завершающий '\0'.
-                    while (!rawHeaders.empty() && rawHeaders.back() == L'\0') {
-                        rawHeaders.pop_back();
+                    while (!rawHeaders.empty() && rawHeaders[rawHeaders.size() - 1] == L'\0') {
+                        rawHeaders.resize(rawHeaders.size() - 1);
                     }
 
                     SizeType lineStart = 0;
@@ -238,7 +225,7 @@ namespace SR_NETWORK_NS {
                     while (lineStart < rawHeaders.size()) {
                         SizeType lineEnd = rawHeaders.find(L'\n', lineStart);
 
-                        if (lineEnd == std::wstring::npos) {
+                        if (lineEnd == SR_UTILS_NS::WideString::npos) {
                             lineEnd = rawHeaders.size();
                         }
 
@@ -250,15 +237,15 @@ namespace SR_NETWORK_NS {
                         if (lineEnd > lineStart) {
                             if (!isFirstLine) {
                                 const SizeType separator = rawHeaders.find(L':', lineStart);
-                                if (separator != std::wstring::npos && separator > lineStart) {
+                                if (separator != SR_UTILS_NS::WideString::npos && separator > lineStart) {
                                     SizeType valueStart = separator + 1;
 
                                     while (valueStart < lineEnd && (rawHeaders[valueStart] == L' ' || rawHeaders[valueStart] == L'\t')) {
                                         ++valueStart;
                                     }
 
-                                    String name = WideToUTF8({rawHeaders.data() + lineStart, separator - lineStart});
-                                    String value = WideToUTF8({rawHeaders.data() + valueStart, lineEnd - valueStart});
+                                    String name = WideToUTF8(rawHeaders.data() + lineStart, separator - lineStart);
+                                    String value = WideToUTF8(rawHeaders.data() + valueStart, lineEnd > valueStart ? lineEnd - valueStart : 0);
 
                                     response.headers.emplace_back(Pair<String, String>(std::move(name), std::move(value)));
                                 }

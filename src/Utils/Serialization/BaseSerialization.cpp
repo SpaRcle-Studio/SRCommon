@@ -136,7 +136,7 @@ namespace SR_UTILS_NS {
     void IBaseSerializer::WriteString(std::u32string_view value, const SerializationId& name) {
         SerializationNode node(name, SerializationDataType::String);
         node.children = Vector<SerializationNode>(GetImpl().GetNodesPool());
-        static SR_THREAD_LOCAL std::string temp;
+        static SR_THREAD_LOCAL String temp;
         SR_UTILS_NS::Localization::UtfToUtf<char, char32_t>(temp, value);
         node.string = String(temp, GetImpl().GetStringsPool());
         GetImpl().GetCurrentNode().children.emplace_back(node);
@@ -247,16 +247,11 @@ namespace SR_UTILS_NS {
     }
 
     void IBaseDeserializer::ReadString(UnicodeString& value, const SerializationId& name) {
-        struct TempBuffer {
-            String tempUtf;
-            std::u32string tempUnicode;
-        };
-        static SR_THREAD_LOCAL TempBuffer temp;
-        temp.tempUtf.clear();
-        ReadStringImpl(temp.tempUtf, name);
+        static SR_THREAD_LOCAL String temp;
+        temp.clear();
+        ReadStringImpl(temp, name);
 
-        SR_UTILS_NS::Localization::UtfToUtf<char32_t, char>(temp.tempUnicode, std::string_view(temp.tempUtf));
-        value = temp.tempUnicode;
+        SR_UTILS_NS::Localization::UtfToUtf<char32_t, char>(value, temp.view());
     }
 
     void IBaseDeserializer::Detach() {

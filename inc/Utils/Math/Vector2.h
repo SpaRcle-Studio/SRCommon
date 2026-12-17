@@ -7,6 +7,7 @@
 
 #include <Utils/Math/Mathematics.h>
 #include <Utils/Math/Axis.h>
+#include <Utils/Common/StringFormat.h>
 
 namespace SR_MATH_NS {
     /// @script(Vector2<Unit>)
@@ -309,8 +310,8 @@ namespace SR_MATH_NS {
             return coord[p_axis];
         }
 
-        SR_NODISCARD std::string ToString() const {
-            return "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
+        SR_NODISCARD SR_UTILS_NS::String ToString() const {
+            return SR_FORMAT(std::is_floating_point_v<T> ? "({:f}, {:f})" : "({}, {})", x, y);
         }
     };
 

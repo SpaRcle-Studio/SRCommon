@@ -25,7 +25,6 @@ namespace SR_UTILS_NS {
         Path(const String& path);
         Path(StringView path);
         Path(std::string_view path);
-        Path(const std::wstring& path);
 
         Path(Path&& path) noexcept;
         ~Path();
@@ -66,8 +65,6 @@ namespace SR_UTILS_NS {
         SR_NODISCARD String ConvertToFileName() const;
         SR_NODISCARD const String& ToStringRef() const;
         SR_NODISCARD StringView ToStringView() const;
-        SR_NODISCARD std::wstring ToWinApiPath() const;
-        SR_NODISCARD std::wstring ToUnicodeString() const;
         SR_NODISCARD size_t GetHash() const;
         SR_NODISCARD uint64_t GetFileHash() const;
         SR_NODISCARD uint64_t GetFolderHash() const;

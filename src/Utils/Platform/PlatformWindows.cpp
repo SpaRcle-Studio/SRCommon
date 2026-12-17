@@ -1114,7 +1114,7 @@ namespace SR_UTILS_NS::Platform {
             return false;
         }
 
-        std::ofstream file(outputPath.ToStringRef(), std::ios::binary);
+        std::ofstream file(outputPath.c_str(), std::ios::binary);
         char buffer[4096];
         DWORD bytesRead;
 

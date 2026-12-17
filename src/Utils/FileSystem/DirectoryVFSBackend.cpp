@@ -63,7 +63,7 @@ namespace SR_UTILS_NS {
         }
 
         // 7. Приведение к единому виду для сравнения
-        String normalized = path.generic_string();
+        String normalized = path.generic_string().c_str();
 
     #ifdef SR_WIN32
         std::transform(normalized.begin(), normalized.end(), normalized.begin(),
@@ -114,8 +114,8 @@ namespace SR_UTILS_NS {
                 }
 
             #ifdef SR_WIN32
-                String a = p->string();
-                String b = c->string();
+                String a = p->string().c_str();
+                String b = c->string().c_str();
                 std::transform(a.begin(), a.end(), a.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
                 std::transform(b.begin(), b.end(), b.begin(), [](unsigned char x) { return static_cast<char>(std::tolower(x)); });
                 if (a != b) {

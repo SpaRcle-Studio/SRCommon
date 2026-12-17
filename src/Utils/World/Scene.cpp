@@ -4,11 +4,8 @@
 
 #include <Utils/World/Scene.h>
 
-#include <Utils/World/Region.h>
-#include <Utils/World/Chunk.h>
 #include <Utils/World/SceneAllocator.h>
 #include <Utils/World/SceneLogic.h>
-#include <Utils/World/SceneCubeChunkLogic.h>
 #include <Utils/World/SceneDefaultLogic.h>
 #include <Utils/World/SceneUpdater.h>
 #include <Utils/World/ScenePrefabLogic.h>
@@ -219,7 +216,7 @@ namespace SR_WORLD_NS {
         if (Debug::Instance().GetLevel() > Debug::Level::None) {
             const uint64_t count = m_sceneObjects.size() - m_freeObjIndices.size();
             SR_LOG("Scene::Destroy() : complete unloading!");
-            SR_LOG("Scene::Destroy() : destroying \"" + GetName() + "\" scene contains "+ std::to_string(count) +" game objects...");
+            SR_LOG("Scene::Destroy() : destroying \"{}\" scene contains {} game objects...", GetName(), count);
         }
 
         for (const auto pObject : GetRootSceneObjects()) { // NOLINT нужно удалять только по копии

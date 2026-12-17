@@ -500,7 +500,7 @@ namespace SR_UTILS_NS {
         result.resize(dstSize);
     }
 
-    void StringUtils::ConvertToWideString(const char* pSource, uint32_t size, std::wstring& result) {
+    void StringUtils::ConvertToWideString(const char* pSource, uint32_t size, WideString& result) {
         result.clear();
 
         if (!pSource || size == 0)
@@ -740,22 +740,5 @@ namespace SR_UTILS_NS {
         const char* msg = strerror(err);
         return msg ? msg : "unknown error";
     #endif
-    }
-
-    std::wstring s2ws(StringView str) {
-        if (str.empty())
-            return L"";
-
-        using convert_typeX = std::codecvt_utf8<wchar_t>;
-        std::wstring_convert<convert_typeX, wchar_t> converterX;
-        //std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converterX; //осталось с безуспешной попытки вывести utf-16 символ в ImGui
-
-        return converterX.from_bytes(str.data(), str.data() + str.size());
-    }
-
-    String ws2s(const std::wstring &wstr) {
-        using convert_typeX = std::codecvt_utf8<wchar_t>;
-        std::wstring_convert<convert_typeX, wchar_t> converterX;
-        return converterX.to_bytes(wstr);
     }
 }

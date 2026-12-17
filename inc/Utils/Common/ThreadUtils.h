@@ -18,17 +18,6 @@ namespace SR_UTILS_NS {
           SR_THREAD_PRIORITY_TIME_CRITICAL
     );
 
-    SR_INLINE String GetThreadId(const std::thread& thread) {
-        std::stringstream stream;
-        stream << thread.get_id();
-
-        if (stream.str() == "thread::id of a non-executing thread") {
-            return String();
-        }
-
-        return stream.str();
-    }
-
     SR_COMMON_DLL_API extern SR_UTILS_NS::StringAtom GetThisThreadId();
 }
 

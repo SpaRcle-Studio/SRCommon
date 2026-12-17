@@ -212,7 +212,7 @@ namespace SR_UTILS_NS::Yaml {
             return { };
         }
 
-        ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(contents));
+        ryml::Tree tree = ryml::parse_in_arena(ryml::csubstr(contents.data(), contents.size()));
         if (tree.empty()) {
             SR_ERROR("ThreadsWorker::Load() : failed to parse file \"{}\"", path.ToStringRef());
             return Empty();
@@ -276,12 +276,7 @@ namespace SR_UTILS_NS::Yaml {
             return {};
         }
 
-        std::stringstream output;
-
-        for (auto&& node : static_cast<DocumentImpl*>(m_pImpl)->m_tree.m_arena) {
-            output << node;
-        }
-
-        return String(output.str());
+        auto&& arena = static_cast<DocumentImpl*>(m_pImpl)->m_tree.m_arena;
+        return String(arena.data(), static_cast<SizeType>(arena.size()), nullptr);
     }
 }

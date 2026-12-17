@@ -11,6 +11,7 @@
 #include <Utils/Types/Optional.h>
 #include <Utils/Types/FlatHashMap.h>
 #include <Utils/Common/NonCopyable.h>
+#include <Utils/Common/StringFormat.h>
 
 template <typename EnumType> struct EnumSelector {};
 template<typename T> constexpr SR_UTILS_NS::EnumVariant GetEnumVariant(T) noexcept;
@@ -120,7 +121,7 @@ namespace SR_UTILS_NS {
             return result.value();
         }
 
-        ErrorInternal("EnumReflector::ToStringAtom() : unknown type! Value: " + std::to_string(static_cast<int64_t>(value)));
+        ErrorInternal(SR_FORMAT("EnumReflector::ToStringAtom() : unknown type! Value: {}", static_cast<int64_t>(value)));
 
         return SR_UTILS_NS::StringAtom(); /// NOLINT
     }
@@ -130,7 +131,7 @@ namespace SR_UTILS_NS {
             return result.value();
         }
 
-        ErrorInternal("EnumReflector::ToStringAtom() : unknown type! Value: " + std::to_string(value));
+        ErrorInternal(SR_FORMAT("EnumReflector::ToStringAtom() : unknown type! Value: {}", value));
 
         return SR_UTILS_NS::StringAtom(); /// NOLINT
     }
@@ -197,7 +198,7 @@ namespace SR_UTILS_NS {
         if (auto&& result = GetReflector<EnumType>()->GetIndexInternal(value); result.has_value()) {
             return result.value();
         }
-        ErrorInternal("EnumReflector::GetIndex() : unknown type! Value: " + std::to_string(static_cast<int64_t>(value)));
+        ErrorInternal(SR_FORMAT("EnumReflector::GetIndex() : unknown type! Value: {}", value));
         return SR_ID_INVALID;
     }
 
@@ -209,7 +210,7 @@ namespace SR_UTILS_NS {
         if (auto&& result = GetReflector<EnumType>()->AtInternal(index); result.has_value()) {
             return result.value();
         }
-        ErrorInternal("EnumReflector::At() : invalid index! Index: " + std::to_string(static_cast<int64_t>(index)));
+        ErrorInternal(SR_FORMAT("EnumReflector::At() : invalid index! Index: {}", index));
         return 0;
     }
 

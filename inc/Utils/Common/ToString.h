@@ -36,8 +36,12 @@ namespace SR_UTILS_NS {
         if constexpr (IsLogical<T>()) {
             return value ? "true" : "false";
         }
+        else if constexpr (std::is_integral_v<T>) {
+            const fmt::format_int formatted(value);
+            return String(formatted.data(), static_cast<SizeType>(formatted.size()), nullptr);
+        }
         else if constexpr (SR_MATH_NS::IsNumber<T>()) {
-            return String(std::to_string(value));
+            return Format("{:f}", value);
         }
         else if constexpr (IsString<T>()) {
             return value;

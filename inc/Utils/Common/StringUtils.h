@@ -8,16 +8,12 @@
 #include <Utils/Math/Vector3.h>
 #include <Utils/Profile/TracyContext.h>
 #include <Utils/Types/String.h>
+#include <Utils/Types/CodeUnitString.h>
 
 namespace SR_UTILS_NS {
     class StringAtom;
 
     SR_COMMON_DLL_API String GetErrorString(int err);
-    SR_COMMON_DLL_API std::wstring s2ws(StringView str);
-    SR_COMMON_DLL_API String ws2s(const std::wstring& wstr);
-
-    #define SR_S2WS(str) s2ws(str)
-    #define SR_WS2S(wstr) ws2s(wstr)
 
     /// @noCopyable @noMovable @dontScript
     class SR_COMMON_DLL_API StringUtils : public SR_UTILS_NS::Singleton<StringUtils>, public SRClass {
@@ -76,7 +72,7 @@ namespace SR_UTILS_NS {
         void Base64Encode(StringView base64, String& result);
 
         void ConvertToUTF8(const wchar_t* pSource, uint32_t size, String& result);
-        void ConvertToWideString(const char* pSource, uint32_t size, std::wstring& result);
+        void ConvertToWideString(const char* pSource, uint32_t size, WideString& result);
 
         void SplitViewByLines(StringView buffer, Vector<StringView>& outLines);
         void ReplaceChars(String& buffer, char from, char to);

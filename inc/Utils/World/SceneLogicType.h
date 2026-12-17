@@ -10,7 +10,6 @@
 namespace SR_WORLD_NS {
     SR_ENUM_NS_CLASS_T(SceneLogicType, int16_t,
         Asset = 0,
-        CubeChunk = 1,
         Prefab = 2
     )
 }
