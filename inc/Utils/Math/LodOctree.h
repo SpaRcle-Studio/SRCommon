@@ -58,15 +58,11 @@ namespace SR_MATH_NS {
     };
 }
 
-namespace std {
-    template<> struct hash<SR_MATH_NS::OctreeNodeId> {
-        size_t operator()(const SR_MATH_NS::OctreeNodeId& node) const {
-            size_t res = std::hash<SR_MATH_NS::IVector3>()(node.position);
-            hash_vector3_combine<uint8_t>(res, node.level);
-            return res;
-        }
-    };
-}
+template<> struct SR_UTILS_NS::SRHash<SR_MATH_NS::OctreeNodeId> {
+    SR_NODISCARD size_t operator()(const SR_MATH_NS::OctreeNodeId& node) const noexcept {
+        return HashCombine(node.level, CalculateHash(node.position));
+    }
+};
 
 namespace SR_MATH_NS {
     /// Множество узлов октодерева для запросов пересечения за O(число уровней) вместо перебора.

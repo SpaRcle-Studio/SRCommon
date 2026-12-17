@@ -136,8 +136,8 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool SaveToFile(const SR_UTILS_NS::Path& path) const override { return GetImpl().SaveToFileImpl(path); }
         SR_NODISCARD String ToString() const noexcept override { return GetImpl().ToStringBase(); }
 
-        void WriteString(std::string_view value, const SerializationId& name) override;
-        void WriteString(std::u32string_view value, const SerializationId& name) override;
+        void WriteString(StringView value, const SerializationId& name) override;
+        void WriteString(const CodeUnitString<char32_t>& value, const SerializationId& name) override;
         void WriteBool(bool value, const SerializationId& name) override;
         void WriteInt(int8_t value, const SerializationId& name) override { WriteInt(static_cast<int64_t>(value), name); }
         void WriteInt(int16_t value, const SerializationId& name) override { WriteInt(static_cast<int64_t>(value), name); }

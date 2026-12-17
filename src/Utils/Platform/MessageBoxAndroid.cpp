@@ -6,8 +6,8 @@
 
 namespace SR_PLATFORM_NS {
     MessageBoxResultType ShowMessageBox(
-        const std::string_view& title,
-        const std::string_view& message,
+        SR_UTILS_NS::StringView title,
+        SR_UTILS_NS::StringView message,
         MessageBoxType type,
         MessageBoxIconType iconType,
         MessageBoxDefaultButtonType defaultButtonType

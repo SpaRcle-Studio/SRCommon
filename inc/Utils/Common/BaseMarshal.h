@@ -179,12 +179,6 @@ namespace SR_UTILS_NS {
             stream.write(str.data(), size * sizeof(char));
         }
 
-        SR_MAYBE_UNUSED static void SR_FASTCALL SaveString(SR_HTYPES_NS::Stream& stream, const std::string_view& str) {
-            const uint64_t size = str.size();
-            stream.write((const char*)&size, sizeof(uint64_t));
-            stream.write((const char*)&str[0], size * sizeof(char));
-        }
-
         SR_MAYBE_UNUSED static void SR_FASTCALL SaveString(SR_HTYPES_NS::Stream& stream, SR_UTILS_NS::StringAtom str) {
             const uint64_t size = str.size();
             stream.write((const char*)&size, sizeof(uint64_t));

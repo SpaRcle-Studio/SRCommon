@@ -5,6 +5,7 @@
 #ifndef SR_ENGINE_COMMON_FLAT_HASH_MAP_H
 #define SR_ENGINE_COMMON_FLAT_HASH_MAP_H
 
+#include <Utils/Common/Hashes.h>
 #include <Utils/Types/Pair.h>
 
 #if defined(SR_EMSCRIPTEN)
@@ -15,9 +16,9 @@
 namespace SR_HTYPES_NS {
     template<typename Key, typename Value> class FlatHashMap {
     #if defined(SR_EMSCRIPTEN)
-        using Impl = std::unordered_map<Key, Value>;
+        using Impl = std::unordered_map<Key, Value, SR_UTILS_NS::SRHash<Key>>;
     #else
-        using Impl = ska::flat_hash_map<Key, Value>;
+        using Impl = ska::flat_hash_map<Key, Value, SR_UTILS_NS::SRHash<Key>>;
     #endif
     public:
         using Iterator = typename Impl::iterator;
@@ -108,9 +109,9 @@ namespace SR_HTYPES_NS {
 
     template<typename Key> class FlatHashSet {
     #if defined(SR_EMSCRIPTEN)
-        using Impl = std::unordered_set<Key>;
+        using Impl = std::unordered_set<Key, SR_UTILS_NS::SRHash<Key>>;
     #else
-        using Impl = ska::flat_hash_set<Key>;
+        using Impl = ska::flat_hash_set<Key, SR_UTILS_NS::SRHash<Key>>;
     #endif
         using Iterator = typename Impl::iterator;
         using ConstIterator = typename Impl::const_iterator;

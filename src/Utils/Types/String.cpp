@@ -29,28 +29,17 @@ namespace SR_UTILS_NS {
         : String(str.m_data, str.m_size, pAllocator)
     { }
 
-    String::String(std::string_view str, IAllocator* pAllocator)
-        : String(str.data(), static_cast<SizeType>(str.size()), pAllocator)
-    { }
-
     String::String(SizeType count, char fillChar) {
         resize(count, fillChar);
     }
 
     String::String(const char* str)
-        : String(std::string_view(str))
+        : String(StringView(str))
     { }
 
     String::String(StringAtom str)
-        : String(std::string_view(str))
+        : String(str.ToStringView())
     { }
-
-    String::String(std::string_view str) {
-        resize(static_cast<SizeType>(str.size()));
-        if (m_data) {
-            memcpy(m_data, str.data(), m_size);
-        }
-    }
 
     String::String(const String& other)
         : String(other.m_data, other.m_size, other.m_allocator)
@@ -98,28 +87,24 @@ namespace SR_UTILS_NS {
     }
 
     String& String::operator=(const char* str) {
-        return *this = std::string_view(str);
+        return *this = StringView(str);
     }
 
-    String& String::operator=(std::string_view str) {
+    String& String::operator=(StringView str) {
         if (IsOwnData(str.data())) {
-            SubStrInPlace(static_cast<SizeType>(str.data() - m_data), static_cast<SizeType>(str.size()));
+            SubStrInPlace(static_cast<SizeType>(str.data() - m_data), str.size());
             return *this;
         }
 
-        resize(static_cast<SizeType>(str.size()));
+        resize(str.size());
         if (m_data) {
             memcpy(m_data, str.data(), m_size);
         }
         return *this;
     }
 
-    String& String::operator=(StringView str) {
-        return *this = std::string_view(str.data(), str.size());
-    }
-
     String& String::operator=(StringAtom str) {
-        return *this = std::string_view(str.data(), str.size());
+        return *this = str.ToStringView();
     }
 
     String& String::operator=(const String& other) {
@@ -153,10 +138,10 @@ namespace SR_UTILS_NS {
         return *this;
     }
 
-    String& String::operator+=(const String& rhs) { return *this += std::string_view(rhs.m_data, rhs.m_size); }
-    String& String::operator+=(StringView rhs) { return *this += std::string_view(rhs.data(), rhs.size()); }
-    String& String::operator+=(StringAtom rhs) { return *this += std::string_view(rhs.data(), rhs.size()); }
-    String& String::operator+=(const char* rhs) { return *this += std::string_view(rhs); }
+    String& String::operator+=(const String& rhs) { return append(rhs.m_data, rhs.m_size); }
+    String& String::operator+=(StringView rhs) { return append(rhs.data(), rhs.size()); }
+    String& String::operator+=(StringAtom rhs) { return *this += rhs.ToStringView(); }
+    String& String::operator+=(const char* rhs) { return *this += StringView(rhs); }
     String& String::operator+=(const char rhs) {
         if (m_size + 1 > m_capacity) {
             reserve(SR_MAX(m_size + 1, m_capacity * 2));
@@ -166,26 +151,9 @@ namespace SR_UTILS_NS {
         m_data[m_size] = '\0';
         return *this;
     }
-    String& String::operator+=(std::string_view rhs) { return append(rhs.data(), static_cast<SizeType>(rhs.size())); }
 
-    String String::operator+(const String& rhs) const { return *this + std::string_view(rhs.m_data, rhs.m_size); }
-    String String::operator+(const char* rhs) const { return *this + std::string_view(rhs); }
-
-    String String::operator+(std::string_view rhs) const {
-        if (m_size == 0) {
-            return String(rhs);
-        }
-        if (rhs.empty()) {
-            return *this;
-        }
-        String result;
-        SizeType newSize = m_size + static_cast<SizeType>(rhs.size());
-        result.resize(newSize);
-        memcpy(result.m_data, m_data, m_size);
-        memcpy(result.m_data + m_size, rhs.data(), rhs.size());
-        result.m_data[newSize] = '\0';
-        return result;
-    }
+    String String::operator+(const String& rhs) const { return *this + rhs.ToStringView(); }
+    String String::operator+(const char* rhs) const { return *this + StringView(rhs); }
 
     bool String::operator==(const String& rhs) const noexcept {
         if (m_size != rhs.m_size) {
@@ -222,16 +190,7 @@ namespace SR_UTILS_NS {
         return m_size == 0 || memcmp(m_data, rhs, m_size) == 0;
     }
     bool String::operator!=(const char* rhs) const noexcept { return !(*this == rhs); }
-    bool String::operator==(std::string_view rhs) const noexcept {
-        if (m_size != rhs.size()) {
-            return false;
-        }
-        return m_size == 0 || memcmp(m_data, rhs.data(), m_size) == 0;
-    }
-    bool String::operator!=(std::string_view rhs) const noexcept { return !(*this == rhs); }
-    bool String::operator<(const String& other) const noexcept {
-        return view() < other.view();
-    }
+    bool String::operator<(const String& other) const noexcept { return ToStringView() < other.ToStringView(); }
     bool String::operator>(const String& other) const noexcept { return other < *this; }
 
     char String::operator[](size_t index) const {
@@ -251,10 +210,6 @@ namespace SR_UTILS_NS {
         return m_data[index];
     }
 
-    String::operator std::string_view() const {
-        return std::string_view(m_data ? m_data : "", m_size);
-    }
-
     const char* String::c_str() const { return m_data ? m_data : ""; }
 
     SizeType String::size() const { return m_size; }
@@ -271,18 +226,9 @@ namespace SR_UTILS_NS {
     char* String::begin() { return m_data; }
     char* String::end() { return const_cast<char*>(m_data ? m_data + m_size : nullptr); }
 
-    SizeType String::find(const char* str, SizeType pos) const { return find(std::string_view(str), pos); }
-    SizeType String::find(const String& str, SizeType pos) const { return find(std::string_view(str.m_data, str.m_size), pos); }
-    SizeType String::find(std::string_view str, SizeType pos) const {
-        if (pos >= m_size || empty()) {
-            return npos;
-        }
-        const char* found = std::search(m_data + pos, m_data + m_size, str.data(), str.data() + str.size());
-        if (found != m_data + m_size) {
-            return static_cast<SizeType>(found - m_data);
-        }
-        return npos;
-    }
+    SizeType String::find(const char* str, SizeType pos) const { return find(StringView(str), pos); }
+    SizeType String::find(const String& str, SizeType pos) const { return find(str.ToStringView(), pos); }
+    SizeType String::find(StringView str, SizeType pos) const { return ToStringView().find(str, pos); }
     SizeType String::find(char c, SizeType pos) const {
         if (pos >= m_size) {
             return npos;
@@ -313,27 +259,23 @@ namespace SR_UTILS_NS {
     }
     const char& String::back() const { return const_cast<String*>(this)->back(); }
 
-    std::string_view String::view() const {
-        return std::string_view(m_data ? m_data : "", m_size);
+    StringView String::view() const {
+        return ToStringView();
     }
 
     StringView String::ToStringView() const {
         return StringView(m_data ? m_data : "", m_size);
     }
 
-    bool String::starts_with(std::string_view prefix) const {
-        if (prefix.size() > m_size) {
-            return false;
-        }
-        return std::equal(prefix.begin(), prefix.end(), m_data);
+    bool String::starts_with(StringView prefix) const {
+        return ToStringView().starts_with(prefix);
     }
 
-    bool String::ends_with(std::string_view suffix) const {
-        const size_t n = suffix.size();
-        return n <= m_size && std::memcmp(m_data + m_size - n, suffix.data(), n) == 0;
+    bool String::ends_with(StringView suffix) const {
+        return ToStringView().ends_with(suffix);
     }
 
-    bool String::contains(std::string_view str) const {
+    bool String::contains(StringView str) const {
         return find(str) != npos;
     }
 
@@ -345,7 +287,7 @@ namespace SR_UTILS_NS {
         if (count > maxCount) {
             count = maxCount;
         }
-        return String(std::string_view(m_data + pos, count));
+        return String(StringView(m_data + pos, count));
     }
 
     void String::reserve(SizeType newSize) {
@@ -368,17 +310,13 @@ namespace SR_UTILS_NS {
     }
 
     String& String::append(const String& str) {
-        return append(std::string_view(str.m_data, str.m_size));
+        return append(str.m_data, str.m_size);
     }
     String& String::append(const StringView& str) {
-        return append(std::string_view(str.data(), str.size()));
+        return append(str.data(), str.size());
     }
     String& String::append(const char* str) {
-        return append(std::string_view(str));
-    }
-
-    String& String::append(std::string_view str) {
-        return append(str.data(), static_cast<SizeType>(str.size()));
+        return append(StringView(str));
     }
 
     String& String::append(char c) {
@@ -538,7 +476,7 @@ namespace SR_UTILS_NS {
     }
 
     String::operator StringView() const {
-        return StringView(m_data, m_size);
+        return ToStringView();
     }
 
     String& String::erase(SizeType pos, SizeType count) {
@@ -724,14 +662,6 @@ namespace SR_UTILS_NS {
         m_size = 0;
     }
 
-    StringView::operator std::string_view() const {
-        return std::string_view(m_data ? m_data : "", m_size);
-    }
-
-    const char* StringView::c_str() const { return m_data ? m_data : ""; }
-    SizeType StringView::size() const { return m_size; }
-    bool StringView::empty() const { return m_size == 0; }
-    const char* StringView::data() const { return m_data; }
     char& StringView::back() {
         if (m_size == 0) {
             SRHalt("StringView::back() : string is empty!");
@@ -750,7 +680,7 @@ namespace SR_UTILS_NS {
         if (count > maxCount) {
             count = maxCount;
         }
-        return StringView(std::string_view(m_data + pos, count));
+        return StringView(m_data + pos, count);
     }
 
     StringView& StringView::erase(SizeType pos, SizeType count) {
@@ -772,22 +702,11 @@ namespace SR_UTILS_NS {
         return *this;
     }
 
-    char StringView::operator[](size_t index) const {
-        if (index >= m_size) {
-            SRHalt("StringView::operator[]() : index out of bounds!");
-            return '\0';
-        }
-        return m_data[index];
+    void StringView::HaltOutOfBounds() {
+        SRHalt("StringView::operator[]() : index out of bounds!");
     }
-
-    const char* StringView::begin() const { return m_data; }
-    const char* StringView::end() const { return m_data ? m_data + m_size : nullptr; }
 
     SizeType StringView::find(const char* str, SizeType pos) const {
-        return find(StringView(str), pos);
-    }
-
-    SizeType StringView::find(std::string_view str, SizeType pos) const {
         return find(StringView(str), pos);
     }
 
@@ -817,23 +736,8 @@ namespace SR_UTILS_NS {
         return npos;
     }
 
-    bool StringView::operator==(const StringView& rhs) const noexcept {
-        if (m_size != rhs.m_size) {
-            return false;
-        }
-        /// пустой String отдаёт view с nullptr, литерал "" - с ненулевым указателем
-        if (m_size == 0 || m_data == rhs.m_data) {
-            return true;
-        }
-        return m_data && rhs.m_data && memcmp(m_data, rhs.m_data, m_size) == 0;
-    }
-    bool StringView::operator!=(const StringView& rhs) const noexcept { return !(*this == rhs); }
-    bool StringView::operator==(const char* rhs) const noexcept { return *this == std::string_view(rhs); }
-    bool StringView::operator!=(const char* rhs) const noexcept { return !(*this == rhs); }
-    bool StringView::operator==(const String& rhs) const noexcept { return *this == std::string_view(rhs.data(), rhs.size()); }
+    bool StringView::operator==(const String& rhs) const noexcept { return *this == rhs.ToStringView(); }
     bool StringView::operator!=(const String& rhs) const noexcept { return !(*this == rhs); }
-    bool StringView::operator==(std::string_view rhs) const noexcept { return *this == StringView(rhs); }
-    bool StringView::operator!=(std::string_view rhs) const noexcept { return !(*this == rhs); }
     bool StringView::operator<(const StringView& other) const noexcept {
         const SizeType common = std::min(m_size, other.m_size);
         if (common > 0 && m_data != other.m_data) {
@@ -847,7 +751,7 @@ namespace SR_UTILS_NS {
     bool StringView::operator>(const StringView& other) const noexcept { return other < *this; }
 
     StringView::operator String() const {
-        return String(std::string_view(m_data ? m_data : "", m_size));
+        return String(*this);
     }
 
     bool StringView::contains(StringView str) const {
@@ -909,6 +813,15 @@ namespace SR_UTILS_NS {
         return npos;
     }
 
+    SizeType StringView::find_first_not_of(char c, SizeType pos) const {
+        for (SizeType i = pos; i < m_size; ++i) {
+            if (m_data[i] != c) {
+                return i;
+            }
+        }
+        return npos;
+    }
+
     bool StringView::starts_with(char c) const {
         return !empty() && m_data[0] == c;
     }
@@ -917,6 +830,6 @@ namespace SR_UTILS_NS {
 SR_UTILS_NS::String operator+(const char* lhs, const SR_UTILS_NS::String& rhs) {
     return SR_UTILS_NS::String(lhs) + rhs;
 }
-SR_UTILS_NS::String operator+(std::string_view lhs, const SR_UTILS_NS::String& rhs) {
+SR_UTILS_NS::String operator+(SR_UTILS_NS::StringView lhs, const SR_UTILS_NS::String& rhs) {
     return SR_UTILS_NS::String(lhs) + rhs;
 }

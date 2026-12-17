@@ -52,7 +52,7 @@ namespace SR_UTILS_NS {
 
     /// ========================================== IBaseSerializer =====================================================
 
-    void IBaseSerializer::WriteString(std::string_view value, const SerializationId& name) {
+    void IBaseSerializer::WriteString(StringView value, const SerializationId& name) {
         SerializationNode node(name, SerializationDataType::String);
         node.children = Vector<SerializationNode>(GetImpl().GetNodesPool());
         node.string = String(value, GetImpl().GetStringsPool());
@@ -133,11 +133,11 @@ namespace SR_UTILS_NS {
         GetImpl().m_stack.pop_back();
     }
 
-    void IBaseSerializer::WriteString(std::u32string_view value, const SerializationId& name) {
+    void IBaseSerializer::WriteString(const CodeUnitString<char32_t>& value, const SerializationId& name) {
         SerializationNode node(name, SerializationDataType::String);
         node.children = Vector<SerializationNode>(GetImpl().GetNodesPool());
         static SR_THREAD_LOCAL String temp;
-        SR_UTILS_NS::Localization::UtfToUtf<char, char32_t>(temp, value);
+        SR_UTILS_NS::Localization::UtfToUtf<char, char32_t>(temp, value.begin(), value.end());
         node.string = String(temp, GetImpl().GetStringsPool());
         GetImpl().GetCurrentNode().children.emplace_back(node);
     }
@@ -251,7 +251,7 @@ namespace SR_UTILS_NS {
         temp.clear();
         ReadStringImpl(temp, name);
 
-        SR_UTILS_NS::Localization::UtfToUtf<char32_t, char>(value, temp.view());
+        SR_UTILS_NS::Localization::UtfToUtf<char32_t, char>(value, temp.begin(), temp.end());
     }
 
     void IBaseDeserializer::Detach() {

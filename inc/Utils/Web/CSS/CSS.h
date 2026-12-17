@@ -16,7 +16,7 @@ namespace SR_UTILS_NS::Web {
     struct CSSStyle {
         CSSStyle() = default;
 
-        void ParseProperty(std::string_view name, std::string_view data);
+        void ParseProperty(StringView name, StringView data);
 
         SR_NODISCARD String ToString(uint16_t depth = 0) const;
 
@@ -96,7 +96,7 @@ namespace SR_UTILS_NS::Web {
             return &m_globalStyle;
         }
 
-        SR_NODISCARD CSSStyle* GetOrCreateStyle(std::string_view token, bool isClass) {
+        SR_NODISCARD CSSStyle* GetOrCreateStyle(StringView token, bool isClass) {
             return nullptr;
         }
 

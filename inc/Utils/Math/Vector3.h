@@ -944,21 +944,10 @@ namespace SR_MATH_NS {
     SR_COMMON_DLL_API FVector3 Mix(const FVector3& a, const FVector3& b, float_t t);
 }
 
-namespace std {
-    template <class T> static inline void hash_vector3_combine(std::size_t & s, const T & v) {
-        std::hash<T> h;
-        s^= h(v) + 0x9e3779b9 + (s<< 6) + (s>> 2);
+template<typename U> struct SR_UTILS_NS::SRHash<SR_MATH_NS::Vector3<U>> {
+    SR_NODISCARD constexpr size_t operator()(SR_MATH_NS::Vector3<U> const& vec) const noexcept {
+        return HashCombine<U>(vec.z, HashCombine<U>(vec.y, HashCombine<U>(vec.x)));
     }
-
-    template<typename U> struct hash<SR_MATH_NS::Vector3<U>> {
-        size_t operator()(SR_MATH_NS::Vector3<U> const& vec) const {
-            std::size_t res = 0;
-            hash_vector3_combine<U>(res, vec.x);
-            hash_vector3_combine<U>(res, vec.y);
-            hash_vector3_combine<U>(res, vec.z);
-            return res;
-        }
-    };
-}
+};
 
 #endif //SR_ENGINE_VECTOR3_H

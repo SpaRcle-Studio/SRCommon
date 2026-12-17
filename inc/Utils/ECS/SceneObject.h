@@ -81,7 +81,7 @@ namespace SR_UTILS_NS {
 
         SR_NODISCARD SceneObject::Ptr Find(uint64_t hashName) const noexcept;
         SR_NODISCARD SceneObject::Ptr Find(const String& name) const noexcept;
-        SR_NODISCARD SceneObject::Ptr Find(const std::string_view& name) const noexcept;
+        SR_NODISCARD SceneObject::Ptr Find(StringView name) const noexcept;
         SR_NODISCARD SceneObject::Ptr Find(StringAtom name) const noexcept;
         SR_NODISCARD SceneObject::Ptr FindRecursively(StringAtom name) const noexcept;
 

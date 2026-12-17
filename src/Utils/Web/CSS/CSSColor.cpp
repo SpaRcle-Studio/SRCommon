@@ -7,7 +7,7 @@
 #include <Utils/Common/Hashes.h>
 
 namespace SR_UTILS_NS::Web {
-    CSSRGBAColor CSSRGBAColor::Parse(std::string_view data) {
+    CSSRGBAColor CSSRGBAColor::Parse(StringView data) {
         if (data.empty()) {
             SRHalt("CSSRGBAColor::Parse() : empty data!");
             return {};
@@ -22,7 +22,7 @@ namespace SR_UTILS_NS::Web {
         };
     }
 
-    CSSLinearGradient CSSLinearGradient::Parse(std::string_view data) {
+    CSSLinearGradient CSSLinearGradient::Parse(StringView data) {
         if (data.empty()) {
             SRHalt("CSSLinearGradient::Parse() : empty data!");
             return {};
@@ -124,7 +124,7 @@ namespace SR_UTILS_NS::Web {
         return result + ")";
     }
 
-    CSSRadialGradient CSSRadialGradient::Parse(std::string_view data) {
+    CSSRadialGradient CSSRadialGradient::Parse(StringView data) {
         if (data.empty()) {
             SRHalt("CSSRadialGradient::Parse() : empty data!");
             return {};
@@ -139,7 +139,7 @@ namespace SR_UTILS_NS::Web {
         return result + ")";
     }
 
-    CSSColor CSSColor::Parse(std::string_view data) {
+    CSSColor CSSColor::Parse(StringView data) {
         if (data.empty()) {
             SRHalt("CSSColor::Parse() : empty data!");
             return {};

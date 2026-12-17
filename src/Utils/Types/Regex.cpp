@@ -38,18 +38,18 @@ namespace SR_HTYPES_NS {
 
     SR_UTILS_NS::String Regex::Suffix() const noexcept {
         auto&& subMatch = m_match.suffix();
-        return SR_UTILS_NS::String(std::string_view(subMatch.first, static_cast<SR_UTILS_NS::SizeType>(subMatch.length())));
+        return SR_UTILS_NS::String(SR_UTILS_NS::StringView(subMatch.first, static_cast<SR_UTILS_NS::SizeType>(subMatch.length())));
     }
 
     SR_UTILS_NS::String Regex::Prefix() const noexcept {
         auto&& subMatch = m_match.prefix();
-        return SR_UTILS_NS::String(std::string_view(subMatch.first, static_cast<SR_UTILS_NS::SizeType>(subMatch.length())));
+        return SR_UTILS_NS::String(SR_UTILS_NS::StringView(subMatch.first, static_cast<SR_UTILS_NS::SizeType>(subMatch.length())));
     }
 
     SR_UTILS_NS::String Regex::operator[](int64_t index) const noexcept {
         if (index < static_cast<int64_t>(Size())) {
             auto&& subMatch = m_match[index];
-            return SR_UTILS_NS::String(std::string_view(subMatch.first, static_cast<SR_UTILS_NS::SizeType>(subMatch.length())));
+            return SR_UTILS_NS::String(SR_UTILS_NS::StringView(subMatch.first, static_cast<SR_UTILS_NS::SizeType>(subMatch.length())));
         }
 
         SRHalt("Regex::operator[]() : out of range!");

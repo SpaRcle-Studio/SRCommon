@@ -17,10 +17,6 @@ namespace SR_UTILS_NS {
         : StringAtom(SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(str))
     { }
 
-    StringAtom::StringAtom(std::string_view str)
-        : StringAtom(SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(str))
-    { }
-
     StringAtom::StringAtom(const String& str)
         : StringAtom(SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(str))
     { }
@@ -30,7 +26,7 @@ namespace SR_UTILS_NS {
     { }
 
     StringAtom::StringAtom(const char* str, SizeType length)
-        : StringAtom(std::string_view(str, length))
+        : StringAtom(StringView(str, length))
     { }
 
     StringAtom::StringAtom(StringHashInfo* pInfo)
@@ -57,11 +53,6 @@ namespace SR_UTILS_NS {
 
     bool StringAtom::operator==(const char* rhs) const noexcept {
         return m_info != nullptr && m_info->data == rhs;
-    }
-
-    StringAtom& StringAtom::operator=(const std::string_view& str) {
-        m_info = SR_UTILS_NS::HashManager::Instance().GetOrAddInfo(str);
-        return *this;
     }
 
     StringAtom& StringAtom::operator=(const String& str) {
@@ -141,10 +132,6 @@ namespace SR_UTILS_NS {
         return m_info ? m_info->data : StringView();
     }
 
-    StringAtom::operator std::string_view() const noexcept {
-        return m_info ? m_info->data : StringView();
-    }
-
     bool StringAtom::Contains(const char* str) const {
         if (!m_info || m_info->data.empty()) {
             return false;
@@ -160,16 +147,12 @@ namespace SR_UTILS_NS {
         return m_info ? (m_info->hash < hash) : false;
     }
 
-    bool StringAtom::operator==(const std::string_view& rhs) const noexcept {
+    bool StringAtom::operator==(const String& rhs) const noexcept {
         return m_info != nullptr && m_info->data == rhs;
     }
 
-    bool StringAtom::operator==(const String& rhs) const noexcept {
-        return m_info != nullptr && m_info->data == std::string_view(rhs);
-    }
-
     bool StringAtom::operator==(StringView rhs) const noexcept {
-        return m_info != nullptr && m_info->data == std::string_view(rhs);
+        return m_info != nullptr && m_info->data == rhs;
     }
 
     void StringAtom::clear() {

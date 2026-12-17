@@ -191,10 +191,10 @@ namespace SR_UTILS_NS {
         return m_pData != nullptr && m_size > 0;
     }
 
-    std::string_view MappedFile::GetDataView() const noexcept {
+    StringView MappedFile::GetDataView() const noexcept {
         if (!m_pData || m_size == 0) {
-            return std::string_view();
+            return StringView();
         }
-        return std::string_view(m_pData, m_size);
+        return StringView(m_pData, m_size);
     }
 }

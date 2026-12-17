@@ -34,7 +34,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD static MappedFile Open(PassKey<MappedFileImpl>, const Path& path, bool write = false);
         SR_NODISCARD const char* GetData() const noexcept;
         SR_NODISCARD uint64_t GetSize() const noexcept;
-        SR_NODISCARD std::string_view GetDataView() const noexcept;
+        SR_NODISCARD StringView GetDataView() const noexcept;
 
         void Close();
 

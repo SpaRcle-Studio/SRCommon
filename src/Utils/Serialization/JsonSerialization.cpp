@@ -748,7 +748,7 @@ namespace SR_UTILS_NS {
             return false;
         }
 
-        const std::string_view number(m_data.data() + start, m_position - start);
+        const StringView number(m_data.data() + start, m_position - start);
 
         if (isFloating) {
             node.type = SerializationDataType::Double;

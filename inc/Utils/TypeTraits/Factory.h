@@ -55,7 +55,7 @@ namespace SR_UTILS_NS {
         }
 
         template<class Y> SR_NODISCARD SR_UTILS_NS::StringAtom GetNameByTypeId() const {
-            std::string_view typeName = typeid(Y*).name();
+            StringView typeName = typeid(Y*).name();
             if (auto pIt = m_nameTypeId.find(typeName); pIt != m_nameTypeId.end()) {
                 return pIt->second;
             }

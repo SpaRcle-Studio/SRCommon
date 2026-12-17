@@ -37,7 +37,7 @@ namespace SR_UTILS_NS::Web {
     struct CSSRGBAColor {
         uint8_t r = 0, g = 0, b = 0, a = 0;
 
-        SR_NODISCARD static CSSRGBAColor Parse(std::string_view data);
+        SR_NODISCARD static CSSRGBAColor Parse(StringView data);
 
         SR_NODISCARD SR_MATH_NS::FColor ToFColor() const {
             return SR_MATH_NS::FColor(r / 255.f, g / 255.f, b / 255.f, a / 255.f);
@@ -56,7 +56,7 @@ namespace SR_UTILS_NS::Web {
     /// ----------------------------------------------------------------------------------------------------------------
 
     struct CSSLinearGradient {
-        SR_NODISCARD static CSSLinearGradient Parse(std::string_view data);
+        SR_NODISCARD static CSSLinearGradient Parse(StringView data);
 
         SR_NODISCARD String ToString() const;
 
@@ -65,7 +65,7 @@ namespace SR_UTILS_NS::Web {
     };
 
     struct CSSRadialGradient {
-        SR_NODISCARD static CSSRadialGradient Parse(std::string_view data);
+        SR_NODISCARD static CSSRadialGradient Parse(StringView data);
 
         SR_NODISCARD String ToString() const;
 
@@ -82,7 +82,7 @@ namespace SR_UTILS_NS::Web {
     /// ----------------------------------------------------------------------------------------------------------------
 
     struct CSSColor {
-        static CSSColor Parse(std::string_view data);
+        static CSSColor Parse(StringView data);
 
         SR_NODISCARD String ToString() const {
             String result;

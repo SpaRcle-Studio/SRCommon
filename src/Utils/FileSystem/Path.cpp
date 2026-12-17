@@ -18,12 +18,8 @@ namespace SR_UTILS_NS {
 
     Path::Path(Path&& path) noexcept
         : m_path(SR_UTILS_NS::Exchange(path.m_path, {}))
-        , m_hash(std::exchange(path.m_hash, {}))
+        , m_hash(std::exchange(path.m_hash, SR_UINT64_MAX))
         , m_isNormalized(std::exchange(path.m_isNormalized, {}))
-    { }
-
-    Path::Path(std::string_view path)
-        : m_path(path)
     { }
 
     Path::Path(SR_UTILS_NS::StringAtom stringAtom)
@@ -46,28 +42,26 @@ namespace SR_UTILS_NS {
 
     Path& Path::operator=(Path&& path) noexcept {
         m_path = std::exchange(path.m_path, {});
-        m_hash = std::exchange(path.m_hash, {});
+        m_hash = std::exchange(path.m_hash, SR_UINT64_MAX);
         m_isNormalized = std::exchange(path.m_isNormalized, {});
         return *this;
     }
 
     Path& Path::operator=(const String& path) {
         m_path = path;
+        m_hash = SR_UINT64_MAX;
         m_isNormalized = false;
         return *this;
     }
     Path& Path::operator=(const StringView& path) {
         m_path = path;
+        m_hash = SR_UINT64_MAX;
         m_isNormalized = false;
         return *this;
     }
     Path& Path::operator=(const char* path) {
         m_path = path;
-        m_isNormalized = false;
-        return *this;
-    }
-    Path& Path::operator=(std::string_view path) {
-        m_path = path;
+        m_hash = SR_UINT64_MAX;
         m_isNormalized = false;
         return *this;
     }
@@ -167,10 +161,6 @@ namespace SR_UTILS_NS {
         return m_hash;
     }
 
-    Path Path::Concat(const std::string_view path) const {
-        return Concat(StringView(path));
-    }
-
     Path Path::Concat(const StringAtom path) const {
         return Concat(path.ToStringView());
     }
@@ -216,10 +206,6 @@ namespace SR_UTILS_NS {
         return ConcatExt(StringView(ext));
     }
 
-    Path Path::ConcatExt(std::string_view ext) const {
-        return ConcatExt(StringView(ext));
-    }
-
     Path Path::ConcatExt(const char* ext) const {
         return ConcatExt(StringView(ext));
     }
@@ -247,6 +233,7 @@ namespace SR_UTILS_NS {
 
     void Path::Load(IDeserializer& deserializer, const SerializationId& id) {
         deserializer.ReadString(m_path, id);
+        m_hash = SR_UINT64_MAX;
         m_isNormalized = false;
     }
 
@@ -270,7 +257,7 @@ namespace SR_UTILS_NS {
         return StringUtils::GetDirToFileFromFullPath(GetNormalized());
     }
 
-    std::string_view Path::GetExtensionView() const {
+    StringView Path::GetExtensionView() const {
         auto&& normalized = GetNormalized();
 
         SizeType size = normalized.size();
@@ -283,16 +270,16 @@ namespace SR_UTILS_NS {
             if (c == '.') {
                 // Если точка последняя — расширения нет
                 if (i + 1 == size) {
-                    return std::string_view();
+                    return StringView();
                 }
-                return std::string_view(normalized).substr(i + 1);
+                return StringView(normalized).substr(i + 1);
             }
         }
 
-        return std::string_view();
+        return StringView();
     }
 
-    std::string_view Path::GetBaseNameView() const {
+    StringView Path::GetBaseNameView() const {
         auto&& normalized = GetNormalized();
 
         SizeType size = normalized.size();
@@ -314,7 +301,7 @@ namespace SR_UTILS_NS {
             dotPos = size;
         }
 
-        return std::string_view(normalized).substr(slashPos, dotPos - slashPos);
+        return StringView(normalized).substr(slashPos, dotPos - slashPos);
     }
 
     uint64_t Path::GetFileHash() const {
@@ -361,10 +348,10 @@ namespace SR_UTILS_NS {
         return VFS::Instance().Copy(*this, destination);
     }
 
-     std::string_view Path::GetBaseNameAndExtView() const {
+     StringView Path::GetBaseNameAndExtView() const {
         auto&& normalized = GetNormalized();
         if (const auto pos = normalized.rfind('/'); pos != String::npos) {
-            return std::string_view(normalized.data() + pos + 1, normalized.size() - pos - 1);
+            return StringView(normalized.data() + pos + 1, normalized.size() - pos - 1);
         }
         return normalized;
     }
@@ -374,11 +361,11 @@ namespace SR_UTILS_NS {
         return String(GetBaseNameAndExtView());
     }
 
-    std::string_view Path::View() const {
+    StringView Path::View() const {
         return GetNormalized();
     }
 
-    std::string_view Path::GetWithoutExtensionView() const {
+    StringView Path::GetWithoutExtensionView() const {
         auto&& normalized = GetNormalized();
         SR_UTILS_NS::SizeType pos = String::npos;
         for (SizeType i = normalized.size() - 1; i > 0; --i) {
@@ -395,14 +382,14 @@ namespace SR_UTILS_NS {
             return normalized;
         }
 
-        return std::string_view(normalized.data(), pos);
+        return StringView(normalized.data(), pos);
     }
 
     String Path::GetWithoutExtension() const {
         return String(GetWithoutExtensionView());
     }
 
-    bool Path::Contains(const std::string_view& str) const {
+    bool Path::Contains(StringView str) const {
         return GetNormalized().find(str) != String::npos;
     }
 
@@ -514,6 +501,7 @@ namespace SR_UTILS_NS {
     }
 
     String& Path::GetInternalUnsafeString() {
+        m_hash = SR_UINT64_MAX;
         return m_path;
     }
 

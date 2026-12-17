@@ -13,7 +13,7 @@
 namespace SR_UTILS_NS {
     class SR_COMMON_DLL_API ResourceEmbedder {
         struct Resource {
-            std::string_view compressedHex;
+            StringView compressedHex;
             uint64_t decompressedSize = 0;
         };
     public:
@@ -22,7 +22,7 @@ namespace SR_UTILS_NS {
     public:
         template<class T> bool RegisterResource() {
             Resource resource;
-            resource.compressedHex = std::string_view(T::data, T::compressedSize);
+            resource.compressedHex = StringView(T::data, T::compressedSize);
             resource.decompressedSize = T::decompressedSize;
             m_resources[T::path] = resource;
             return true;
@@ -31,17 +31,17 @@ namespace SR_UTILS_NS {
         bool ExportAllResources();
         bool ExportAllResources(const SR_UTILS_NS::Path& newDirectory);
 
-        static bool ExportToFile(std::string_view path, const Resource& resource, const SR_UTILS_NS::Path& newDirectory);
+        static bool ExportToFile(StringView path, const Resource& resource, const SR_UTILS_NS::Path& newDirectory);
         bool ExportToFile(const SR_UTILS_NS::Path& path);
 
-        static bool ExportToMemory(std::string_view data);
+        static bool ExportToMemory(StringView data);
 
     private:
-        SR_NODISCARD static String HexToBytes(const std::string_view& hex);
+        SR_NODISCARD static String HexToBytes(StringView hex);
         SR_NODISCARD static String Decompress(const Resource& resource);
 
     private:
-        SR_HTYPES_NS::FlatHashMap<std::string_view, Resource> m_resources;
+        SR_HTYPES_NS::FlatHashMap<StringView, Resource> m_resources;
     };
 }
 

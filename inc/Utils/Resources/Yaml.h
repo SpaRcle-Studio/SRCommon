@@ -32,17 +32,17 @@ namespace SR_UTILS_NS::Yaml {
         SR_NODISCARD bool IsValid() const { return (m_treeImpl || m_constTreeImpl) && m_id != -1; }
 
         SR_NODISCARD String Name() const;
-        SR_NODISCARD std::string_view NameView() const;
+        SR_NODISCARD StringView NameView() const;
 
-        void SetValue(const std::string_view& value);
+        void SetValue(StringView value);
         SR_NODISCARD String GetValue() const;
-        SR_NODISCARD std::string_view GetValueView() const;
+        SR_NODISCARD StringView GetValueView() const;
         SR_NODISCARD String GetKey() const;
-        SR_NODISCARD std::string_view GetKeyView() const;
+        SR_NODISCARD StringView GetKeyView() const;
         SR_NODISCARD Vector<Node> GetChildren() const;
         SR_NODISCARD uint16_t GetId() const;
-        SR_NODISCARD Node GetChild(const std::string_view& name) const;
-        SR_NODISCARD Node AppendChild(const std::string_view& name);
+        SR_NODISCARD Node GetChild(StringView name) const;
+        SR_NODISCARD Node AppendChild(StringView name);
 
     private:
         void* GetTreeImpl() { return m_treeImpl; }
@@ -69,7 +69,7 @@ namespace SR_UTILS_NS::Yaml {
         static Document Load(const SR_UTILS_NS::Path &path);
 
     public:
-        Node AppendChild(const std::string_view& name);
+        Node AppendChild(StringView name);
 
         SR_NODISCARD bool Save(const SR_UTILS_NS::Path& path) const;
         SR_NODISCARD String Dump() const;

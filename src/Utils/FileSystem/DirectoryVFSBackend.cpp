@@ -341,7 +341,7 @@ namespace SR_UTILS_NS {
             SR_TRACY_ZONE_N("Collect");
             AllocatorScope scope(&enumerateAllocator);
             if (recursive) {
-                auto&& iterator = std::filesystem::recursive_directory_iterator(gEnumerateResolvedPathBuffer.view(), errorCode);
+                auto&& iterator = std::filesystem::recursive_directory_iterator(gEnumerateResolvedPathBuffer.c_str(), errorCode);
                 for (const auto& entry : iterator) {
                     if (errorCode) {
                         hasError = true;
@@ -351,7 +351,7 @@ namespace SR_UTILS_NS {
                 }
             }
             else {
-                auto&& iterator = std::filesystem::directory_iterator(gEnumerateResolvedPathBuffer.view(), errorCode);
+                auto&& iterator = std::filesystem::directory_iterator(gEnumerateResolvedPathBuffer.c_str(), errorCode);
                 for (const auto& entry : iterator) {
                     if (errorCode) {
                         hasError = true;

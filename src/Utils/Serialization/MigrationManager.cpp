@@ -99,9 +99,9 @@ namespace SR_UTILS_NS {
  
             std::cmatch match;
             if (std::regex_match(migratorName.c_str(), match, pattern)) {
-                const SR_UTILS_NS::StringAtom objectName = std::string_view(match[1].first, match[1].length());
-                const auto fromVersion = SR_UTILS_NS::LexicalCast<uint64_t>(std::string_view(match[2].first, match[2].length()));
-                const auto toVersion = SR_UTILS_NS::LexicalCast<uint64_t>(std::string_view(match[3].first, match[3].length()));
+                const SR_UTILS_NS::StringAtom objectName = SR_UTILS_NS::StringView(match[1].first, match[1].length());
+                const auto fromVersion = SR_UTILS_NS::LexicalCast<uint64_t>(SR_UTILS_NS::StringView(match[2].first, match[2].length()));
+                const auto toVersion = SR_UTILS_NS::LexicalCast<uint64_t>(SR_UTILS_NS::StringView(match[3].first, match[3].length()));
 
                 MigrationInfo info;
                 info.factory = migratorName;

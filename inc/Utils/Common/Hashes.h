@@ -5,7 +5,7 @@
 #if !defined(SR_ENGINE_UTILS_HASHES_H) && defined(SR_ENGINE_COMMON_PCH_FOR_BASE_CODE)
 #define SR_ENGINE_UTILS_HASHES_H
 
-#include <Utils/stdInclude.h>
+#include <Utils/Types/String.h>
 
 #ifndef SR_ENGINE_CODEGEN_CLANG_PARSE_MODE
     #ifdef SR_COMMON_OPENSSL
@@ -85,7 +85,7 @@ namespace SR_UTILS_NS {
             return ~crc;
         }
 
-        template<class T> constexpr std::string_view GetTypeName() {
+        template<class T> constexpr StringView GetTypeName() {
             return SR_FUNCTION_SIGNATURE;
         }
 
@@ -118,7 +118,7 @@ namespace SR_UTILS_NS {
         return hash;
     }
 
-    SR_NODISCARD static constexpr uint64_t ComputeHash(const std::string_view text) noexcept {
+    SR_NODISCARD static constexpr uint64_t ComputeHash(const StringView text) noexcept {
         uint64_t hash = Hash::Detail::InitialHash();
         for (const char i : text) {
             hash = (hash ^ static_cast<uint64_t>(static_cast<uint8_t>(i))) * Hash::Detail::MagicPrime();
@@ -185,14 +185,17 @@ namespace SR_UTILS_NS {
     SR_MAYBE_UNUSED constexpr static uint64_t CombineTwoHashes(uint64_t hash1, uint64_t hash2) {
         return hash2 ^ hash1 + 0x9e3779b9 + (hash2 << 6) + (hash2 >> 2);
     }
-
-    template <class T, class... Types> constexpr bool IsAnyOfV = std::disjunction_v<std::is_same<T, Types>...>;
-    template <class T> SR_INLINE constexpr bool IsECharT = IsAnyOfV<T, char, wchar_t, char8_t, char16_t, char32_t>;
 }
 
-template <class Elem> struct SR_UTILS_NS::SRHash<std::basic_string_view<Elem>> : SR_UTILS_NS::SRConditionallyEnabledHash<std::basic_string_view<Elem>, IsECharT<Elem>> {
-    SR_NODISCARD constexpr static size_t DoHash(const std::basic_string_view<Elem> keyVal) noexcept {
-        return HashArrayRepresentation(keyVal.data(), keyVal.size());
+template<> struct SR_UTILS_NS::SRHash<SR_UTILS_NS::StringView> {
+    SR_NODISCARD constexpr size_t operator()(const SR_UTILS_NS::StringView& value) const noexcept {
+        return HashArrayRepresentation(value.data(), value.size());
+    }
+};
+
+template<> struct SR_UTILS_NS::SRHash<SR_UTILS_NS::String> {
+    SR_NODISCARD size_t operator()(const SR_UTILS_NS::String& value) const noexcept {
+        return HashArrayRepresentation(value.data(), value.size());
     }
 };
 
@@ -226,8 +229,8 @@ template<> struct SR_UTILS_NS::SRHash<std::nullptr_t> {
 #define SR_GET_TYPE_NAME(x) SR_UTILS_NS::Hash::Detail::GetTypeName<x>()
 
 #define SR_HASH(x) (SR_UTILS_NS::CalculateHash(x))
-#define SR_HASH_STR(x) (SR_UTILS_NS::CalculateHash<std::string_view>(x))
-#define SR_HASH_STR_VIEW(x) (SR_UTILS_NS::CalculateHash<std::string_view>(x))
+#define SR_HASH_STR(x) (SR_UTILS_NS::CalculateHash<SR_UTILS_NS::StringView>(x))
+#define SR_HASH_STR_VIEW(x) (SR_UTILS_NS::CalculateHash<SR_UTILS_NS::StringView>(x))
 
 #define SR_COMPILE_TIME_CRC32_STR(x) (static_cast<uint64_t>(SR_UTILS_NS::Hash::Detail::MM<sizeof(x)-1>::crc32(x)))
 #define SR_RUNTIME_TIME_CRC32_STR(x) (static_cast<uint64_t>(SR_UTILS_NS::Hash::Detail::crc32(x)))

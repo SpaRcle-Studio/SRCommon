@@ -54,13 +54,6 @@ namespace SR_UTILS_NS::Localization {
 
         UtfToUtf<CharOut, CharIn>(result, str, end, how);
     }
-
-    ///
-    /// Convert a Unicode string \a str other Unicode encoding
-    ///
-    template<typename CharOut, typename CharIn, typename ResultType> void UtfToUtf(ResultType& result, std::basic_string_view<CharIn> const& str, EncMethodType how = EncMethodType::Default) {
-        UtfToUtf<CharOut, CharIn>(result, str.data(), str.data() + str.size(), how);
-    }
 }
 
 #endif //SR_ENGINE_ENCODING_H

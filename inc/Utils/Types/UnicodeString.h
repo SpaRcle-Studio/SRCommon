@@ -16,10 +16,6 @@ namespace SR_UTILS_NS {
         UnicodeString() = default;
         UnicodeString(const String& str); /// NOLINT(google-explicit-constructor)
 
-        SR_NODISCARD std::u32string_view View() const noexcept { return std::u32string_view(data(), size()); }
-
-        SR_NODISCARD operator std::u32string_view() const noexcept { return View(); } /// NOLINT(google-explicit-constructor)
-
     };
 }
 

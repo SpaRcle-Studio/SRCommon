@@ -18,7 +18,7 @@ namespace SR_UTILS_NS::Yaml {
         }
 
         auto&& key = ryml::ConstNodeRef(static_cast<ryml::Tree const*>(GetTreeImpl()), m_id).key();
-        return String(std::string_view(key.str, key.len));
+        return String(StringView(key.str, key.len));
     }
 
     String Node::GetValue() const {
@@ -28,17 +28,17 @@ namespace SR_UTILS_NS::Yaml {
         }
 
         auto&& node = ryml::ConstNodeRef(static_cast<ryml::Tree const*>(GetTreeImpl()), m_id);
-        return String(std::string_view(node.val().begin(), node.val().size()));
+        return String(StringView(node.val().begin(), node.val().size()));
     }
 
-    std::string_view Node::GetValueView() const {
+    StringView Node::GetValueView() const {
         if (!IsValid() || !GetTreeImpl()) {
             SRHalt("Node::GetValueView() : node is not valid!");
             return {};
         }
 
         auto&& node = ryml::ConstNodeRef(static_cast<ryml::Tree const*>(GetTreeImpl()), m_id);
-        return std::string_view(node.val().begin(), node.val().size());
+        return StringView(node.val().begin(), node.val().size());
     }
 
     String Node::GetKey() const {
@@ -48,17 +48,17 @@ namespace SR_UTILS_NS::Yaml {
         }
 
         auto&& node = ryml::ConstNodeRef(static_cast<ryml::Tree const*>(GetTreeImpl()), m_id);
-        return String(std::string_view(node.key().begin(), node.key().size()));
+        return String(StringView(node.key().begin(), node.key().size()));
     }
 
-    std::string_view Node::GetKeyView() const {
+    StringView Node::GetKeyView() const {
         if (!IsValid() || !GetTreeImpl()) {
             SRHalt("Node::GetKeyView() : node is not valid!");
             return {};
         }
 
         auto&& node = ryml::ConstNodeRef(static_cast<ryml::Tree const*>(GetTreeImpl()), m_id);
-        return std::string_view(node.key().begin(), node.key().size());
+        return StringView(node.key().begin(), node.key().size());
     }
 
     Vector<Node> Node::GetChildren() const {
@@ -88,17 +88,18 @@ namespace SR_UTILS_NS::Yaml {
         return m_id;
     }
 
-    SR_NODISCARD Node Node::GetChild(const std::string_view& name) const {
+    SR_NODISCARD Node Node::GetChild(StringView name) const {
         if (!IsValid() || !GetTreeImpl()) {
             return { };
         }
 
         auto&& node = ryml::ConstNodeRef(static_cast<ryml::Tree const*>(GetTreeImpl()), m_id);
-        if (!node.has_child(name.data())) {
+        const ryml::csubstr key(name.c_str(), name.size());
+        if (!node.has_child(key)) {
             return { };
         }
 
-        auto&& child = node.find_child(name.data());
+        auto&& child = node.find_child(key);
         if (!child.valid()) {
             return { };
         }
@@ -106,7 +107,7 @@ namespace SR_UTILS_NS::Yaml {
         return Node(static_cast<void const*>(child.m_tree), child.m_id);
     }
 
-    Node Node::AppendChild(const std::string_view& name)
+    Node Node::AppendChild(StringView name)
     {
         if (!IsValid() || !GetTreeImpl()) {
             SRHalt("Node::AppendChild() : node is not valid!");
@@ -120,11 +121,11 @@ namespace SR_UTILS_NS::Yaml {
         }
 
         auto&& child = node.append_child();
-        child.set_key(name.data());
+        child.set_key(ryml::csubstr(name.c_str(), name.size()));
         return Node(static_cast<void*>(child.tree()), child.id());
     }
 
-    std::string_view Node::NameView() const {
+    StringView Node::NameView() const {
         if (!IsValid() || !GetTreeImpl()) {
             SRHalt("Node::NameView() : node is not valid!");
             return {};
@@ -134,7 +135,7 @@ namespace SR_UTILS_NS::Yaml {
         return node.key().str;
     }
 
-    void Node::SetValue(const std::string_view& value)
+    void Node::SetValue(StringView value)
     {
         if (!IsValid() || !GetTreeImpl()) {
             SRHalt("Node::SetValue() : node is not valid!");
@@ -142,7 +143,7 @@ namespace SR_UTILS_NS::Yaml {
         }
 
         auto&& node = ryml::NodeRef(static_cast<ryml::Tree*>(GetTreeImpl()), m_id);
-        node.set_val(value.data());
+        node.set_val(ryml::csubstr(value.c_str(), value.size()));
     }
 
     /// ---------------------------- Document ----------------------------
@@ -183,7 +184,7 @@ namespace SR_UTILS_NS::Yaml {
         return yaml;
     }
 
-    Node Document::AppendChild(const std::string_view& name) {
+    Node Document::AppendChild(StringView name) {
         if (!IsValid()) {
             SRHalt("Document::AppendChild() : document is not valid!");
             return { };
@@ -191,7 +192,7 @@ namespace SR_UTILS_NS::Yaml {
 
         auto&& tree = static_cast<DocumentImpl*>(m_pImpl)->m_tree;
         auto&& nodeId = tree.append_child(tree.root_id());
-        tree.get(nodeId)->m_key.scalar.assign(name.data());
+        tree.get(nodeId)->m_key.scalar.assign(name.c_str(), name.size());
         auto&& ref = tree.ref(nodeId);
         return Node(static_cast<void*>(ref.tree()), ref.id());
     }

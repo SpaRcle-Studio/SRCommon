@@ -15,7 +15,7 @@ namespace SR_UTILS_NS {
                 SR_UTILS_NS::Breakpoint();
             }
         }
-        uint64_t StringFormatHashStrView(std::string_view sv) {
+        uint64_t StringFormatHashStrView(StringView sv) {
             return SR_HASH_STR_VIEW(sv);
         }
     }

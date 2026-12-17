@@ -9,7 +9,7 @@ namespace SR_UTILS_NS::LexerDetails {
     bool IsIdentifier(SR_UTILS_NS::StringView token) noexcept {
         bool isFirst = true;
         for (auto&& tokenChar : token) {
-            if (isFirst && SR_MATH_NS::IsNumber(std::string_view(&tokenChar, 1))) {
+            if (isFirst && SR_MATH_NS::IsNumber(SR_UTILS_NS::StringView(&tokenChar, 1))) {
                 return false;
             }
             isFirst = false;

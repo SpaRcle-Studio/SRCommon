@@ -7,6 +7,6 @@
 
 namespace SR_UTILS_NS {
     UnicodeString::UnicodeString(const String& str) {
-        Localization::UtfToUtf<char32_t, char>(*this, str.view());
+        Localization::UtfToUtf<char32_t, char>(*this, str.begin(), str.end());
     }
 }

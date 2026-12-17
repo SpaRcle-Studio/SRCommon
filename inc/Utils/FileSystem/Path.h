@@ -5,6 +5,7 @@
 #ifndef SR_ENGINE_PATH_H
 #define SR_ENGINE_PATH_H
 
+#include <Utils/Common/Hashes.h>
 #include <Utils/Types/String.h>
 
 namespace SR_UTILS_NS {
@@ -24,7 +25,6 @@ namespace SR_UTILS_NS {
         Path(SR_UTILS_NS::StringAtom stringAtom);
         Path(const String& path);
         Path(StringView path);
-        Path(std::string_view path);
 
         Path(Path&& path) noexcept;
         ~Path();
@@ -36,7 +36,6 @@ namespace SR_UTILS_NS {
         Path& operator=(const String& path);
         Path& operator=(const StringView& path);
         Path& operator=(const char* path);
-        Path& operator=(std::string_view path);
         /// @script
         bool operator==(const Path& path) const noexcept;
         char operator[](size_t index) const noexcept;
@@ -79,7 +78,6 @@ namespace SR_UTILS_NS {
         SR_NODISCARD Path GetFolder() const;
 
         SR_NODISCARD Path Concat(StringAtom path) const;
-        SR_NODISCARD Path Concat(std::string_view path) const;
         SR_NODISCARD Path Concat(StringView path) const;
         SR_NODISCARD Path Concat(const char* path) const;
         /// @script
@@ -87,7 +85,6 @@ namespace SR_UTILS_NS {
         /// @script
         SR_NODISCARD Path Concat(const String& path) const;
 
-        SR_NODISCARD Path ConcatExt(std::string_view ext) const;
         SR_NODISCARD Path ConcatExt(StringView ext) const;
         /// @script
         SR_NODISCARD Path ConcatExt(const String& ext) const;
@@ -100,7 +97,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool empty() const;
         /// @script
         SR_NODISCARD bool IsSubPath(const Path& subPath) const;
-        SR_NODISCARD bool Contains(const std::string_view& str) const;
+        SR_NODISCARD bool Contains(StringView str) const;
         /// @script
         SR_NODISCARD bool IsHidden() const;
 
@@ -121,17 +118,17 @@ namespace SR_UTILS_NS {
         void GetFolders(Vector<Path>& out) const;
         void GetAll(Vector<Path>& out) const;
 
-        SR_NODISCARD std::string_view GetExtensionView() const;
-        SR_NODISCARD std::string_view GetBaseNameView() const;
-        SR_NODISCARD std::string_view View() const;
+        SR_NODISCARD StringView GetExtensionView() const;
+        SR_NODISCARD StringView GetBaseNameView() const;
+        SR_NODISCARD StringView View() const;
         /// @script
         SR_NODISCARD String GetExtension() const;
         /// @script
         SR_NODISCARD String GetBaseName() const;
         /// @script
         SR_NODISCARD String GetBaseNameAndExt() const;
-        SR_NODISCARD std::string_view GetBaseNameAndExtView() const;
-        SR_NODISCARD std::string_view GetWithoutExtensionView() const;
+        SR_NODISCARD StringView GetBaseNameAndExtView() const;
+        SR_NODISCARD StringView GetWithoutExtensionView() const;
         /// @script
         SR_NODISCARD String GetWithoutExtension() const;
 
@@ -157,8 +154,8 @@ template<> struct fmt::formatter<SR_UTILS_NS::Path>
     }
 };
 
-template<> struct std::hash<SR_UTILS_NS::Path> {
-    size_t operator()(const SR_UTILS_NS::Path& path) const noexcept {
+template<> struct SR_UTILS_NS::SRHash<SR_UTILS_NS::Path> {
+    SR_NODISCARD size_t operator()(const SR_UTILS_NS::Path& path) const noexcept {
         return path.GetHash();
     }
 };

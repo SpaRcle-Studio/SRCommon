@@ -113,55 +113,55 @@ namespace SR_UTILS_NS {
         return VertexAttribute::None;
     }
 
-    std::string_view VertexAttributeToName(VertexAttribute attribute) {
+    StringView VertexAttributeToName(VertexAttribute attribute) {
         switch (attribute) {
-            case VertexAttribute::Position:       return "VERTEX"sv;
-            case VertexAttribute::Position0:      return "POSITION0"sv;
-            case VertexAttribute::Position1:      return "POSITION1"sv;
-            case VertexAttribute::Normal:         return "NORMAL"sv;
-            case VertexAttribute::Tangent:        return "TANGENT"sv;
-            case VertexAttribute::UV0:            return "UV"sv;
-            case VertexAttribute::UV1:            return "UV1"sv;
-            case VertexAttribute::UV2:            return "UV2"sv;
-            case VertexAttribute::UV3:            return "UV3"sv;
-            case VertexAttribute::UV4:            return "UV4"sv;
-            case VertexAttribute::UV5:            return "UV5"sv;
-            case VertexAttribute::UV6:            return "UV6"sv;
-            case VertexAttribute::UV7:            return "UV7"sv;
-            case VertexAttribute::Color0:         return "COLOR0"sv;
-            case VertexAttribute::Color1:         return "COLOR1"sv;
-            case VertexAttribute::Color2:         return "COLOR2"sv;
-            case VertexAttribute::Color3:         return "COLOR3"sv;
-            case VertexAttribute::Color4:         return "COLOR4"sv;
-            case VertexAttribute::Color5:         return "COLOR5"sv;
-            case VertexAttribute::Color6:         return "COLOR6"sv;
-            case VertexAttribute::Color7:         return "COLOR7"sv;
-            case VertexAttribute::BlendIndices:   return "BLEND_INDICES"sv;
-            case VertexAttribute::BlendWeights:   return "BLEND_WEIGHTS"sv;
-            case VertexAttribute::BlendIndices2:   return "BLEND_INDICES2"sv;
-            case VertexAttribute::BlendWeights2:   return "BLEND_WEIGHTS2"sv;
-            case VertexAttribute::MaterialIndices:  return "MATERIAL_INDICES"sv;
-            case VertexAttribute::MaterialWeights:  return "MATERIAL_WEIGHTS"sv;
-            case VertexAttribute::MaterialID0:      return "MATERIAL_ID0"sv;
-            case VertexAttribute::MaterialID1:      return "MATERIAL_ID1"sv;
-            case VertexAttribute::MaterialID2:      return "MATERIAL_ID2"sv;
-            case VertexAttribute::MaterialID3:      return "MATERIAL_ID3"sv;
-            case VertexAttribute::MaterialID4:      return "MATERIAL_ID4"sv;
-            case VertexAttribute::MaterialID5:      return "MATERIAL_ID5"sv;
-            case VertexAttribute::MaterialID6:      return "MATERIAL_ID6"sv;
-            case VertexAttribute::MaterialID7:      return "MATERIAL_ID7"sv;
-            case VertexAttribute::BlendFactor:      return "BLEND_FACTOR"sv;
-            case VertexAttribute::Custom0:        return "CUSTOM0"sv;
-            case VertexAttribute::Custom1:        return "CUSTOM1"sv;
-            case VertexAttribute::Custom2:        return "CUSTOM2"sv;
-            case VertexAttribute::Custom3:        return "CUSTOM3"sv;
-            case VertexAttribute::Custom4:        return "CUSTOM4"sv;
-            case VertexAttribute::Custom5:        return "CUSTOM5"sv;
-            case VertexAttribute::Custom6:        return "CUSTOM6"sv;
-            case VertexAttribute::Custom7:        return "CUSTOM7"sv;
+            case VertexAttribute::Position:       return "VERTEX";
+            case VertexAttribute::Position0:      return "POSITION0";
+            case VertexAttribute::Position1:      return "POSITION1";
+            case VertexAttribute::Normal:         return "NORMAL";
+            case VertexAttribute::Tangent:        return "TANGENT";
+            case VertexAttribute::UV0:            return "UV";
+            case VertexAttribute::UV1:            return "UV1";
+            case VertexAttribute::UV2:            return "UV2";
+            case VertexAttribute::UV3:            return "UV3";
+            case VertexAttribute::UV4:            return "UV4";
+            case VertexAttribute::UV5:            return "UV5";
+            case VertexAttribute::UV6:            return "UV6";
+            case VertexAttribute::UV7:            return "UV7";
+            case VertexAttribute::Color0:         return "COLOR0";
+            case VertexAttribute::Color1:         return "COLOR1";
+            case VertexAttribute::Color2:         return "COLOR2";
+            case VertexAttribute::Color3:         return "COLOR3";
+            case VertexAttribute::Color4:         return "COLOR4";
+            case VertexAttribute::Color5:         return "COLOR5";
+            case VertexAttribute::Color6:         return "COLOR6";
+            case VertexAttribute::Color7:         return "COLOR7";
+            case VertexAttribute::BlendIndices:   return "BLEND_INDICES";
+            case VertexAttribute::BlendWeights:   return "BLEND_WEIGHTS";
+            case VertexAttribute::BlendIndices2:   return "BLEND_INDICES2";
+            case VertexAttribute::BlendWeights2:   return "BLEND_WEIGHTS2";
+            case VertexAttribute::MaterialIndices:  return "MATERIAL_INDICES";
+            case VertexAttribute::MaterialWeights:  return "MATERIAL_WEIGHTS";
+            case VertexAttribute::MaterialID0:      return "MATERIAL_ID0";
+            case VertexAttribute::MaterialID1:      return "MATERIAL_ID1";
+            case VertexAttribute::MaterialID2:      return "MATERIAL_ID2";
+            case VertexAttribute::MaterialID3:      return "MATERIAL_ID3";
+            case VertexAttribute::MaterialID4:      return "MATERIAL_ID4";
+            case VertexAttribute::MaterialID5:      return "MATERIAL_ID5";
+            case VertexAttribute::MaterialID6:      return "MATERIAL_ID6";
+            case VertexAttribute::MaterialID7:      return "MATERIAL_ID7";
+            case VertexAttribute::BlendFactor:      return "BLEND_FACTOR";
+            case VertexAttribute::Custom0:        return "CUSTOM0";
+            case VertexAttribute::Custom1:        return "CUSTOM1";
+            case VertexAttribute::Custom2:        return "CUSTOM2";
+            case VertexAttribute::Custom3:        return "CUSTOM3";
+            case VertexAttribute::Custom4:        return "CUSTOM4";
+            case VertexAttribute::Custom5:        return "CUSTOM5";
+            case VertexAttribute::Custom6:        return "CUSTOM6";
+            case VertexAttribute::Custom7:        return "CUSTOM7";
             default:
                 SRHalt("VertexAttributeToName() : unknown vertex attribute! Attribute: {}", attribute);
-                return "Unknown"sv;
+                return "Unknown";
         }
     }
 

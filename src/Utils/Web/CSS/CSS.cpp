@@ -34,7 +34,7 @@ namespace SR_UTILS_NS::Web {
         { "z-index"_atom_hash, &CSSStyle::zIndex }
     };
 
-    void CSSStyle::ParseProperty(std::string_view name, std::string_view data) {
+    void CSSStyle::ParseProperty(StringView name, StringView data) {
         const SRHashType nameHash = SR_HASH_STR_VIEW(name);
 
         if (nameHash == "position"_atom_hash) {

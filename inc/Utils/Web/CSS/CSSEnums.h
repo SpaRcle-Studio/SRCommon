@@ -62,7 +62,7 @@ namespace SR_UTILS_NS::Web {
     SR_INLINE_STATIC CSSPosition DEFAULT_CSS_POSITION = CSSPosition::Static;
     SR_INLINE_STATIC CSSBoxSizing DEFAULT_CSS_BOX_SIZING = CSSBoxSizing::ContentBox;
 
-    //static CSSPosition StringToCSSPosition(const std::string_view str) {
+    //static CSSPosition StringToCSSPosition(const StringView str) {
     //    static std::unordered_map<SRHashType, CSSPosition> map = {
     //        { "absolute"_atom_hash, CSSPosition::Absolute },
     //        { "relative"_atom_hash, CSSPosition::Relative },
@@ -77,7 +77,7 @@ namespace SR_UTILS_NS::Web {
     //    return DEFAULT_CSS_POSITION;
     //}
 
-    SR_MAYBE_UNUSED static CSSBoxSizing StringToCSSBoxSizing(const std::string_view str) {
+    SR_MAYBE_UNUSED static CSSBoxSizing StringToCSSBoxSizing(const StringView str) {
         static const SR_HTYPES_NS::FlatHashMap<SRHashType, CSSBoxSizing> map = {
             { "content-box"_atom_hash, CSSBoxSizing::ContentBox },
             { "border-box"_atom_hash, CSSBoxSizing::BorderBox },
@@ -90,7 +90,7 @@ namespace SR_UTILS_NS::Web {
         return DEFAULT_CSS_BOX_SIZING;
     }
 
-    SR_MAYBE_UNUSED static CSSDisplay StringToCSSDisplay(const std::string_view str) {
+    SR_MAYBE_UNUSED static CSSDisplay StringToCSSDisplay(const StringView str) {
         static const SR_HTYPES_NS::FlatHashMap<SRHashType, CSSDisplay> map = {
             { "block"_atom_hash, CSSDisplay::Block },
             { "inline"_atom_hash, CSSDisplay::Inline },

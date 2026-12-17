@@ -26,7 +26,7 @@ namespace SR_UTILS_NS {
         return result;
     }
 
-    bool ResourceEmbedder::ExportToFile(std::string_view path, const Resource& resource, const SR_UTILS_NS::Path& newDirectory) {
+    bool ResourceEmbedder::ExportToFile(StringView path, const Resource& resource, const SR_UTILS_NS::Path& newDirectory) {
         Path resourcePath = newDirectory.Concat(path);
         if (newDirectory.empty()) {
             resourcePath = path;
@@ -56,20 +56,20 @@ namespace SR_UTILS_NS {
         return ExportToFile(pIt->first, pIt->second, SR_UTILS_NS::Path());
     }
 
-    bool ResourceEmbedder::ExportToMemory(std::string_view data) {
+    bool ResourceEmbedder::ExportToMemory(StringView data) {
 		SRHalt("Not yet implemented!");
         return false;
     }
 
-    String ResourceEmbedder::HexToBytes(const std::string_view& hex) {
-        if (hex.length() % 2 != 0) {
+    String ResourceEmbedder::HexToBytes(StringView hex) {
+        if (hex.size() % 2 != 0) {
             throw std::runtime_error("Hex string length must be even!");
         }
 
         String result;
-        result.reserve(hex.length() / 2);
+        result.reserve(hex.size() / 2);
 
-        for (size_t i = 0; i < hex.length(); i += 2) {
+        for (size_t i = 0; i < hex.size(); i += 2) {
             char byte = SR_UTILS_NS::HexCharToUInt8(hex[i], hex[i + 1]);
             result.push_back(byte);
         }

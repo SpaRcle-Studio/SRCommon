@@ -13,7 +13,7 @@ namespace SR_UTILS_NS {
         if (!initialized) {
             std::stringstream stream;
             stream << std::this_thread::get_id();
-            threadId = stream.str();
+            threadId = stream.str().c_str();
             initialized = true;
         }
         return threadId;

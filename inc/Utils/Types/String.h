@@ -28,11 +28,9 @@ namespace SR_UTILS_NS {
         String(const char* str, SizeType size, IAllocator* pAllocator);
         String(StringView str, IAllocator* pAllocator);
         String(const String& str, IAllocator* pAllocator);
-        String(std::string_view str, IAllocator* pAllocator);
         String(SizeType count, char fillChar);
 
         String(const char* str); /// NOLINT
-        String(std::string_view str); /// NOLINT
         String(StringAtom str); /// NOLINT
         String(const String& other); /// NOLINT
         String(String&& other) noexcept;
@@ -41,7 +39,6 @@ namespace SR_UTILS_NS {
         ~String();
 
         String& operator=(const char* str);
-        String& operator=(std::string_view str);
         String& operator=(const String& other);
         String& operator=(StringView str);
         String& operator=(StringAtom str);
@@ -54,11 +51,9 @@ namespace SR_UTILS_NS {
         String& operator+=(StringAtom rhs);
         String& operator+=(const char* rhs);
         String& operator+=(char rhs);
-        String& operator+=(std::string_view rhs);
 
         SR_NODISCARD String operator+(const String& rhs) const;
         SR_NODISCARD String operator+(const char* rhs) const;
-        SR_NODISCARD String operator+(std::string_view rhs) const;
         SR_NODISCARD String operator+(StringView rhs) const;
 
         SR_NODISCARD bool operator==(const String& rhs) const noexcept;
@@ -67,12 +62,9 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool operator!=(const StringView& rhs) const noexcept;
         SR_NODISCARD bool operator==(const char* rhs) const noexcept;
         SR_NODISCARD bool operator!=(const char* rhs) const noexcept;
-        SR_NODISCARD bool operator==(std::string_view rhs) const noexcept;
-        SR_NODISCARD bool operator!=(std::string_view rhs) const noexcept;
         SR_NODISCARD bool operator<(const String& other) const noexcept;
         SR_NODISCARD bool operator>(const String& other) const noexcept;
 
-        SR_NODISCARD operator std::string_view() const; /// NOLINT
         SR_NODISCARD operator StringView() const; /// NOLINT
 
         SR_NODISCARD const char* c_str() const;
@@ -86,12 +78,12 @@ namespace SR_UTILS_NS {
         SR_NODISCARD char& front();
         SR_NODISCARD const char& back() const;
         SR_NODISCARD const char& front() const;
-        SR_NODISCARD std::string_view view() const;
+        SR_NODISCARD StringView view() const;
         SR_NODISCARD StringView ToStringView() const;
 
-        SR_NODISCARD bool contains(std::string_view str) const;
-        SR_NODISCARD bool starts_with(std::string_view str) const;
-        SR_NODISCARD bool ends_with(std::string_view str) const;
+        SR_NODISCARD bool contains(StringView str) const;
+        SR_NODISCARD bool starts_with(StringView str) const;
+        SR_NODISCARD bool ends_with(StringView str) const;
         SR_NODISCARD bool ends_with(char c) const;
 
         SR_NODISCARD String substr(SizeType pos, SizeType count = npos) const;
@@ -100,7 +92,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD void insert(SizeType pos, StringView str);
 
         SR_NODISCARD SizeType find(const char* str, SizeType pos = 0) const;
-        SR_NODISCARD SizeType find(std::string_view str, SizeType pos = 0) const;
+        SR_NODISCARD SizeType find(StringView str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find(const String& str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find(char c, SizeType pos = 0) const;
         SR_NODISCARD SizeType rfind(char c, SizeType pos = npos) const;
@@ -120,7 +112,6 @@ namespace SR_UTILS_NS {
         String& append(const String& str);
         String& append(const StringView& str);
         String& append(const char* str);
-        String& append(std::string_view str);
         String& append(char c);
         String& append(const char* str, SizeType count);
         String& append(const_iterator first, const_iterator last);
@@ -179,22 +170,16 @@ namespace SR_UTILS_NS {
 
         constexpr StringView(const char* str)
             : m_data(str)
-        {
-            for (; m_data && m_data[m_size] != '\0'; ++m_size) { }
-        }
+            , m_size(str ? static_cast<SizeType>(__builtin_strlen(str)) : 0)
+        { }
 
         constexpr StringView(const char *str, SizeType size)
             : m_data(str)
             , m_size(size)
         { }
 
-        constexpr StringView(std::string_view str)
-            : m_data(str.data())
-            , m_size(static_cast<SizeType>(str.size()))
-        { }
-
         explicit StringView(const String& str)
-            : m_data(str.data())
+            : m_data(str.c_str())
             , m_size(str.size())
         { }
 
@@ -207,13 +192,12 @@ namespace SR_UTILS_NS {
         constexpr StringView& operator=(const StringView& other) = default;
         constexpr StringView& operator=(StringView&& other) noexcept = default;
 
-        SR_NODISCARD operator std::string_view() const; /// NOLINT
         SR_NODISCARD operator String() const; /// NOLINT
 
-        SR_NODISCARD const char* c_str() const;
-        SR_NODISCARD SizeType size() const;
-        SR_NODISCARD bool empty() const;
-        SR_NODISCARD const char* data() const;
+        SR_NODISCARD constexpr const char* c_str() const noexcept { return m_data ? m_data : ""; }
+        SR_NODISCARD constexpr SizeType size() const noexcept { return m_size; }
+        SR_NODISCARD constexpr bool empty() const noexcept { return m_size == 0; }
+        SR_NODISCARD constexpr const char* data() const noexcept { return m_data; }
         SR_NODISCARD char& back();
         SR_NODISCARD char& front();
         SR_NODISCARD const char& back() const;
@@ -223,33 +207,42 @@ namespace SR_UTILS_NS {
         /// Only a prefix or a suffix can be erased: the view does not own the characters.
         StringView& erase(SizeType pos, SizeType count = npos);
 
-        SR_NODISCARD char operator[](size_t index) const;
+        SR_NODISCARD constexpr char operator[](size_t index) const {
+            if (index >= m_size) {
+                HaltOutOfBounds();
+                return '\0';
+            }
+            return m_data[index];
+        }
 
-        SR_NODISCARD const char* begin() const;
-        SR_NODISCARD const char* end() const;
+        SR_NODISCARD constexpr const char* begin() const noexcept { return m_data; }
+        SR_NODISCARD constexpr const char* end() const noexcept { return m_data ? m_data + m_size : nullptr; }
 
         SR_NODISCARD SizeType find(const char* str, SizeType pos = 0) const;
-        SR_NODISCARD SizeType find(std::string_view str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find(StringView str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find(const String& str, SizeType pos = 0) const;
         SR_NODISCARD SizeType find(char c, SizeType pos = 0) const;
         SR_NODISCARD SizeType find_last_of(char c, SizeType pos = npos) const;
         SR_NODISCARD SizeType find_last_of(StringView str, SizeType pos = npos) const;
+        SR_NODISCARD SizeType find_first_not_of(char c, SizeType pos = 0) const;
         SR_NODISCARD bool contains(StringView str) const;
         SR_NODISCARD bool ends_with(StringView str) const;
         SR_NODISCARD bool starts_with(StringView str) const;
         SR_NODISCARD bool starts_with(char c) const;
 
-        SR_NODISCARD bool operator==(const StringView& rhs) const noexcept;
-        SR_NODISCARD bool operator!=(const StringView& rhs) const noexcept;
-        SR_NODISCARD bool operator==(const char* rhs) const noexcept;
-        SR_NODISCARD bool operator!=(const char* rhs) const noexcept;
+        SR_NODISCARD constexpr bool operator==(const StringView& rhs) const noexcept {
+            return m_size == rhs.m_size && (m_size == 0 || __builtin_memcmp(m_data, rhs.m_data, m_size) == 0);
+        }
+        SR_NODISCARD constexpr bool operator!=(const StringView& rhs) const noexcept { return !(*this == rhs); }
+        SR_NODISCARD constexpr bool operator==(const char* rhs) const noexcept { return *this == StringView(rhs); }
+        SR_NODISCARD constexpr bool operator!=(const char* rhs) const noexcept { return !(*this == StringView(rhs)); }
         SR_NODISCARD bool operator==(const String& rhs) const noexcept;
         SR_NODISCARD bool operator!=(const String& rhs) const noexcept;
-        SR_NODISCARD bool operator==(std::string_view rhs) const noexcept;
-        SR_NODISCARD bool operator!=(std::string_view rhs) const noexcept;
         SR_NODISCARD bool operator<(const StringView& other) const noexcept;
         SR_NODISCARD bool operator>(const StringView& other) const noexcept;
+
+    private:
+        static void HaltOutOfBounds();
 
     private:
         const char* m_data = nullptr;
@@ -259,23 +252,11 @@ namespace SR_UTILS_NS {
 }
 
 namespace std {
-    template<> struct hash<SR_UTILS_NS::String> {
-        size_t operator()(SR_UTILS_NS::String const& object) const noexcept {
-            return std::hash<std::string_view>()(object.view());
-        }
-    };
-
     template<> struct less<SR_UTILS_NS::String> {
         typedef void is_transparent;
 
         bool operator()(SR_UTILS_NS::StringView lhs, SR_UTILS_NS::StringView rhs) const noexcept {
-            return static_cast<std::string_view>(lhs) < static_cast<std::string_view>(rhs);
-        }
-    };
-
-    template<> struct hash<SR_UTILS_NS::StringView> {
-        size_t operator()(SR_UTILS_NS::StringView const& object) const noexcept {
-            return std::hash<std::string_view>()(object);
+            return lhs < rhs;
         }
     };
 
@@ -287,7 +268,7 @@ namespace std {
 }
 
 SR_COMMON_DLL_API extern SR_UTILS_NS::String operator+(const char* lhs, const SR_UTILS_NS::String& rhs);
-SR_COMMON_DLL_API extern SR_UTILS_NS::String operator+(std::string_view lhs, const SR_UTILS_NS::String& rhs);
+SR_COMMON_DLL_API extern SR_UTILS_NS::String operator+(SR_UTILS_NS::StringView lhs, const SR_UTILS_NS::String& rhs);
 
 template<> struct fmt::formatter<SR_UTILS_NS::String> {
     template<typename ParseContext>
@@ -295,7 +276,7 @@ template<> struct fmt::formatter<SR_UTILS_NS::String> {
 
     template<typename FormatContext>
     auto format(SR_UTILS_NS::String const& str, FormatContext& ctx) const {
-        return fmt::format_to(ctx.out(), "{}", str.view());
+        return fmt::format_to(ctx.out(), "{}", fmt::string_view(str.c_str(), str.size()));
     }
 };
 
@@ -305,7 +286,7 @@ template<> struct fmt::formatter<SR_UTILS_NS::StringView> {
 
     template<typename FormatContext>
     auto format(SR_UTILS_NS::StringView const& str, FormatContext& ctx) const {
-        return fmt::format_to(ctx.out(), "{}", std::string_view(str));
+        return fmt::format_to(ctx.out(), "{}", fmt::string_view(str.c_str(), str.size()));
     }
 };
 

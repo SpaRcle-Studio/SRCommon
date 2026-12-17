@@ -105,7 +105,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD uint8_t GetAttributeSizeInBytes() const;
     };
 
-    SR_COMMON_DLL_API std::string_view VertexAttributeToName(VertexAttribute attribute);
+    SR_COMMON_DLL_API StringView VertexAttributeToName(VertexAttribute attribute);
 
     struct SR_COMMON_DLL_API VertexLayoutDescription {
         VertexAttributeDescription attributes[SR_MAX_VERTEX_ATTRIBUTES] = {};

@@ -78,7 +78,7 @@ namespace SR_UTILS_NS::Xml {
     public:
         SR_NODISCARD bool Valid() const;
         SR_NODISCARD String Name() const;
-        SR_NODISCARD std::string_view NameView() const;
+        SR_NODISCARD StringView NameView() const;
         SR_NODISCARD Document ToDocument() const;
         SR_NODISCARD Attribute GetAttribute(const String& name) const;
         SR_NODISCARD Attribute TryGetAttribute(const String& name) const;
@@ -425,9 +425,6 @@ namespace SR_UTILS_NS::Xml {
         }
         else if constexpr (requires { value.c_str(); value.empty(); }) {
             attrib.set_value(value.empty() ? "" : value.c_str());
-        }
-        else if constexpr (std::is_same<T, std::string_view>()) {
-            attrib.set_value(value.data());
         }
         else {
             attrib.set_value(value);

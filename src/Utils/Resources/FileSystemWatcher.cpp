@@ -29,9 +29,9 @@ namespace SR_UTILS_NS {
             m_pWatcher->Lock();
 
             FileSystemWatcher::Event& event = m_pWatcher->AddEmptyEvent();
-            event.oldFilename = oldFilename;
-            event.filename = filename;
-            event.dir = dir;
+            event.oldFilename = oldFilename.c_str();
+            event.filename = filename.c_str();
+            event.dir = dir.c_str();
 
             switch (action) {
                 case efsw::Actions::Add:

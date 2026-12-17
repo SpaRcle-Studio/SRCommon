@@ -40,7 +40,7 @@ namespace SR_UTILS_NS::Reflection {
         EditorPropertyParams& SetInspector(const StringAtom& inspector) noexcept { m_inspector = inspector; return *this; }
         EditorPropertyParams& SetGroup(const StringAtom& group) noexcept { m_group = group; return *this; }
         EditorPropertyParams& SetDragSpeed(float_t speed) noexcept { m_dragSpeed = speed; return *this; }
-        EditorPropertyParams& SetCustomArg(const StringAtom& name, std::string_view value) noexcept {
+        EditorPropertyParams& SetCustomArg(const StringAtom& name, StringView value) noexcept {
             for (auto&& arg : m_customArgs) {
                 if (arg.name == name) {
                     arg.value = value;
@@ -64,7 +64,7 @@ namespace SR_UTILS_NS::Reflection {
         SR_NODISCARD bool IsDontInitNull() const noexcept { return m_dontInitNull; }
         SR_NODISCARD bool IsDebugOnly() const noexcept { return m_debugOnly; }
 
-        SR_NODISCARD std::string_view GetCustomArg(const StringAtom& name) const noexcept {
+        SR_NODISCARD StringView GetCustomArg(const StringAtom& name) const noexcept {
             for (auto&& arg : m_customArgs) {
                 if (arg.name == name) {
                     return arg.value;
@@ -76,7 +76,7 @@ namespace SR_UTILS_NS::Reflection {
     private:
         struct CustomArg {
             StringAtom name;
-            std::string_view value;
+            StringView value;
         };
 
         EnumFilterFn m_enumFilter = nullptr;
@@ -224,7 +224,7 @@ namespace SR_UTILS_NS::Reflection {
         bool m_returnIsConst = false;
     };
 
-    SR_COMMON_DLL_API std::string_view MakeSerializePropertyName(std::string_view name);
+    SR_COMMON_DLL_API StringView MakeSerializePropertyName(StringView name);
     SR_COMMON_DLL_API SR_UTILS_NS::StringAtom MakeDisplayName(SR_UTILS_NS::StringAtom name);
 }
 

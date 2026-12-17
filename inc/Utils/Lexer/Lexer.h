@@ -19,15 +19,15 @@ namespace SR_UTILS_NS {
 
     public:
         SR_NODISCARD Lexems Parse(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, const SR_UTILS_NS::Path& path, SR_UTILS_NS::String& buffer, uint16_t fileIndex);
-        SR_NODISCARD Lexems ParseString(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, std::string_view code, uint16_t fileIndex);
+        SR_NODISCARD Lexems ParseString(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, StringView code, uint16_t fileIndex);
 
     private:
         SR_NODISCARD bool InBounds() const noexcept;
         SR_NODISCARD ProcessedLexem ProcessLexem();
         SR_NODISCARD ProcessedLexem ProcessString();
-        SR_NODISCARD std::string_view ProcessIdentifier();
+        SR_NODISCARD StringView ProcessIdentifier();
 
-        SR_NODISCARD Lexems ParseInternal(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, std::string_view code, uint16_t fileIndex);
+        SR_NODISCARD Lexems ParseInternal(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, StringView code, uint16_t fileIndex);
 
         void Clear();
 
@@ -36,7 +36,7 @@ namespace SR_UTILS_NS {
 
     private:
         bool m_macroLine = false;
-        std::string_view m_source;
+        StringView m_source;
         uint64_t m_offset = 0;
         uint16_t m_fileIndex = 0;
         uint64_t m_line = 0;

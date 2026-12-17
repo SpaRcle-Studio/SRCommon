@@ -376,7 +376,7 @@ namespace SR_UTILS_NS {
         return Attribute(m_node.attribute(name.c_str()));
     }
 
-    std::string_view Xml::Node::NameView() const {
+    StringView Xml::Node::NameView() const {
         if (!m_valid) {
             SRAssert2(false, "Node::Name() : node is not valid!");
             g_xml_last_error = -4;

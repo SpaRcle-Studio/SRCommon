@@ -7,6 +7,7 @@
 
 #include <Utils/Math/Mathematics.h>
 #include <Utils/Math/Axis.h>
+#include <Utils/Common/Hashes.h>
 #include <Utils/Common/StringFormat.h>
 
 namespace SR_MATH_NS {
@@ -332,20 +333,10 @@ namespace SR_MATH_NS {
     SR_NODISCARD SR_COMMON_DLL_API float_t DistanceToLineSegment(const FVector2& point, const FVector2& lineStart, const FVector2& lineEnd);
 }
 
-namespace std {
-    template <class T> static inline void hash_vector2_combine(std::size_t & s, const T & v) {
-        std::hash<T> h;
-        s^= h(v) + 0x9e3779b9 + (s<< 6) + (s>> 2);
+template<typename U> struct SR_UTILS_NS::SRHash<SR_MATH_NS::Vector2<U>> {
+    SR_NODISCARD constexpr size_t operator()(SR_MATH_NS::Vector2<U> const& vec) const noexcept {
+        return HashCombine<U>(vec.y, HashCombine<U>(vec.x));
     }
-
-    template<typename U> struct hash<SR_MATH_NS::Vector2<U>> {
-        size_t operator()(SR_MATH_NS::Vector2<U> const& vec) const {
-            std::size_t res = 0;
-            hash_vector2_combine<U>(res, vec.x);
-            hash_vector2_combine<U>(res, vec.y);
-            return res;
-        }
-    };
-}
+};
 
 #endif //SR_ENGINE_VECTOR2_H

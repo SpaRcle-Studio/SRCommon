@@ -140,24 +140,6 @@
     #define SR_STACK_ALLOC(size) (__builtin_alloca(size))
 #endif
 
-inline std::string_view SRGetClassName(std::string_view func_signature) {
-    // Для GCC/Clang
-#ifdef __GNUC__
-    auto start = func_signature.find("] ") + 2;
-    auto end = func_signature.find_last_of(";");
-#else  // Для MSVC
-    auto start = func_signature.find("SRGetClassName<") + 15;
-    auto end = func_signature.find_last_of('>');
-#endif
-    return func_signature.substr(start, end - start);
-}
-
-#ifdef _MSC_VER
-    #define SR_GET_CLASS_NAME() SRGetClassName(__FUNCSIG__)
-#else
-    #define SR_GET_CLASS_NAME() SRGetClassName(__PRETTY_FUNCTION__)
-#endif
-
 #define SR_GET_COMPILE_TIME_CLASS_NAME(T) SR_UTILS_NS::GetCompileTimeTypeName<T>()
 
 #define SR_IGNORE_UNUSED(...) SR_UTILS_NS::IgnoreUnused(__VA_ARGS__)
@@ -279,9 +261,6 @@ namespace SR_UTILS_NS {
     private:
         T m_value;
     };
-
-    using namespace std::literals::string_literals;
-    using namespace std::literals::string_view_literals;
 
     template<size_t N1, size_t N2> constexpr auto CompileTimeConcatStrings(const char(&s1)[N1], const char(&s2)[N2]) {
         char result[N1 + N2 - 1] = {};
@@ -416,8 +395,6 @@ namespace SR_UTILS_NS {
 }
 
 #define SR_EXCHANGE(x, y) SR_UTILS_NS::Exchange(x, y)
-
-using namespace std::literals::string_view_literals;
 
 #ifdef linux
     #undef linux

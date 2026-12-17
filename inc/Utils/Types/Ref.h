@@ -5,6 +5,7 @@
 #ifndef SR_ENGINE_UTILS_REF_H
 #define SR_ENGINE_UTILS_REF_H
 
+#include <Utils/Common/Hashes.h>
 #include <Utils/Types/RefObjectBase.h>
 
 namespace SR_HTYPES_NS {
@@ -474,13 +475,13 @@ namespace SR_HTYPES_NS {
     }
 }
 
-namespace std {
-    template<typename T> struct hash<SR_HTYPES_NS::Ref<T>> {
-        size_t operator()(SR_HTYPES_NS::Ref<T> const& ptr) const {
-            return std::hash<const void*>()(ptr.GetRawPtr());
-        }
-    };
+template<typename T> struct SR_UTILS_NS::SRHash<SR_HTYPES_NS::Ref<T>> {
+    SR_NODISCARD size_t operator()(SR_HTYPES_NS::Ref<T> const& ptr) const noexcept {
+        return CalculateHash<const void*>(ptr.GetRawPtr());
+    }
+};
 
+namespace std {
     template <typename T> struct less<SR_HTYPES_NS::Ref<T>> {
         bool operator()(const SR_HTYPES_NS::Ref<T>& lhs, const SR_HTYPES_NS::Ref<T>& rhs) const {
             return lhs.GetRawPtr() < rhs.GetRawPtr();

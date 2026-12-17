@@ -9,14 +9,14 @@
 
 namespace SR_PLATFORM_NS {
     MessageBoxResultType ShowMessageBox(
-        const std::string_view& title,
-        const std::string_view& message,
+        SR_UTILS_NS::StringView title,
+        SR_UTILS_NS::StringView message,
         MessageBoxType type,
         MessageBoxIconType iconType,
         MessageBoxDefaultButtonType defaultButtonType
     ) {
-        std::string_view dialogTypeStr;
-        std::string_view iconTypeStr;
+        SR_UTILS_NS::StringView dialogTypeStr;
+        SR_UTILS_NS::StringView iconTypeStr;
 
         switch (type) {
             case MessageBoxType::Ok:
@@ -79,7 +79,7 @@ namespace SR_PLATFORM_NS {
         }
 
         /// 0 for cancel/no , 1 for ok/yes , 2 for no in yesnocancel
-        switch (tinyfd_messageBox(title.data(), message.data(), dialogTypeStr.data(), iconTypeStr.data(), defaultButton)) {
+        switch (tinyfd_messageBox(title.c_str(), message.c_str(), dialogTypeStr.c_str(), iconTypeStr.c_str(), defaultButton)) {
             case 0: {
                 switch (type) {
                     case MessageBoxType::YesNo:

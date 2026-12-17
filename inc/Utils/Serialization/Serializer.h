@@ -6,6 +6,7 @@
 #define SR_COMMON_SERIALIZATION_SERIALIZER_H
 
 #include <Utils/TypeTraits/TypeTraits.h>
+#include <Utils/Types/CodeUnitString.h>
 #include <Utils/Types/RawPointerHolder.h>
 
 namespace SR_UTILS_NS {
@@ -32,8 +33,9 @@ namespace SR_UTILS_NS {
         void SetAllowEmptyElementsInArray(const bool value) noexcept { m_isAllowEmptyElementsInArray = value; }
         void SetWriteVersion(const bool value) noexcept { m_isNeedWriteVersion = value; }
 
-        virtual void WriteString(std::string_view value, const SerializationId& name) = 0;
-        virtual void WriteString(std::u32string_view value, const SerializationId& name) = 0;
+        virtual void WriteString(StringView value, const SerializationId& name) = 0;
+        /// Не UnicodeString: String неявно приводится и к нему, и к StringView.
+        virtual void WriteString(const CodeUnitString<char32_t>& value, const SerializationId& name) = 0;
         virtual void WriteBool(bool value, const SerializationId& name) = 0;
         virtual void WriteInt(int8_t value, const SerializationId& name) = 0;
         virtual void WriteInt(int16_t value, const SerializationId& name) = 0;

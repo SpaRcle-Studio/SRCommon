@@ -15,7 +15,7 @@ namespace SR_UTILS_NS {
     template <class... Args> SR_NODISCARD String Format(const char* format_str, Args&&... args) {
         try {
             auto&& string = fmt::format(fmt::runtime(format_str), std::forward<Args>(args)...);
-            return StringView(string);
+            return String(StringView(string.data(), string.size()));
         }
         catch (std::exception& exception) {
             Details::StringFormatError("Format() : an exception has occurred! Exception: " + String(exception.what()) + "\n", true);
@@ -33,7 +33,8 @@ namespace SR_UTILS_NS {
 
     template <class... Args> SR_NODISCARD String SPrintF(const char* format_str, Args&&... args) {
         try {
-            return fmt::sprintf(format_str, std::forward<Args>(args)...);
+            auto&& string = fmt::sprintf(format_str, std::forward<Args>(args)...);
+            return String(StringView(string.data(), string.size()));
         }
         catch (std::exception& exception) {
             Details::StringFormatError("SPrintF() : an exception has occurred! Exception: " + String(exception.what()) + "\n", true);

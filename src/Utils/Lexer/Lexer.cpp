@@ -21,7 +21,7 @@ namespace SR_UTILS_NS {
         return ParseInternal(pAllocator, lexemsReserve, buffer, fileIndex);
     }
 
-    Lexer::Lexems Lexer::ParseString(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, std::string_view code, uint16_t fileIndex) {
+    Lexer::Lexems Lexer::ParseString(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, StringView code, uint16_t fileIndex) {
         SR_TRACY_ZONE;
         return ParseInternal(pAllocator, lexemsReserve, code, fileIndex);
     }
@@ -30,7 +30,7 @@ namespace SR_UTILS_NS {
         return m_offset < m_source.size();
     }
 
-    Lexer::Lexems Lexer::ParseInternal(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, std::string_view code, uint16_t fileIndex) {
+    Lexer::Lexems Lexer::ParseInternal(SR_UTILS_NS::IAllocator* pAllocator, uint32_t lexemsReserve, StringView code, uint16_t fileIndex) {
         SR_TRACY_ZONE;
 
         Clear();
@@ -200,13 +200,13 @@ namespace SR_UTILS_NS {
         }
 
         /// the value doesn't contain quotes, but escape sequences are kept as is, use LexerDetails::UnescapeString() to decode them
-        const std::string_view value = contentLength > 0 ? std::string_view(m_source.data() + contentOffset, contentLength) : std::string_view();
+        const StringView value = contentLength > 0 ? StringView(m_source.data() + contentOffset, contentLength) : StringView();
 
         /// the length contains quotes to make the location point to the whole string
         return LexerDetails::Lexem(offset, m_offset - offset, LexerDetails::LexemKind::String, value, m_fileIndex, line, position);
     }
 
-    std::string_view Lexer::ProcessIdentifier() {
+    StringView Lexer::ProcessIdentifier() {
         uint32_t identifierStart = SR_UINT32_MAX;
         uint32_t identifierLength = 0;
 
@@ -236,7 +236,7 @@ namespace SR_UTILS_NS {
         if (identifierStart == SR_UINT32_MAX) {
             return {};
         }
-        return std::string_view(m_source.data() + identifierStart, identifierLength);
+        return StringView(m_source.data() + identifierStart, identifierLength);
     }
 
     void Lexer::SkipSpaces() {

@@ -17,7 +17,7 @@ namespace SR_UTILS_NS {
         return (isalnum(c) || (c == '+') || (c == '/'));
     }
 
-    String StringUtils::ToKebabCase(std::string_view str) {
+    String StringUtils::ToKebabCase(StringView str) {
         String result;
         bool was_lower_or_digit = false; // to detect camelCase boundaries
         bool in_separator = false;
@@ -54,11 +54,11 @@ namespace SR_UTILS_NS {
         return result;
     }
 
-    Vector<String> StringUtils::Split(std::string_view source, std::string_view delimiter)  {
+    Vector<String> StringUtils::Split(StringView source, StringView delimiter)  {
         SizeType pos = 0;
         Vector<String> tokens;
 
-        while ((pos = source.find(delimiter)) != std::string_view::npos) {
+        while ((pos = source.find(delimiter)) != StringView::npos) {
             if (auto&& token = source.substr(0, pos); !token.empty()) {
                 tokens.emplace_back(token);
             }
@@ -72,11 +72,11 @@ namespace SR_UTILS_NS {
         return tokens;
     }
 
-    Vector<std::string_view> StringUtils::SplitView(std::string_view source, std::string_view delimiter) {
+    Vector<StringView> StringUtils::SplitView(StringView source, StringView delimiter) {
         SizeType pos = 0;
-        Vector<std::string_view> tokens;
+        Vector<StringView> tokens;
 
-        while ((pos = source.find(delimiter)) != std::string_view::npos) {
+        while ((pos = source.find(delimiter)) != StringView::npos) {
             if (auto&& token = source.substr(0, pos); !token.empty()) {
                 tokens.emplace_back(token);
             }
@@ -162,7 +162,7 @@ namespace SR_UTILS_NS {
             char_array_4[i++] = base64[in_]; in_++;
             if (i ==4) {
                 for (i = 0; i <4; i++)
-                    char_array_4[static_cast<size_t>(i)] = static_cast<unsigned char>(std::string_view(base64_chars).find(char_array_4[static_cast<size_t>(i)]));
+                    char_array_4[static_cast<size_t>(i)] = static_cast<unsigned char>(StringView(base64_chars).find(char_array_4[static_cast<size_t>(i)]));
 
                 char_array_3[0] = (char_array_4[0] << 2) + ((char_array_4[1] & 0x30) >> 4);
                 char_array_3[1] = ((char_array_4[1] & 0xf) << 4) + ((char_array_4[2] & 0x3c) >> 2);
@@ -179,7 +179,7 @@ namespace SR_UTILS_NS {
                 char_array_4[j] = 0;
 
             for (j = 0; j <4; j++)
-                char_array_4[j] = static_cast<unsigned char>(std::string_view(base64_chars).find(char_array_4[j]));
+                char_array_4[j] = static_cast<unsigned char>(StringView(base64_chars).find(char_array_4[j]));
 
             char_array_3[0] = (char_array_4[0] << 2) + ((char_array_4[1] & 0x30) >> 4);
             char_array_3[1] = ((char_array_4[1] & 0xf) << 4) + ((char_array_4[2] & 0x3c) >> 2);
@@ -204,13 +204,13 @@ namespace SR_UTILS_NS {
         return source.substr(count + start, size - count);
     }
 
-    std::string_view StringUtils::GetBetween(std::string_view source, char begin, char end, int8_t *pResult) {
+    StringView StringUtils::GetBetween(StringView source, char begin, char end, int8_t *pResult) {
         if (pResult) {
             *pResult = 0;
         }
 
         auto first = source.find(begin);
-        if (first == std::string_view::npos) {
+        if (first == StringView::npos) {
             first = 0;
             if (pResult) {
                 *pResult -= 1;
@@ -218,7 +218,7 @@ namespace SR_UTILS_NS {
         }
 
         auto last = source.find(end);
-        if (last == std::string_view::npos) {
+        if (last == StringView::npos) {
             last = source.size() - 1;
             if (pResult) {
                 *pResult -= 1;
@@ -228,8 +228,8 @@ namespace SR_UTILS_NS {
         return source.substr(first + 1, (last - first) - 1);
     }
 
-    std::string_view StringUtils::SubstringView(const std::string_view &source, StringAtom substr, uint32_t offset) {
-        if (auto&& pos = source.find(substr.ToStringView()); pos == std::string_view::npos) {
+    StringView StringUtils::SubstringView(StringView source, StringAtom substr, uint32_t offset) {
+        if (auto&& pos = source.find(substr.ToStringView()); pos == StringView::npos) {
             return source;
         }
         else {
@@ -237,8 +237,8 @@ namespace SR_UTILS_NS {
         }
     }
 
-    std::string_view StringUtils::SubstringView(const std::string_view &source, char symbol, uint32_t offset) {
-        if (auto&& pos = source.find(symbol); pos == std::string_view::npos) {
+    StringView StringUtils::SubstringView(StringView source, char symbol, uint32_t offset) {
+        if (auto&& pos = source.find(symbol); pos == StringView::npos) {
             return source;
         }
         else {
@@ -336,7 +336,7 @@ namespace SR_UTILS_NS {
     }
 
     String StringUtils::MakePath(StringView str, bool toLower) noexcept {
-        auto&& replaced = ReplaceAll<String>(str, "\\"sv, "/"sv);
+        auto&& replaced = ReplaceAll<String>(str, StringView("\\"), StringView("/"));
         if (toLower) {
             ToLower(replaced);
         }
@@ -406,7 +406,7 @@ namespace SR_UTILS_NS {
         outLines.clear();
         outLines.reserve(buffer.size() / 32); // Предварительно резервируем память для строк
 
-        // Разбиваем buffer на строки, каждая строка — отдельный string_view
+        // Разбиваем buffer на строки, каждая строка — отдельный StringView
         const char* start = buffer.data();
         const char* end = buffer.data() + buffer.size();
         const char* line_start = start;

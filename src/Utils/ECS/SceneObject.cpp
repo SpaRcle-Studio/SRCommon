@@ -64,7 +64,7 @@ namespace SR_UTILS_NS {
         SRAssert(!GetPrefab());
     }
 
-    SceneObject::Ptr SceneObject::Find(const std::string_view& name) const noexcept {
+    SceneObject::Ptr SceneObject::Find(StringView name) const noexcept {
         return Find(SR_HASH_STR_REGISTER(name));
     }
 

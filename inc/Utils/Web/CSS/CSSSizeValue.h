@@ -40,7 +40,7 @@ namespace SR_UTILS_NS::Web {
 
         virtual ~CSSSizeValue() = default;
 
-        static Optional<CSSSizeValue> Parse(std::string_view value) {
+        static Optional<CSSSizeValue> Parse(StringView value) {
             CSSSizeValue result;
             if (value.ends_with("px")) {
                 result.SetPx(SR_UTILS_NS::LexicalCast<uint16_t>(value.substr(0, value.size() - 2)));
@@ -56,13 +56,13 @@ namespace SR_UTILS_NS::Web {
                 result.autoValue = true;
             }
             else {
-                SR_ERROR("Unknown CSS size value: {}", value.data());
+                SR_ERROR("Unknown CSS size value: {}", value);
                 return {};
             }
             return result;
         }
 
-        static void Parse(CSSSizeValue& result, std::string_view value) {
+        static void Parse(CSSSizeValue& result, StringView value) {
             if (auto&& parsed = Parse(value); parsed.has_value()) {
                 result = parsed.value();
             }

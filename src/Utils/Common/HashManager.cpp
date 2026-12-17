@@ -39,7 +39,7 @@ namespace SR_UTILS_NS {
         return GetOrAddInfo(str)->hash;
     }
 
-    HashManager::Hash HashManager::AddHash(const std::string_view& str) {
+    HashManager::Hash HashManager::AddHash(StringView str) {
         return GetOrAddInfo(str)->hash;
     }
 
@@ -84,14 +84,10 @@ namespace SR_UTILS_NS {
     }
 
     StringHashInfo* HashManager::GetOrAddInfo(const String& str) {
-        return GetOrAddInfo(std::string_view(str));
+        return GetOrAddInfo(str.ToStringView());
     }
 
     StringHashInfo* HashManager::GetOrAddInfo(StringView str) {
-        return GetOrAddInfo(std::string_view(str));
-    }
-
-    StringHashInfo* HashManager::GetOrAddInfo(std::string_view str) {
         if (g_TracyAllocatorInitialized) {
             SR_TRACY_ZONE;
             SR_LOCK_GUARD;
@@ -113,6 +109,6 @@ namespace SR_UTILS_NS {
     }
 
     StringHashInfo* HashManager::GetOrAddInfo(const char* str) {
-        return GetOrAddInfo(std::string_view(str ? str : ""));
+        return GetOrAddInfo(StringView(str));
     }
 }

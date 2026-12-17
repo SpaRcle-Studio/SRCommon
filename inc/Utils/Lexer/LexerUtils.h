@@ -163,7 +163,7 @@ namespace SR_UTILS_NS::LexerDetails {
     struct SR_COMMON_DLL_API Lexem : public LocationEntity {
         Lexem() = default;
 
-        Lexem(uint64_t offset, uint64_t length, LexemKind kind, std::string_view value, uint16_t fileIndex, uint64_t line, uint64_t position)
+        Lexem(uint64_t offset, uint64_t length, LexemKind kind, SR_UTILS_NS::StringView value, uint16_t fileIndex, uint64_t line, uint64_t position)
             : LocationEntity(offset, length, fileIndex, line, position)
             , kind(kind)
             , value(value)
@@ -178,7 +178,7 @@ namespace SR_UTILS_NS::LexerDetails {
 
         LexemKind kind = LexemKind::Unknown;
         bool isLineEnd = false;
-        std::string_view value;
+        SR_UTILS_NS::StringView value;
     };
 
     struct SR_COMMON_DLL_API LexerMessage {

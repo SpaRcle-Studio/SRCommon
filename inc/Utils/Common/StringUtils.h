@@ -121,12 +121,12 @@ namespace SR_UTILS_NS {
         static String Remove(const String& source, uint64_t count);
         static String Remove(const String& source, uint64_t start, uint64_t count);
 
-        static std::string_view GetBetween(std::string_view source, char begin, char end, int8_t* pResult = nullptr);
+        static StringView GetBetween(StringView source, char begin, char end, int8_t* pResult = nullptr);
 
-        static std::string_view SubstringView(const std::string_view& source, char symbol, uint32_t offset = 0);
-        static std::string_view SubstringView(const std::string_view& source, StringAtom substr, uint32_t offset = 0);
+        static StringView SubstringView(StringView source, char symbol, uint32_t offset = 0);
+        static StringView SubstringView(StringView source, StringAtom substr, uint32_t offset = 0);
 
-        static String ToKebabCase(std::string_view str);
+        static String ToKebabCase(StringView str);
 
         inline static unsigned long FastStrLen(const char* str) noexcept {
             unsigned long len = 0;
@@ -137,8 +137,8 @@ namespace SR_UTILS_NS {
             return len;
         }
 
-        SR_NODISCARD static Vector<std::string_view> SplitView(std::string_view source, std::string_view delimiter);
-        SR_NODISCARD static Vector<String> Split(std::string_view source, std::string_view delimiter);
+        SR_NODISCARD static Vector<StringView> SplitView(StringView source, StringView delimiter);
+        SR_NODISCARD static Vector<String> Split(StringView source, StringView delimiter);
 
         void SplitView(StringView source, StringView delimiter, Vector<StringView>& out) const;
 

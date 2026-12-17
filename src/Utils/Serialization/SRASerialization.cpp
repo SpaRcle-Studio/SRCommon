@@ -305,16 +305,16 @@ namespace SR_UTILS_NS {
         bool numericDepth = true; /// for compatibility with old versions of the format, we will use numeric depth by default
 
         for (int32_t i = 1; i < lines.size(); ++i) {
-            std::string_view line = lines[i];
+            StringView line = lines[i];
 
             if (i >= 1 && i <= 2) {
-                if (line.find("use tabs:") != std::string_view::npos) {
-                    const std::string_view useTabs = line.substr(line.find_first_of(':') + 1);
+                if (line.find("use tabs:") != StringView::npos) {
+                    const StringView useTabs = line.substr(line.find(':') + 1);
                     restoreMode &= (useTabs == " true" || useTabs == "true");
                     continue;
                 }
-                if (line.find("use numeric depth:") != std::string_view::npos) {
-                    const std::string_view useNumericDepth = line.substr(line.find_first_of(':') + 1);
+                if (line.find("use numeric depth:") != StringView::npos) {
+                    const StringView useNumericDepth = line.substr(line.find(':') + 1);
                     numericDepth = (useNumericDepth == " true" || useNumericDepth == "true");
                     restoreMode |= !numericDepth;
                     continue;
@@ -336,7 +336,7 @@ namespace SR_UTILS_NS {
             }
 
             if (!line.empty() && line[0] == '\t') {
-                if (const size_t pos = line.find_first_not_of('\t'); pos != std::string_view::npos) {
+                if (const size_t pos = line.find_first_not_of('\t'); pos != StringView::npos) {
                     line = line.substr(pos);
                 }
             }
@@ -346,7 +346,7 @@ namespace SR_UTILS_NS {
             }
 
             if (numericDepth) {
-                const std::string_view depthStr = line.substr(0, line.find_first_of('-'));
+                const StringView depthStr = line.substr(0, line.find('-'));
                 depth = FastSToI(depthStr);
             }
 
@@ -357,7 +357,7 @@ namespace SR_UTILS_NS {
                 }
             }
 
-            const std::string_view& type = line.substr(line.find_first_of('-') + 1, 1);
+            const StringView type = line.substr(line.find('-') + 1, 1);
             if (type.size() != 1) {
                 ReportError(SR_FORMAT("Type not found on line: {}", i + 1));
                 continue;
@@ -371,20 +371,20 @@ namespace SR_UTILS_NS {
                 case 'r': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::Root;
-                    node.id = SerializationId::CreateFromString(line.substr(line.find_first_of(':') + 1));
+                    node.id = SerializationId::CreateFromString(line.substr(line.find(':') + 1));
                     continue;
                 }
                 case 'v': {
                     auto& node = GetCurrentNode();
                     auto&& newNode = node.AddChild(GetNodesPool());
-                    newNode.id = SerializationId::CreateFromString(line.substr(line.find_first_of(':') + 1));
+                    newNode.id = SerializationId::CreateFromString(line.substr(line.find(':') + 1));
                     m_stack.emplace_back(&newNode);
                     continue;
                 }
                 case 'o': {
                     auto& node = GetCurrentNode();
                     auto&& newNode = node.AddChild(GetNodesPool());
-                    newNode.id = SerializationId::CreateFromString(line.substr(line.find_first_of(':') + 1));
+                    newNode.id = SerializationId::CreateFromString(line.substr(line.find(':') + 1));
                     newNode.type = SerializationDataType::Object;
                     m_stack.emplace_back(&newNode);
                     break;
@@ -392,7 +392,7 @@ namespace SR_UTILS_NS {
                 case 'a': {
                     auto& node = GetCurrentNode();
                     auto&& newNode = node.AddChild(GetNodesPool());
-                    newNode.id = SerializationId::CreateFromString(line.substr(line.find_first_of(':') + 1));
+                    newNode.id = SerializationId::CreateFromString(line.substr(line.find(':') + 1));
                     newNode.type = SerializationDataType::Array;
                     m_stack.emplace_back(&newNode);
                     break;
@@ -400,7 +400,7 @@ namespace SR_UTILS_NS {
                 case 'k': {
                     auto& node = GetCurrentNode();
                     auto&& newNode = node.AddChild(GetNodesPool());
-                    newNode.id = SerializationId::CreateFromString(line.substr(line.find_first_of(':') + 1));
+                    newNode.id = SerializationId::CreateFromString(line.substr(line.find(':') + 1));
                     newNode.type = SerializationDataType::Item;
                     m_stack.emplace_back(&newNode);
                     break;
@@ -408,7 +408,7 @@ namespace SR_UTILS_NS {
                 case 's': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::String;
-                    StringView data = line.substr(line.find_first_of(':') + 1);
+                    StringView data = line.substr(line.find(':') + 1);
                     node.string = String(data, GetStringsPool());
                     m_stack.pop_back();
                     continue;
@@ -416,7 +416,7 @@ namespace SR_UTILS_NS {
                 case 'm': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::String;
-                    const uint32_t lineCount = FastSToU(line.substr(line.find_first_of(':') + 1));
+                    const uint32_t lineCount = FastSToU(line.substr(line.find(':') + 1));
 
                     static SR_THREAD_LOCAL String multiline;
                     multiline.clear();
@@ -444,28 +444,28 @@ namespace SR_UTILS_NS {
                 case 'b': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::Boolean;
-                    node.data.boolean = line.substr(line.find_first_of(':') + 1) == "true";
+                    node.data.boolean = line.substr(line.find(':') + 1) == "true";
                     m_stack.pop_back();
                     continue;
                 }
                 case 'i': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::Integer;
-                    node.data.integer = FastSToL(line.substr(line.find_first_of(':') + 1));
+                    node.data.integer = FastSToL(line.substr(line.find(':') + 1));
                     m_stack.pop_back();
                     continue;
                 }
                 case 'f': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::Floating;
-                    node.data.floating = ParseFloat(line.substr(line.find_first_of(':') + 1));
+                    node.data.floating = ParseFloat(line.substr(line.find(':') + 1));
                     m_stack.pop_back();
                     continue;
                 }
                 case 'd': {
                     auto& node = GetCurrentNode();
                     node.type = SerializationDataType::Double;
-                    node.data.floatingDouble = ParseDouble(line.substr(line.find_first_of(':') + 1));
+                    node.data.floatingDouble = ParseDouble(line.substr(line.find(':') + 1));
                     m_stack.pop_back();
                     continue;
                 }

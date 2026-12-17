@@ -12,7 +12,7 @@
 namespace SR_UTILS_NS {
     namespace Details {
         SR_COMMON_DLL_API extern void StringFormatError(StringView msg, bool breakPoint);
-        SR_COMMON_DLL_API uint64_t StringFormatHashStrView(std::string_view sv);
+        SR_COMMON_DLL_API uint64_t StringFormatHashStrView(StringView sv);
 
         /// A negative number wraps around for an unsigned T, as in strtoul. Characters after the number are ignored.
         template<typename T> SR_NODISCARD bool ParseInteger(StringView str, T& result) {
@@ -63,7 +63,7 @@ namespace SR_UTILS_NS {
         }
     }
 
-    static SR_INLINE double_t ParseDouble(std::string_view sv) {
+    static SR_INLINE double_t ParseDouble(StringView sv) {
     #if defined(SR_LINUX) || defined(SR_ANDROID)
         // GCC не умеет from_chars для double
         const String buffer(sv);
@@ -79,7 +79,7 @@ namespace SR_UTILS_NS {
     #endif
     }
 
-    static SR_INLINE float_t ParseFloat(std::string_view sv) {
+    static SR_INLINE float_t ParseFloat(StringView sv) {
     #if defined(SR_LINUX) || defined(SR_ANDROID)
         // GCC не умеет from_chars для float
         const String buffer(sv);
@@ -121,7 +121,7 @@ namespace SR_UTILS_NS {
         return negative ? -result : result;
     }
 
-    SR_NODISCARD SR_INLINE_STATIC int64_t FastSToL(std::string_view sv) {
+    SR_NODISCARD SR_INLINE_STATIC int64_t FastSToL(StringView sv) {
         int64_t result = 0;
         bool negative = false;
         size_t i = 0;
@@ -141,7 +141,7 @@ namespace SR_UTILS_NS {
         return negative ? -result : result;
     }
 
-    SR_NODISCARD SR_INLINE_STATIC double_t FastSToD(std::string_view sv) {
+    SR_NODISCARD SR_INLINE_STATIC double_t FastSToD(StringView sv) {
         double_t result = 0.0;
         bool negative = false;
         size_t i = 0;
@@ -179,7 +179,7 @@ namespace SR_UTILS_NS {
         return negative ? -result : result;
     }
 
-    SR_NODISCARD SR_INLINE_STATIC uint32_t FastSToU(std::string_view sv) {
+    SR_NODISCARD SR_INLINE_STATIC uint32_t FastSToU(StringView sv) {
         uint32_t result = 0;
         for (char c : sv) {
             if (c < '0' || c > '9')
@@ -189,7 +189,7 @@ namespace SR_UTILS_NS {
         return result;
     }
 
-    SR_NODISCARD SR_INLINE_STATIC int32_t FastSToI(std::string_view sv) {
+    SR_NODISCARD SR_INLINE_STATIC int32_t FastSToI(StringView sv) {
         int32_t result = 0;
         bool negative = false;
         size_t i = 0;
@@ -221,7 +221,7 @@ namespace SR_UTILS_NS {
         return (HexCharToUInt8(high) << 4) | HexCharToUInt8(low);
     }
 
-    SR_NODISCARD SR_INLINE_STATIC bool IsHexString(const std::string_view str) {
+    SR_NODISCARD SR_INLINE_STATIC bool IsHexString(const StringView str) {
         for (const char c : str) {
             if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'))) {
                 return false;
@@ -235,7 +235,7 @@ namespace SR_UTILS_NS {
         return (HexCharToUInt8(str[0]) << 4) | HexCharToUInt8(str[1]);
     }
 
-    SR_NODISCARD SR_INLINE_STATIC uint8_t HexToByte(const std::string_view str) {
+    SR_NODISCARD SR_INLINE_STATIC uint8_t HexToByte(const StringView str) {
         return HexToByte(str.data());
     }
 
@@ -252,7 +252,7 @@ namespace SR_UTILS_NS {
         return 0;
     }
 
-    template<typename T> SR_NODISCARD T LexicalCast(std::string_view str) {
+    template<typename T> SR_NODISCARD T LexicalCast(StringView str) {
         SR_TRACY_ZONE;
 
         try {

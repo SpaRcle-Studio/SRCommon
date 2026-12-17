@@ -5,7 +5,7 @@
 #ifndef SR_ENGINE_UTILS_MATHEMATICS_H
 #define SR_ENGINE_UTILS_MATHEMATICS_H
 
-#include <Utils/stdInclude.h>
+#include <Utils/Types/String.h>
 
 #ifndef M_PI
     #define M_PI (std::numbers::pi)
@@ -88,12 +88,12 @@ namespace SR_MATH_NS {
         return std::ceil(value);
     }
 
-    static SR_FORCE_INLINE bool IsNumber(std::string_view str) {
+    static SR_FORCE_INLINE bool IsNumber(SR_UTILS_NS::StringView str) {
         bool hasDot = false;
         bool hasNumber = false;
 
-        for (const char* c = str.data(); *c; c++) {
-            if (*c == '-' && c == str.data()) {
+        for (const char* c = str.begin(); c != str.end(); c++) {
+            if (*c == '-' && c == str.begin()) {
                 continue;
             }
 
@@ -114,10 +114,10 @@ namespace SR_MATH_NS {
         return hasNumber;
     }
 
-    static SR_FORCE_INLINE bool IsIntegerNumber(std::string_view str) {
+    static SR_FORCE_INLINE bool IsIntegerNumber(SR_UTILS_NS::StringView str) {
         bool hasNumber = false;
-        for (const char* c = str.data(); *c; c++) {
-            if (*c == '-' && c == str.data()) {
+        for (const char* c = str.begin(); c != str.end(); c++) {
+            if (*c == '-' && c == str.begin()) {
                 continue;
             }
             if (*c < '0' || *c > '9') {

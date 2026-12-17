@@ -70,7 +70,7 @@ namespace SR_HTYPES_NS {
         if (loadAnimation) {
             for (uint32_t i = 0; i < pScene->mNumAnimations; ++i) {
                 auto&& pAnimation = pScene->mAnimations[i];
-                std::string_view animationName(pAnimation->mName.C_Str(), pAnimation->mName.length);
+                StringView animationName(pAnimation->mName.C_Str(), pAnimation->mName.length);
                 m_animations[SR_UTILS_NS::StringAtom(animationName)] = pAnimation;
             }
         }

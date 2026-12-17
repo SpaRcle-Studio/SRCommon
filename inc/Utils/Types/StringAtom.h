@@ -5,6 +5,7 @@
 #if !defined(SR_ENGINE_STRING_ATOM_H) && defined(SR_ENGINE_COMMON_PCH_FOR_BASE_CODE)
 #define SR_ENGINE_STRING_ATOM_H
 
+#include <Utils/Common/Hashes.h>
 #include <Utils/Types/String.h>
 
 namespace SR_UTILS_NS {
@@ -19,21 +20,17 @@ namespace SR_UTILS_NS {
 
         StringAtom(StringHashInfo* pInfo); /// NOLINT
         StringAtom(const char* str); /// NOLINT
-        StringAtom(std::string_view str); /// NOLINT
         StringAtom(const String& str); /// NOLINT
         StringAtom(StringView str); /// NOLINT
         StringAtom(const char* str, SizeType length);
 
     public:
-        operator std::string_view() const noexcept; /// NOLINT
         operator StringView() const noexcept; /// NOLINT
         bool operator==(const StringAtom& rhs) const noexcept;
-        bool operator==(const std::string_view& rhs) const noexcept;
         bool operator==(const String& rhs) const noexcept;
         bool operator==(StringView rhs) const noexcept;
         bool operator==(const char* rhs) const noexcept;
         StringAtom& operator=(const String& str);
-        StringAtom& operator=(const std::string_view& str);
         StringAtom& operator=(const StringView& str);
         StringAtom& operator=(const char* str);
 
@@ -106,7 +103,6 @@ namespace SR_UTILS_NS {
         }
 
         return
-            std::is_same_v<T, volatile std::string_view> ||
             std::is_same_v<T, volatile String> ||
             std::is_same_v<T, volatile StringView> ||
             std::is_same_v<T, volatile StringAtom>;
@@ -115,13 +111,13 @@ namespace SR_UTILS_NS {
     template<typename T> constexpr bool IsStringV = IsString<T>();
 }
 
-namespace std {
-    template<> struct hash<SR_UTILS_NS::StringAtom> {
-        size_t operator()(SR_UTILS_NS::StringAtom const& object) const noexcept {
-            return object.GetHash();
-        }
-    };
+template<> struct SR_UTILS_NS::SRHash<SR_UTILS_NS::StringAtom> {
+    SR_NODISCARD size_t operator()(SR_UTILS_NS::StringAtom const& object) const noexcept {
+        return object.GetHash();
+    }
+};
 
+namespace std {
     template<> struct less<SR_UTILS_NS::StringAtom> {
         bool operator()(const SR_UTILS_NS::StringAtom& lhs, const SR_UTILS_NS::StringAtom& rhs) const noexcept {
             return lhs.GetHash() < rhs.GetHash();
