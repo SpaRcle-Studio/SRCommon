@@ -22,6 +22,17 @@ namespace SR_UTILS_NS {
         IVFSBackend* pBackend = nullptr;
         int32_t priority = 0;
         bool permanent = false;
+        bool overlay = false;
+    };
+
+    /// Файл одной точки монтирования (VFS::ReadLayers)
+    struct SR_COMMON_DLL_API VFSLayerFile {
+        /// Точки монтирования нумеруются от младшей к старшей
+        uint32_t layer = 0;
+        String path;
+        /// Откуда файл на самом деле, для сообщений об ошибках
+        String source;
+        String data;
     };
 
     /// @noCopyable @noMovable
@@ -66,16 +77,38 @@ namespace SR_UTILS_NS {
         /// @method @evaluate
         void GetFilesInDirectory(Vector<Path>& files, StringView directory, bool recursive, bool relative);
 
-        void Enumerate(StringView directory, const SR_HTYPES_NS::Function<void(const VFSEntry&)>& callback, bool recursive) const;
+        void Enumerate(StringView directory, const SR_HTYPES_NS::Function<void(const VFSEntry&)>& callback, bool recursive, bool withOverlays = true) const;
+
+        /// Файл path или все файлы папки path из каждой точки монтирования, от младшей к старшей: обычное чтение видит
+        /// только старший
+        void ReadLayers(StringView path, Vector<VFSLayerFile>& files) const;
 
         void Mount(StringView virtualPath, IVFSBackend* pBackend, int32_t priority, bool permanent = false);
+        /// Точка, которая дополняет основные (мод). Правка файла пишется туда, где он лежит, а новый файл - сюда, только если
+        /// его папки нет в основной точке
+        void MountOverlay(StringView virtualPath, IVFSBackend* pBackend, int32_t priority);
         void Unmount(IVFSBackend* pBackend);
 
         void UnmountAll();
 
+        /// Старшая из основных точек монтирования, где есть path; nullptr - такой нет
+        SR_NODISCARD IVFSBackend* FindBackend(StringView path) const;
+
+        /// Содержимое папки не попадает в перечисление родительских папок, но доступно по прямому пути
+        void Hide(StringView folder);
+        SR_NODISCARD bool IsHidden(StringView path) const;
+
+    private:
+        void AddMount(StringView virtualPath, const VFSMount& mount);
+
+        /// Куда писать path; nullptr - некуда. Вызывать под m_mountsMutex
+        SR_NODISCARD IVFSBackend* FindWriteBackend(StringView path) const;
+        SR_NODISCARD bool IsHiddenInternal(StringView path) const;
+
     private:
         mutable std::shared_mutex m_mountsMutex;
         Vector<VFSMount> m_mounts;
+        Vector<String> m_hiddenFolders;
         SR_UTILS_NS::SortedVector<FileImpl*> m_handles;
 
     };

@@ -23,7 +23,8 @@ namespace SR_UTILS_NS::Localization {
         String groupSeparator = " ";
     };
 
-    /// Сообщения одного языка: все *.json папки языка. Вложенные объекты соединяются точкой:
+    /// Сообщения одного языка: все *.json папки языка во всех слоях ресурсов (VFS::ReadLayers), старший слой
+    /// переопределяет сообщения младших. Вложенные объекты соединяются точкой:
     /// { "menu": { "quit": "..." } } - сообщение "menu.quit".
     class SR_COMMON_DLL_API LocalizationCatalog {
     public:

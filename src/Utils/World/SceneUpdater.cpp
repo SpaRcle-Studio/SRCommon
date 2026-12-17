@@ -53,6 +53,23 @@ namespace SR_WORLD_NS {
             pObject->Awake(isUnpaused, isPaused);
         }
 
+        /// Awake создаёт объекты и под уже пройденными: Start ниже снимет с них грязный флаг, и без своего Awake они
+        /// остались бы выключенными навсегда. Предел - на случай Awake, который порождает такие же объекты
+        constexpr uint32_t maxExtraPasses = 8;
+        bool isDirtyAfterAwake = m_dirty;
+        for (uint32_t pass = 0; m_dirty && pass < maxExtraPasses; ++pass) {
+            m_dirty = false;
+
+            auto&& objects = m_scene->GetRootSceneObjects();
+            for (auto&& pObject : objects) {
+                pObject->PostLoad(false);
+            }
+            for (auto&& pObject : objects) {
+                pObject->Awake(false, isPaused);
+            }
+        }
+        m_dirty = m_dirty || isDirtyAfterAwake;
+
         for (auto&& pObject : root) {
             pObject->CheckActivity(isUnpaused);
         }

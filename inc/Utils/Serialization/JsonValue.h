@@ -35,6 +35,15 @@ namespace SR_UTILS_NS {
         bool TryParse(StringView json, String& errorMessage);
         /// @method
         bool LoadResource(StringView path);
+        /// Файл path из всех слоёв ресурсов (движок, игра, моды), сложенный Merge от младшего к старшему.
+        /// false - файла нет ни в одном, это не ошибка: данные могут добавлять только моды
+        /// @method
+        bool LoadLayeredResource(StringView path);
+        /// Накладывает patch: объекты складываются по ключам (null убирает ключ), остальное заменяется. Массив объектов
+        /// с "id" складывается по этому полю: элемент с тем же id дополняется, с "remove": true - убирается, новый
+        /// добавляется в конец
+        /// @method
+        bool Merge(const JsonValue& patch);
         /// @method
         bool Set(StringView key, const JsonValue& value);
         /// @method

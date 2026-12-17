@@ -7,6 +7,7 @@
 #include <Utils/Serialization/Deserializer.h>
 #include <Utils/FileSystem/FileSystem.h>
 #include <Utils/FileSystem/Path.h>
+#include <Utils/FileSystem/VFS.h>
 #include <Utils/Resources/ResourceManager.h>
 
 #include <yyjson.h>
@@ -99,6 +100,95 @@ namespace SR_UTILS_NS {
             yyjson_mut_val* pNext = pTarget->next;
             *pTarget = *pSource;
             pTarget->next = pNext;
+            return true;
+        }
+
+        static yyjson_mut_val* FindById(yyjson_mut_val* pArray, const yyjson_mut_val* pId) {
+            auto iterator = yyjson_mut_arr_iter_with(pArray);
+            while (auto&& pValue = yyjson_mut_arr_iter_next(&iterator)) {
+                if (yyjson_mut_equals(yyjson_mut_obj_get(pValue, "id"), pId)) {
+                    return pValue;
+                }
+            }
+            return nullptr;
+        }
+
+        static bool IsKeyedArray(yyjson_mut_val* pArray) {
+            if (!yyjson_mut_is_arr(pArray) || yyjson_mut_arr_size(pArray) == 0) {
+                return false;
+            }
+            auto iterator = yyjson_mut_arr_iter_with(pArray);
+            while (auto&& pValue = yyjson_mut_arr_iter_next(&iterator)) {
+                if (!yyjson_mut_obj_get(pValue, "id")) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        static void RemoveById(yyjson_mut_val* pArray, const yyjson_mut_val* pId) {
+            auto iterator = yyjson_mut_arr_iter_with(pArray);
+            while (auto&& pValue = yyjson_mut_arr_iter_next(&iterator)) {
+                if (yyjson_mut_equals(yyjson_mut_obj_get(pValue, "id"), pId)) {
+                    yyjson_mut_arr_iter_remove(&iterator);
+                    return;
+                }
+            }
+        }
+
+        static bool MergeArray(yyjson_mut_doc* pDocument, yyjson_mut_val* pTarget, yyjson_mut_val* pPatch) {
+            auto iterator = yyjson_mut_arr_iter_with(pPatch);
+            while (auto&& pValue = yyjson_mut_arr_iter_next(&iterator)) {
+                auto&& pId = yyjson_mut_obj_get(pValue, "id");
+                if (yyjson_mut_get_bool(yyjson_mut_obj_get(pValue, "remove"))) {
+                    RemoveById(pTarget, pId);
+                }
+                else if (auto&& pExisting = FindById(pTarget, pId)) {
+                    if (!MergeObject(pDocument, pExisting, pValue)) {
+                        return false;
+                    }
+                }
+                else {
+                    auto&& pCopy = yyjson_mut_val_mut_copy(pDocument, pValue);
+                    if (!pCopy || !yyjson_mut_arr_append(pTarget, pCopy)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        static bool MergeObject(yyjson_mut_doc* pDocument, yyjson_mut_val* pTarget, yyjson_mut_val* pPatch) {
+            auto iterator = yyjson_mut_obj_iter_with(pPatch);
+            while (auto&& pKey = yyjson_mut_obj_iter_next(&iterator)) {
+                const char* pName = yyjson_mut_get_str(pKey);
+                const size_t size = yyjson_mut_get_len(pKey);
+                auto&& pValue = yyjson_mut_obj_iter_get_val(pKey);
+                auto&& pExisting = yyjson_mut_obj_getn(pTarget, pName, size);
+
+                if (yyjson_mut_is_null(pValue)) {
+                    yyjson_mut_obj_remove_keyn(pTarget, pName, size);
+                    continue;
+                }
+                if (yyjson_mut_is_obj(pExisting) && yyjson_mut_is_obj(pValue)) {
+                    if (!MergeObject(pDocument, pExisting, pValue)) {
+                        return false;
+                    }
+                    continue;
+                }
+                if (IsKeyedArray(pExisting) && IsKeyedArray(pValue)) {
+                    if (!MergeArray(pDocument, pExisting, pValue)) {
+                        return false;
+                    }
+                    continue;
+                }
+
+                auto&& pNewKey = yyjson_mut_strncpy(pDocument, pName, size);
+                auto&& pCopy = yyjson_mut_val_mut_copy(pDocument, pValue);
+                if (!pNewKey || !pCopy || !yyjson_mut_obj_put(pTarget, pNewKey, pCopy)) {
+                    return false;
+                }
+            }
             return true;
         }
 
@@ -271,6 +361,48 @@ namespace SR_UTILS_NS {
             return false;
         }
         return true;
+    }
+
+    bool JsonValue::LoadLayeredResource(StringView path) {
+        SR_TRACY_ZONE;
+
+        Vector<VFSLayerFile> layers;
+        VFS::Instance().ReadLayers(ResourceManager::Instance().GetResPath().Concat(path).ToStringView(), layers);
+
+        SetNull();
+        bool isLoaded = false;
+
+        for (auto&& layer : layers) {
+            JsonValue value;
+            String error;
+            if (!value.TryParse(layer.data.ToStringView(), error)) {
+                SR_ERROR("JsonValue::LoadLayeredResource() : {}: {}", layer.source, error);
+                continue;
+            }
+
+            if (!isLoaded) {
+                *this = std::move(value);
+                isLoaded = true;
+            }
+            else if (!Merge(value)) {
+                SR_ERROR("JsonValue::LoadLayeredResource() : {}: cannot be merged with the previous layers", layer.source);
+            }
+        }
+
+        if (!isLoaded) {
+            m_valid = false;
+            SR_LOG("JsonValue::LoadLayeredResource() : no layer has {}", path);
+        }
+        return isLoaded;
+    }
+
+    bool JsonValue::Merge(const JsonValue& patch) {
+        SR_TRACY_ZONE;
+        auto&& pPatch = const_cast<yyjson_mut_val*>(&patch.Data().value);
+        if (!m_valid || !patch.m_valid || !yyjson_mut_is_obj(&Data().value) || !yyjson_mut_is_obj(pPatch)) {
+            return false;
+        }
+        return Impl::MergeObject(Data().Document(), &Data().value, pPatch);
     }
 
     String JsonValueView::ToJson() const {

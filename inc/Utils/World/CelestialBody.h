@@ -33,6 +33,9 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool ExecuteInEditMode() const override { return true; }
 
         SR_NODISCARD CelestialBody* GetParentBody() const noexcept;
+        /// Тело, вокруг которого обращается это; пустая ссылка - корень системы
+        /// @method
+        void SetParentBody(const SR_HTYPES_NS::Ref<CelestialBody>& pParent);
         /// Корень цепочки родителей (звезда системы), для корня - он сам
         SR_NODISCARD const CelestialBody* GetRootBody() const noexcept;
 

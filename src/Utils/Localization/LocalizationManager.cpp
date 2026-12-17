@@ -140,19 +140,41 @@ namespace SR_UTILS_NS {
     }
 
     bool LocalizationManager::LoadLanguages() {
-        JsonValue document;
-        if (!document.LoadResource(m_folder.Concat("Languages.json").ToStringView())) {
-            SR_ERROR("LocalizationManager::LoadLanguages() : failed to load languages of '{}'", m_folder);
-            return false;
+        Vector<VFSLayerFile> files;
+        VFS::Instance().ReadLayers(GetFolder().Concat("Languages.json").ToStringView(), files);
+
+        Vector<Localization::LanguageInfo> languages;
+        StringAtom fallback;
+
+        for (auto&& file : files) {
+            JsonValue document;
+            String error;
+            if (!document.TryParse(file.data.ToStringView(), error)) {
+                SR_ERROR("LocalizationManager::LoadLanguages() : '{}': {}", file.source, error);
+                continue;
+            }
+            ReadLanguages(document.View(), languages);
+            if (document.View().Contains("fallback")) {
+                fallback = document.View()["fallback"].GetString();
+            }
         }
 
-        const JsonValueView root = document.View();
-        if (!root.Contains("languages") || !root.Contains("fallback")) {
+        if (languages.empty() || fallback.empty()) {
             SR_ERROR("LocalizationManager::LoadLanguages() : '{}/Languages.json' needs \"languages\" and \"fallback\"", m_folder);
             return false;
         }
 
-        Vector<Localization::LanguageInfo> languages;
+        m_languages = std::move(languages);
+        m_fallback = fallback;
+        if (!FindLanguage(m_fallback)) {
+            SR_ERROR("LocalizationManager::LoadLanguages() : there is no fallback language '{}'", m_fallback);
+            m_languages.clear();
+            return false;
+        }
+        return true;
+    }
+
+    void LocalizationManager::ReadLanguages(const JsonValueView& root, Vector<Localization::LanguageInfo>& languages) {
         for (auto&& entry : root["languages"]) {
             if (!entry.Contains("code")) {
                 SR_ERROR("LocalizationManager::LoadLanguages() : a language without \"code\"");
@@ -168,17 +190,17 @@ namespace SR_UTILS_NS {
             if (entry.Contains("group")) {
                 language.groupSeparator = entry["group"].GetString();
             }
-            languages.emplace_back(std::move(language));
-        }
 
-        m_languages = std::move(languages);
-        m_fallback = root["fallback"].GetString();
-        if (!FindLanguage(m_fallback)) {
-            SR_ERROR("LocalizationManager::LoadLanguages() : there is no fallback language '{}'", m_fallback);
-            m_languages.clear();
-            return false;
+            auto&& pExisting = languages.find_if([&language](const Localization::LanguageInfo& other) {
+                return other.code == language.code;
+            });
+            if (pExisting != languages.end()) {
+                *pExisting = std::move(language);
+            }
+            else {
+                languages.emplace_back(std::move(language));
+            }
         }
-        return true;
     }
 
     void LocalizationManager::LoadCatalogs(StringAtom code) {

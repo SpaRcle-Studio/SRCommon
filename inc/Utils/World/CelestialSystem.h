@@ -53,6 +53,10 @@ namespace SR_UTILS_NS {
         /// То же по имени объекта тела. false - тела с таким именем нет
         /// @method
         bool SwitchReferenceByName(StringAtom bodyName);
+        /// Начальное опорное тело сцены, чьи тела созданы в рантайме: положения объектов сцены уже заданы в его осях
+        /// и не переносятся
+        /// @method
+        void SetReferenceBody(const SR_HTYPES_NS::Ref<CelestialBody>& pBody);
 
         /// Центр опорного тела в сцене (CelestialBody::GetSceneCenter), без опорного - ноль
         /// @method @evaluate

@@ -79,7 +79,10 @@ namespace SR_UTILS_NS {
             readLock.lock();
         }
 
-        IVFSBackend* pFirstWritable = nullptr;
+        if (isWrite && !isRead) {
+            auto&& pBackend = FindWriteBackend(path);
+            return pBackend ? pBackend->OpenFile(path, mode) : File();
+        }
 
         for (auto&& mount : m_mounts) {
             if (isRead && !mount.pBackend->ReadSupports()) {
@@ -91,23 +94,74 @@ namespace SR_UTILS_NS {
             }
 
             if (mount.pBackend->IsApplicable(path)) {
-                const auto type = mount.pBackend->GetType(path);
-                if (isRead && type != FSItemType::File) {
-                    continue;
-                }
-                if (isWrite && type != FSItemType::File) {
-                    pFirstWritable = pFirstWritable ? pFirstWritable : mount.pBackend;
+                if (isRead && mount.pBackend->GetType(path) != FSItemType::File) {
                     continue;
                 }
                 return mount.pBackend->OpenFile(path, mode);
             }
         }
 
-        if (pFirstWritable) {
-            return pFirstWritable->OpenFile(path, mode);
+        return File();
+    }
+
+    IVFSBackend* VFS::FindWriteBackend(StringView path) const {
+        StringView folder = path;
+        if (auto&& slashPos = folder.find_last_of('/'); slashPos != StringView::npos) {
+            folder = folder.substr(0, slashPos);
         }
 
-        return File();
+        IVFSBackend* pMain = nullptr;
+        IVFSBackend* pOverlay = nullptr;
+
+        for (auto&& mount : m_mounts) {
+            if (!mount.pBackend->WriteSupports() || !mount.pBackend->IsApplicable(path)) {
+                continue;
+            }
+            if (mount.pBackend->GetType(path) == FSItemType::File) {
+                return mount.pBackend;
+            }
+            if (!mount.overlay) {
+                pMain = pMain ? pMain : mount.pBackend;
+            }
+            else if (!pOverlay && mount.pBackend->GetType(folder) == FSItemType::Folder) {
+                pOverlay = mount.pBackend;
+            }
+        }
+
+        if (pMain && pOverlay) {
+            return pMain->GetType(folder) == FSItemType::Folder ? pMain : pOverlay;
+        }
+        return pMain ? pMain : pOverlay;
+    }
+
+    IVFSBackend* VFS::FindBackend(StringView path) const {
+        SR_TRACY_ZONE;
+        std::shared_lock lock(m_mountsMutex);
+        for (auto&& mount : m_mounts) {
+            if (!mount.overlay && mount.pBackend->IsApplicable(path) && mount.pBackend->GetType(path) != FSItemType::Undefined) {
+                return mount.pBackend;
+            }
+        }
+        return nullptr;
+    }
+
+    void VFS::Hide(StringView folder) {
+        std::unique_lock lock(m_mountsMutex);
+        m_hiddenFolders.emplace_back(folder);
+    }
+
+    bool VFS::IsHidden(StringView path) const {
+        std::shared_lock lock(m_mountsMutex);
+        return IsHiddenInternal(path);
+    }
+
+    bool VFS::IsHiddenInternal(StringView path) const {
+        for (auto&& folder : m_hiddenFolders) {
+            if (path.starts_with(folder.ToStringView()) && (path.size() == folder.size() || path[folder.size()] == '/')) {
+                return true;
+            }
+        }
+        return false;
     }
 
     void VFS::CloseFile(PassKey<FileImpl>, FileImpl* pImpl) {
@@ -128,7 +182,7 @@ namespace SR_UTILS_NS {
         }
     }
 
-    void VFS::Enumerate(StringView directory, const SR_HTYPES_NS::Function<void(const VFSEntry&)>& callback, bool recursive) const {
+    void VFS::Enumerate(StringView directory, const SR_HTYPES_NS::Function<void(const VFSEntry&)>& callback, bool recursive, bool withOverlays) const {
         SR_TRACY_ZONE;
         auto&& pCache = &gVFSThreadLocal.cache;
         while (pCache->active) {
@@ -155,9 +209,10 @@ namespace SR_UTILS_NS {
         } data{pCache->allocator};
         {
             std::shared_lock lock(m_mountsMutex);
-            auto&& callbackWrapper = [&data](const VFSEntry& entry) {
+            const bool isHidingEnabled = !m_hiddenFolders.empty() && !IsHiddenInternal(directory);
+            auto&& callbackWrapper = [this, &data, isHidingEnabled](const VFSEntry& entry) {
                 SR_TRACY_ZONE_N("Callback wrapper");
-                if (data.paths.Contains(entry.relativePath)) {
+                if (data.paths.Contains(entry.relativePath) || (isHidingEnabled && IsHiddenInternal(entry.relativePath))) {
                     return;
                 }
 
@@ -172,7 +227,7 @@ namespace SR_UTILS_NS {
             };
 
             for (auto&& mount : m_mounts) {
-                if (mount.pBackend->IsApplicable(directory)) {
+                if ((withOverlays || !mount.overlay) && mount.pBackend->IsApplicable(directory)) {
                     mount.pBackend->Enumerate(directory, callbackWrapper, recursive);
                 }
             }
@@ -181,6 +236,48 @@ namespace SR_UTILS_NS {
         for (const VFSEntry& entry : data.entries) {
             SR_TRACY_ZONE_N("Callback");
             callback(entry);
+        }
+    }
+
+    void VFS::ReadLayers(StringView path, Vector<VFSLayerFile>& files) const {
+        SR_TRACY_ZONE;
+        files.clear();
+
+        std::shared_lock lock(m_mountsMutex);
+        Vector<String> paths;
+
+        for (SizeType i = m_mounts.size(); i > 0; --i) {
+            auto&& pBackend = m_mounts[i - 1].pBackend;
+            if (!pBackend->ReadSupports() || !pBackend->IsApplicable(path)) {
+                continue;
+            }
+
+            paths.clear();
+            const FSItemType type = pBackend->GetType(path);
+            if (type == FSItemType::File) {
+                paths.emplace_back(path);
+            }
+            else if (type == FSItemType::Folder) {
+                pBackend->Enumerate(path, [&paths](const VFSEntry& entry) {
+                    if (entry.type == FSItemType::File) {
+                        paths.emplace_back(entry.relativePath);
+                    }
+                }, true);
+            }
+
+            for (auto&& filePath : paths) {
+                auto&& file = pBackend->OpenFile(filePath.ToStringView(), FileMode::Read);
+                if (!file) {
+                    SR_ERROR("VFS::ReadLayers() : failed to open \"{}\"!", filePath);
+                    continue;
+                }
+
+                VFSLayerFile& layerFile = files.emplace_back();
+                layerFile.layer = static_cast<uint32_t>(m_mounts.size() - i);
+                layerFile.path = filePath;
+                layerFile.source = file.GetPhysicalPath().empty() ? filePath.ToStringView() : file.GetPhysicalPath();
+                file.Read(layerFile.data);
+            }
         }
     }
 
@@ -204,9 +301,19 @@ namespace SR_UTILS_NS {
     }
 
     void VFS::Mount(StringView virtualPath, IVFSBackend* pBackend, int32_t priority, bool permanent) {
+        AddMount(virtualPath, VFSMount{ pBackend, priority, permanent });
+    }
+
+    void VFS::MountOverlay(StringView virtualPath, IVFSBackend* pBackend, int32_t priority) {
+        AddMount(virtualPath, VFSMount{ pBackend, priority, false, true });
+    }
+
+    void VFS::AddMount(StringView virtualPath, const VFSMount& mount) {
         SR_TRACY_ZONE;
         std::unique_lock lock(m_mountsMutex);
 
+        auto&& pBackend = mount.pBackend;
+        const int32_t priority = mount.priority;
         String modeLog = "R{}/W{}"_format(pBackend->ReadSupports() ? "+" : "-", pBackend->WriteSupports() ? "+" : "-");
 
         StringView realPath = pBackend->GetRealPath();
@@ -228,7 +335,7 @@ namespace SR_UTILS_NS {
         }
 
         pBackend->SetVirtualPath({}, virtualPath);
-        m_mounts.emplace_back(VFSMount{ pBackend, priority, permanent });
+        m_mounts.emplace_back(mount);
         std::stable_sort(m_mounts.begin(), m_mounts.end(), [](const VFSMount& lhs, const VFSMount& rhs) {
             return lhs.priority > rhs.priority;
         });
@@ -278,6 +385,7 @@ namespace SR_UTILS_NS {
         SR_TRACY_ZONE;
         std::unique_lock lock(m_mountsMutex);
         SR_LOG("VFS::UnmountAll() : unmounting all mounts...");
+        m_hiddenFolders.clear();
         for (auto&& iterator = m_mounts.begin(); iterator != m_mounts.end();) {
             if (iterator->permanent) {
                 ++iterator;
@@ -301,6 +409,9 @@ namespace SR_UTILS_NS {
         std::shared_lock lock(m_mountsMutex);
         gVFSThreadLocal.resolvePathVirtualPath = path;
 
+        /// папка есть и в основной точке, и в дополняющих: её путь - основной, иначе рядом с ней писали бы в мод
+        String overlayFolder;
+
         for (auto&& mount : m_mounts) {
             const bool isRead = SR_MATH_NS::IsMaskIncludedSubMask(mode, FileMode::Read);
             const bool isWrite = SR_MATH_NS::IsMaskIncludedSubMask(mode, FileMode::Write);
@@ -314,11 +425,23 @@ namespace SR_UTILS_NS {
 
             if (mount.pBackend->IsApplicable(gVFSThreadLocal.resolvePathVirtualPath)) {
                 mount.pBackend->ResolveVirtualPath(gVFSThreadLocal.resolvePathVirtualPath, path);
-                if (SR_PLATFORM_NS::GetPathType(path) == FSItemType::Undefined) {
+                const FSItemType type = SR_PLATFORM_NS::GetPathType(path);
+                if (type == FSItemType::Undefined) {
+                    continue;
+                }
+                if (mount.overlay && type == FSItemType::Folder) {
+                    if (overlayFolder.empty()) {
+                        overlayFolder = path;
+                    }
                     continue;
                 }
                 return true;
             }
+        }
+
+        if (!overlayFolder.empty()) {
+            path = overlayFolder;
+            return true;
         }
 
         if (reportError) {
@@ -369,7 +492,11 @@ namespace SR_UTILS_NS {
         static std::atomic<uint64_t> sequence = 0;
         const String temporary = "{}.tmp.{}.{}.{}"_format(path, reinterpret_cast<uintptr_t>(this),
             std::chrono::steady_clock::now().time_since_epoch().count(), sequence.fetch_add(1));
-        auto file = OpenFile(temporary, FileMode::Write);
+
+        /// временный файл лежит в той же точке монтирования, что и заменяемый
+        std::shared_lock lock(m_mountsMutex);
+        auto&& pBackend = FindWriteBackend(path);
+        auto file = pBackend ? pBackend->OpenFile(temporary.ToStringView(), FileMode::Write) : File();
         if (!file) {
             return false;
         }
@@ -377,10 +504,10 @@ namespace SR_UTILS_NS {
         const bool flushed = file.Flush();
         const bool sized = file.GetSize() == data.size();
         file = File();
-        if (written && flushed && sized && ReplaceFile(temporary, path)) {
+        if (written && flushed && sized && pBackend->ReplaceFile(temporary.ToStringView(), path)) {
             return true;
         }
-        Delete(temporary);
+        pBackend->Delete(temporary.ToStringView());
         SR_ERROR("VFS::WriteFileAtomic() : failed to publish {}", path);
         return false;
     }
@@ -461,20 +588,33 @@ namespace SR_UTILS_NS {
         SR_TRACY_ZONE;
         std::unique_lock lock(m_mountsMutex);
 
+        IVFSBackend* pTarget = nullptr;
+        bool isInOverlay = false;
         for (auto&& mount : m_mounts) {
-            if (!mount.pBackend->WriteSupports()) {
+            if (!mount.pBackend->WriteSupports() || !mount.pBackend->IsApplicable(path)) {
                 continue;
             }
-            if (mount.pBackend->IsApplicable(path)) {
-                mount.pBackend->ResolveVirtualPath(path, gVFSThreadLocal.resolvedPathBuffer);
-                if (SR_PLATFORM_NS::CreateDirectories(gVFSThreadLocal.resolvedPathBuffer)) {
-                    return true;
-                }
-                else {
-                    SR_ERROR("VFS::CreateDirectories() : failed to create directories for path \"{}\"!", path);
-                    return false;
-                }
+            if (mount.overlay) {
+                isInOverlay = isInOverlay || mount.pBackend->GetType(path) == FSItemType::Folder;
             }
+            else {
+                pTarget = mount.pBackend;
+                break;
+            }
+        }
+
+        /// пустая копия папки мода в основной точке забрала бы себе его новые файлы (FindWriteBackend)
+        if (isInOverlay) {
+            return true;
+        }
+
+        if (pTarget) {
+            pTarget->ResolveVirtualPath(path, gVFSThreadLocal.resolvedPathBuffer);
+            if (SR_PLATFORM_NS::CreateDirectories(gVFSThreadLocal.resolvedPathBuffer)) {
+                return true;
+            }
+            SR_ERROR("VFS::CreateDirectories() : failed to create directories for path \"{}\"!", path);
+            return false;
         }
 
         SR_ERROR("VFS::CreateDirectories() : no applicable backend found for virtual path \"{}\"!", path);

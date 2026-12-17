@@ -23,7 +23,8 @@ namespace SR_UTILS_NS {
         DisableEditor      = 1 << 6,
         NoGpuAssist        = 1 << 7,
         NoSystemInput      = 1 << 8,
-        Mute               = 1 << 9
+        Mute               = 1 << 9,
+        NoMods             = 1 << 10
     );
 
     SR_ENUM_NS_STRUCT_T(CLIOptions, uint32_t,
@@ -34,7 +35,8 @@ namespace SR_UTILS_NS {
         GitHubAuthToken,
         WindowRect,
         AutomationPort,
-        AutomationFile
+        AutomationFile,
+        ExtraMods
     );
 
     class SR_COMMON_DLL_API CLIManager : public SR_UTILS_NS::Singleton<CLIManager> {

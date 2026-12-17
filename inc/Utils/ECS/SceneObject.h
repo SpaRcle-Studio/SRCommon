@@ -100,6 +100,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool IsChildrenTransient() const noexcept {
             return m_isChildrenTransient;
         }
+        /// @method
         void SetChildrenTransient(bool value) noexcept {
             m_isChildrenTransient = value;
         }

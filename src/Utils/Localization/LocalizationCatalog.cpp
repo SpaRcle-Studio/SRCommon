@@ -3,7 +3,6 @@
 //
 
 #include <Utils/Localization/LocalizationCatalog.h>
-#include <Utils/FileSystem/FileSystem.h>
 #include <Utils/FileSystem/VFS.h>
 #include <Utils/Profile/TracyContext.h>
 #include <Utils/Serialization/JsonValue.h>
@@ -15,19 +14,22 @@ namespace SR_UTILS_NS::Localization {
         Clear();
         m_language = language;
 
-        Vector<Path> files;
-        VFS::Instance().GetFilesInDirectory(files, folder, true, false);
+        Vector<VFSLayerFile> files;
+        VFS::Instance().ReadLayers(folder, files);
 
-        String json;
-        for (auto&& file : files) {
-            if (file.GetExtensionView() != StringView("json")) {
+        /// повтор сообщения - ошибка только внутри одного слоя: следующий переопределяет тексты предыдущих
+        LocalizationCatalog layer;
+        for (SizeType i = 0; i < files.size(); ++i) {
+            if (files[i].path.ends_with(".json")) {
+                layer.AddMessages(files[i].data.ToStringView(), files[i].source.ToStringView());
+            }
+            if (i + 1 < files.size() && files[i + 1].layer == files[i].layer) {
                 continue;
             }
-            if (!FileSystem::ReadFile(file, json)) {
-                SR_ERROR("LocalizationCatalog::Load() : failed to read '{}'", file);
-                continue;
+            for (auto&& message : layer.m_messages) {
+                m_messages[message.first] = message.second;
             }
-            AddMessages(json, file.ToStringView());
+            layer.Clear();
         }
 
         if (m_messages.empty()) {

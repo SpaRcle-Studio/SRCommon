@@ -157,6 +157,16 @@ namespace SR_UTILS_NS {
         return false;
     }
 
+    void CelestialSystem::SetReferenceBody(const SR_HTYPES_NS::Ref<CelestialBody>& pBody) {
+        m_referenceBody = EntityRef<CelestialBody>();
+        if (pBody) {
+            m_referenceBody.SetEntityId(pBody->GetEntityId());
+        }
+        if (m_pRegisteredScene) {
+            SyncSurfaces();
+        }
+    }
+
     CelestialBody* CelestialSystem::FindBody(StringAtom bodyName) const {
         if (!m_pRegisteredScene) {
             return nullptr;

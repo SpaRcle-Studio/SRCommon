@@ -54,6 +54,13 @@ namespace SR_UTILS_NS {
         return pParent != this ? pParent : nullptr;
     }
 
+    void CelestialBody::SetParentBody(const SR_HTYPES_NS::Ref<CelestialBody>& pParent) {
+        m_parent = EntityRef<CelestialBody>();
+        if (pParent) {
+            m_parent.SetEntityId(pParent->GetEntityId());
+        }
+    }
+
     const CelestialBody* CelestialBody::GetRootBody() const noexcept {
         constexpr uint32_t maxDepth = 32;
 

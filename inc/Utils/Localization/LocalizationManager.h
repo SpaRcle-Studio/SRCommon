@@ -52,7 +52,9 @@ namespace SR_UTILS_NS {
         void OnSingletonDestroy() override;
 
     private:
+        /// Языки всех слоёв ресурсов: мод может добавить свой
         bool LoadLanguages();
+        static void ReadLanguages(const JsonValueView& root, Vector<Localization::LanguageInfo>& languages);
         void LoadCatalogs(StringAtom code);
         void ReportMissingTranslations() const;
         void NotifyChanged();
