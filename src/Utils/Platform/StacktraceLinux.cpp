@@ -3,6 +3,7 @@
 //
 
 #include <Utils/Platform/Stacktrace.h>
+
 #include <cpptrace/cpptrace.hpp>
 
 namespace SR_UTILS_NS {
@@ -19,7 +20,7 @@ namespace SR_UTILS_NS {
 
         auto&& stacktrace = cpptrace::generate_trace();
 
-        return String(stacktrace.to_string(true));
+        return String(stacktrace.to_string(true).c_str());
     }
 }
 
