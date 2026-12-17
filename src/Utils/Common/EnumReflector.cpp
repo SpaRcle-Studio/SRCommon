@@ -161,10 +161,10 @@ namespace SR_UTILS_NS {
         SRHalt(msg);
     }
 
-    std::optional<SR_UTILS_NS::StringAtom> EnumReflector::ToStringInternal(int64_t value) const {
+    Optional<SR_UTILS_NS::StringAtom> EnumReflector::ToStringInternal(int64_t value) const {
         if (!m_data) {
             std::cerr << "EnumReflector::ToStringInternal() : reflector is empty!\n";
-            return std::nullopt;
+            return NullOpt;
         }
 
         for (auto&& enumerator : m_data->values) {
@@ -173,13 +173,13 @@ namespace SR_UTILS_NS {
             }
         }
 
-        return std::nullopt;
+        return NullOpt;
     }
 
-    std::optional<int64_t> EnumReflector::FromStringInternal(const SR_UTILS_NS::StringAtom& name) const {
+    Optional<int64_t> EnumReflector::FromStringInternal(const SR_UTILS_NS::StringAtom& name) const {
         if (!m_data) {
             std::cerr << "EnumReflector::ToStringInternal() : reflector is empty!\n";
-            return std::nullopt;
+            return NullOpt;
         }
 
         for (auto&& enumerator : m_data->values) {
@@ -188,10 +188,10 @@ namespace SR_UTILS_NS {
             }
         }
 
-        return std::nullopt;
+        return NullOpt;
     }
 
-    std::optional<int64_t> EnumReflector::GetIndexInternal(int64_t value) const {
+    Optional<int64_t> EnumReflector::GetIndexInternal(int64_t value) const {
         int64_t index = 0;
 
         for (auto&& enumerator : m_data->values) {
@@ -201,15 +201,15 @@ namespace SR_UTILS_NS {
             ++index;
         }
 
-        return std::nullopt;
+        return NullOpt;
     }
 
-    std::optional<int64_t> EnumReflector::AtInternal(uint64_t index) const {
+    Optional<int64_t> EnumReflector::AtInternal(uint64_t index) const {
         if (static_cast<uint64_t>(index) < m_data->values.size()) {
             return m_data->values[index].value;
         }
 
-        return std::nullopt;
+        return NullOpt;
     }
 
     const Vector<StringAtom>& EnumReflector::GetNamesInternal() const { return m_data->names; }
@@ -217,10 +217,10 @@ namespace SR_UTILS_NS {
     uint64_t EnumReflector::GetIntegralTypeSizeInternal() const { return m_integralTypeSize; }
     EnumVariant EnumReflector::GetEnumVariantInternal() const { return m_enumVariant; }
 
-    std::optional<int64_t> EnumReflector::FromStringLowerCaseInternal(String value) const {
+    Optional<int64_t> EnumReflector::FromStringLowerCaseInternal(String value) const {
         if (!m_data) {
             std::cerr << "EnumReflector::FromStringLowerCaseInternal() : reflector is empty!\n";
-            return std::nullopt;
+            return NullOpt;
         }
 
         SR_UTILS_NS::StringUtils::Instance().ToLower(value);
@@ -234,7 +234,7 @@ namespace SR_UTILS_NS {
             }
         }
 
-        return std::nullopt;
+        return NullOpt;
     }
 
     uint64_t EnumReflector::GetAndRegisterHash(const char* name) {

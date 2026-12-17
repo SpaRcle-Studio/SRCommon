@@ -554,7 +554,8 @@ namespace SR_WORLD_NS {
 
         if (m_isPreDestroyed) {
             while (!m_newQueue.empty()) {
-                if (auto&& pSO = m_newQueue.front()) {
+                /// Destroy removes the object from the queue
+                if (const SceneObjectPtr pSO = m_newQueue.front()) {
                     pSO->Destroy();
                 }
                 else {
@@ -570,17 +571,21 @@ namespace SR_WORLD_NS {
 
         m_newQueue.clear();
 
-        for (auto&& pSO : m_deleteQueue) {
+        /// Destruction callbacks may add new elements to both queues
+        for (SizeType i = 0; i < m_deleteQueue.size(); ++i) {
+            const SceneObjectPtr pSO = m_deleteQueue[i];
             pSO->RemoveComponents();
         }
 
-        for (auto&& pComponent : m_destroyedComponents) {
+        for (SizeType i = 0; i < m_destroyedComponents.size(); ++i) {
+            const Component::Ptr pComponent = m_destroyedComponents[i];
             pComponent->OnDestroy();
         }
 
         m_destroyedComponents.clear();
 
-        for (auto&& pSO : m_deleteQueue) {
+        for (SizeType i = 0; i < m_deleteQueue.size(); ++i) {
+            const SceneObjectPtr pSO = m_deleteQueue[i];
             pSO->DestroyImpl();
         }
 
@@ -618,7 +623,7 @@ namespace SR_WORLD_NS {
         }
         else {
             m_sceneObjects[m_freeObjIndices.front()] = pSO;
-            m_freeObjIndices.erase(m_freeObjIndices.begin());
+            m_freeObjIndices.pop_front();
         }
     }
 
@@ -769,7 +774,9 @@ namespace SR_WORLD_NS {
             }
         }
 
-        for (auto&& pObject : m_newQueue) {
+        /// OnOriginShifted may add new objects to the queue
+        for (SizeType i = 0; i < m_newQueue.size(); ++i) {
+            const SceneObjectPtr pObject = m_newQueue[i];
             if (pObject && !pObject->GetParent() && !pObject->IsDestroyed()) {
                 NotifyOriginShifted(*pObject, delta);
             }

@@ -98,15 +98,13 @@ namespace SR_UTILS_NS {
 
         FileSystemWatcher::Ptr m_fileSystemWatcher;
 
-        std::unordered_map<Hash, SR_HTYPES_NS::Thread::Ptr> m_asyncTasks;
-
         std::atomic<bool> m_usePointStackTraceProfiling = false;
         std::atomic<bool> m_isInit = false;
         std::atomic<bool> m_isRun = false;
         std::atomic<bool> m_force = false;
         std::atomic<bool> m_hasDirtyResources = false;
 
-        std::optional<Path> m_cacheFolder;
+        Optional<Path> m_cacheFolder;
 
         uint64_t m_lastTime = 0;
         uint64_t m_deltaTime = 0;

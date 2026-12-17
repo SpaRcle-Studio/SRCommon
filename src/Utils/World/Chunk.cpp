@@ -190,7 +190,7 @@ namespace SR_WORLD_NS {
             return nullptr;
         }
 
-        std::list<SR_HTYPES_NS::Marshal::Ptr> marshaled;
+        Vector<SR_HTYPES_NS::Marshal::Ptr> marshaled;
 
         /// сохраняем объекты относительно начала координат чанка
         pContext->SetValue<SR_MATH_NS::FVector3>(-GetWorldPosition());

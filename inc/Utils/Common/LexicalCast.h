@@ -327,9 +327,8 @@ namespace SR_UTILS_NS {
                 const bool hasSharp = str[0] == '#';
 
                 if (!hasSharp && !IsHexString(str)) {
-                    const auto&& pIt = SR_MATH_NS::SR_COLOR_PALETTE.find(Details::StringFormatHashStrView(str));
-                    if (pIt != SR_MATH_NS::SR_COLOR_PALETTE.end()) {
-                        return pIt->second;
+                    if (auto&& pColor = SR_MATH_NS::FindNamedColor(Details::StringFormatHashStrView(str))) {
+                        return *pColor;
                     }
                     Details::StringFormatError("LexicalCast() : invalid hex string!\n", true);
                     return T();

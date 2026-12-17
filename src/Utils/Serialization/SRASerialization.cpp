@@ -240,10 +240,10 @@ namespace SR_UTILS_NS {
         m_root.type = SerializationDataType::Root;
     }
 
-    std::unique_ptr<IDeserializer> SRASerializer::CreateDeserializer() const {
+    SR_UTILS_NS::RawPointerHolder<IDeserializer> SRASerializer::CreateDeserializer() const {
         SR_TRACY_ZONE;
 
-        auto&& pDeserializer = std::make_unique<SRADeserializer>();
+        auto&& pDeserializer = new SRADeserializer();
         pDeserializer->m_root = m_root;
         pDeserializer->SetUseTabs(IsNeedUseTabs());
         pDeserializer->SetUseNumericDepth(IsNeedNumericDepth());

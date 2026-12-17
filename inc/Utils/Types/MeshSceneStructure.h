@@ -31,8 +31,8 @@ namespace SR_HTYPES_NS {
         using AnimationMap = SR_HTYPES_NS::FlatHashMap<StringAtom, void*>;
     #endif
         struct BoneInfo {
-            std::optional<uint32_t> boneId;
-            std::optional<uint16_t> nodeIndex;
+            Optional<uint32_t> boneId;
+            Optional<uint16_t> nodeIndex;
             SR_MATH_NS::Matrix4x4 offsetMatrix;
         };
         using BonesMap = SR_HTYPES_NS::FlatHashMap<StringAtom, BoneInfo>;
@@ -43,8 +43,8 @@ namespace SR_HTYPES_NS {
             BonesMap bones;
             SR_MATH_NS::AABB aabb;
 
-            std::optional<uint32_t> maxBoneId;
-            std::optional<uint32_t> materialId;
+            Optional<uint32_t> maxBoneId;
+            Optional<uint32_t> materialId;
             mutable Vector<SR_MATH_NS::Matrix4x4> boneOffsetMatricesCache;
 
             SR_NODISCARD bool HasBones() const { return !bones.empty(); }
@@ -52,7 +52,7 @@ namespace SR_HTYPES_NS {
         struct SR_COMMON_DLL_API SceneNode {
             StringAtom name;
             uint16_t index = SR_UINT16_MAX;
-            std::optional<uint16_t> parent = SR_UINT16_MAX;
+            Optional<uint16_t> parent = SR_UINT16_MAX;
             SR_MATH_NS::DecomposedMatrix localTransform;
             SR_MATH_NS::DecomposedMatrix globalTransform;
             SmallVector<uint16_t, 4> children;
@@ -82,10 +82,10 @@ namespace SR_HTYPES_NS {
     #ifdef SR_UTILS_ASSIMP
         void ImportBones(const aiScene* pScene);
         void ImportScene(const aiScene* pScene);
-        void ImportNode(const aiNode* pNode, std::optional<uint16_t> parentIndex);
+        void ImportNode(const aiNode* pNode, Optional<uint16_t> parentIndex);
     #endif
 
-        SceneNode& AddSceneNode(std::optional<uint16_t> parentIndex);
+        SceneNode& AddSceneNode(Optional<uint16_t> parentIndex);
 
         void CalculateGlobalTransforms();
 

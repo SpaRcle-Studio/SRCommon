@@ -78,7 +78,7 @@ namespace SR_UTILS_NS::Web {
     //}
 
     SR_MAYBE_UNUSED static CSSBoxSizing StringToCSSBoxSizing(const std::string_view str) {
-        static std::unordered_map<SRHashType, CSSBoxSizing> map = {
+        static const SR_HTYPES_NS::FlatHashMap<SRHashType, CSSBoxSizing> map = {
             { "content-box"_atom_hash, CSSBoxSizing::ContentBox },
             { "border-box"_atom_hash, CSSBoxSizing::BorderBox },
             { "inherit"_atom_hash, CSSBoxSizing::Inherit },
@@ -91,7 +91,7 @@ namespace SR_UTILS_NS::Web {
     }
 
     SR_MAYBE_UNUSED static CSSDisplay StringToCSSDisplay(const std::string_view str) {
-        static std::unordered_map<SRHashType, CSSDisplay> map = {
+        static const SR_HTYPES_NS::FlatHashMap<SRHashType, CSSDisplay> map = {
             { "block"_atom_hash, CSSDisplay::Block },
             { "inline"_atom_hash, CSSDisplay::Inline },
             { "run-in"_atom_hash, CSSDisplay::RunIn },

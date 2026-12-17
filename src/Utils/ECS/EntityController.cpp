@@ -105,7 +105,7 @@ namespace SR_UTILS_NS {
         }
 
     complete:
-        m_entities.insert(std::make_pair(id, pEntity));
+        m_entities.emplace(id, pEntity);
 
         pEntity->SetEntityId(id);
         pEntity->SetEntityController(this);

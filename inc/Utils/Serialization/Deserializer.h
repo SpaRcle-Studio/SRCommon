@@ -6,6 +6,7 @@
 #define SR_COMMON_SERIALIZATION_DESERIALIZER_H
 
 #include <Utils/TypeTraits/TypeTraits.h>
+#include <Utils/Types/RawPointerHolder.h>
 #include <Utils/FileSystem/Path.h>
 
 namespace SR_HTYPES_NS {
@@ -18,7 +19,7 @@ namespace SR_UTILS_NS {
 
     class SR_COMMON_DLL_API IDeserializer {
     public:
-        using UniquePtr = std::unique_ptr<IDeserializer>;
+        using UniquePtr = SR_UTILS_NS::RawPointerHolder<IDeserializer>;
 
     public:
         /// Если обнаружена проблема при загрузке указателя, то нужно его пересоздать

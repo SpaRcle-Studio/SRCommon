@@ -70,16 +70,6 @@ template<> struct DefaultObjectMaker<uint8_t> {
 };
 
 
-template<class T>
-struct DefaultObjectMaker<std::optional<T>>
-{
-    static constexpr bool value = true;
-
-    static void MakeDefault(std::optional<T>& v) {
-        v.reset();
-    }
-};
-
 template<>
 struct DefaultObjectMaker<SR_UTILS_NS::String> {
     static constexpr bool value = true;

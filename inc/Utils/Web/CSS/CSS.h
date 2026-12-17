@@ -72,24 +72,24 @@ namespace SR_UTILS_NS::Web {
 
         SR_NODISCARD const CSSStyle* GetClassStyle(const String& token) const {
             SR_TRACY_ZONE;
-            const auto it = m_styles.find(std::make_pair(token, true));
-            return it != m_styles.end() ? &it->second : nullptr;
+            const auto it = m_classStyles.find(token);
+            return it != m_classStyles.end() ? &it->second : nullptr;
         }
 
         SR_NODISCARD const CSSStyle* GetTagStyle(const String& token) const {
             SR_TRACY_ZONE;
-            const auto it = m_styles.find(std::make_pair(token, false));
-            return it != m_styles.end() ? &it->second : nullptr;
+            const auto it = m_tagStyles.find(token);
+            return it != m_tagStyles.end() ? &it->second : nullptr;
         }
 
         void AddClassStyle(String&& token, const CSSStyle& style) {
             SRAssert2(!token.empty(), "Token is empty!");
-            m_styles.emplace(std::make_pair(std::move(token), true), style);
+            m_classStyles.emplace(std::move(token), style);
         }
 
         void AddTagStyle(String&& token, const CSSStyle& style) {
             SRAssert2(!token.empty(), "Token is empty!");
-            m_styles.emplace(std::make_pair(std::move(token), false), style);
+            m_tagStyles.emplace(std::move(token), style);
         }
 
         SR_NODISCARD const CSSStyle* GetGlobalStyle() const {
@@ -102,7 +102,8 @@ namespace SR_UTILS_NS::Web {
 
     private:
         CSSStyle m_globalStyle;
-        Map<std::pair<String, bool /** is class */>, CSSStyle> m_styles;
+        Map<String, CSSStyle> m_tagStyles;
+        Map<String, CSSStyle> m_classStyles;
 
     };
 }

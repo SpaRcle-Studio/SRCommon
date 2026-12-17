@@ -7,7 +7,7 @@
 #include <Utils/Common/HashManager.h>
 
 namespace SR_UTILS_NS::Web {
-    static const std::unordered_map<SRHashType, CSSOptionalSizeValue CSSStyle::*> CSS_CLASS_SIZE_PROPERTIES = {
+    static const SR_HTYPES_NS::FlatHashMap<SRHashType, CSSOptionalSizeValue CSSStyle::*> CSS_CLASS_SIZE_PROPERTIES = {
         { "max-width"_atom_hash, &CSSStyle::maxWidth },
         { "max-height"_atom_hash, &CSSStyle::maxHeight },
         { "width"_atom_hash, &CSSStyle::width },
@@ -253,15 +253,14 @@ namespace SR_UTILS_NS::Web {
 
         result = "* {\n" + m_globalStyle.ToString(depth + 1) + "}\n";
 
-        for (const auto& [token, style] : m_styles) {
-            String body = "{\n" + style.ToString(depth + 1) + "}";
-            if (token.second) {
-                result += SR_FORMAT(".{} {}\n", token.first.c_str(), body);
-            }
-            else {
-                result += SR_FORMAT("{} {}\n", token.first.c_str(), body);
-            }
+        for (auto&& [token, style] : m_tagStyles) {
+            result += SR_FORMAT("{} {{\n{}}}\n", token.c_str(), style.ToString(depth + 1));
         }
+
+        for (auto&& [token, style] : m_classStyles) {
+            result += SR_FORMAT(".{} {{\n{}}}\n", token.c_str(), style.ToString(depth + 1));
+        }
+
         return result;
     }
 }

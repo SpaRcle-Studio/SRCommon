@@ -205,7 +205,7 @@ namespace SR_WORLD_NS {
 
         auto&& pMarshal = new SR_HTYPES_NS::Marshal();
 
-        std::list<SR_HTYPES_NS::Marshal::Ptr> available;
+        Vector<SR_HTYPES_NS::Marshal::Ptr> available;
 
         for (const auto& [position, pChunk] : m_loadedChunks) {
             if (auto&& pChunkMarshal = pChunk->Save(pContext); pChunkMarshal) {

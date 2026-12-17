@@ -40,7 +40,7 @@ namespace SR_UTILS_NS {
         void Destroy(TracyType type);
 
     #ifdef SR_USE_VULKAN
-        std::function<void(void*)> VulkanDestroy;
+        void(*VulkanDestroy)(void*) = nullptr;
     #endif
 
     private:

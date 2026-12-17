@@ -12,7 +12,7 @@ namespace SR_UTILS_NS::Web {
     HTMLTag MyHTMLTagToHTMLTag(size_t tag) {
     #ifdef SR_COMMON_MYHTML
         const myhtml_tag_id_t myhtmlTag = tag;
-        static const std::unordered_map<myhtml_tag_id_t, HTMLTag> myhtmlToHTMLTag = {
+        static const SR_HTYPES_NS::FlatHashMap<myhtml_tag_id_t, HTMLTag> myhtmlToHTMLTag = {
             {MyHTML_TAG_DIV, HTMLTag::Div}, {MyHTML_TAG_SPAN, HTMLTag::Span}, {MyHTML_TAG_P, HTMLTag::P},
             {MyHTML_TAG_H1, HTMLTag::H1}, {MyHTML_TAG_H2, HTMLTag::H2}, {MyHTML_TAG_H3, HTMLTag::H3}, {MyHTML_TAG_H4, HTMLTag::H4}, {MyHTML_TAG_H5, HTMLTag::H5}, {MyHTML_TAG_H6, HTMLTag::H6},
             {MyHTML_TAG_A, HTMLTag::A}, {MyHTML_TAG_IMG, HTMLTag::Img}, {MyHTML_TAG_INPUT, HTMLTag::Input}, {MyHTML_TAG_BUTTON, HTMLTag::Button}, {MyHTML_TAG_FORM, HTMLTag::Form},

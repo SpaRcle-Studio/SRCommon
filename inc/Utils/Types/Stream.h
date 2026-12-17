@@ -40,7 +40,7 @@ namespace SR_HTYPES_NS {
     public:
         SR_NODISCARD bool Valid() const noexcept;
 
-        std::pair<char*, uint64_t> SR_FASTCALL Detach() noexcept;
+        Pair<char*, uint64_t> SR_FASTCALL Detach() noexcept;
 
         SR_NODISCARD StringView ToStringView() const noexcept;
         SR_NODISCARD String ToString() const noexcept;

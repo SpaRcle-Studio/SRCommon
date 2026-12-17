@@ -137,10 +137,10 @@ namespace SR_HTYPES_NS {
             SRHalt("MeshSceneStructure::ImportScene() : root node is nullptr!");
             return;
         }
-        ImportNode(pScene->mRootNode, std::nullopt);
+        ImportNode(pScene->mRootNode, NullOpt);
     }
 
-    void MeshSceneStructure::ImportNode(const aiNode* pNode, std::optional<uint16_t> parentIndex) {
+    void MeshSceneStructure::ImportNode(const aiNode* pNode, Optional<uint16_t> parentIndex) {
         SR_TRACY_ZONE;
 
         aiMatrix4x4 preTransform;
@@ -189,7 +189,7 @@ namespace SR_HTYPES_NS {
     }
 #endif
 
-    MeshSceneStructure::SceneNode& MeshSceneStructure::AddSceneNode(std::optional<uint16_t> parentIndex) {
+    MeshSceneStructure::SceneNode& MeshSceneStructure::AddSceneNode(Optional<uint16_t> parentIndex) {
         SceneNode node;
         node.index = static_cast<uint16_t>(m_scenePool.size());
         if (parentIndex.has_value() && SRVerify(parentIndex.value() < m_scenePool.size())) {

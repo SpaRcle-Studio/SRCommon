@@ -242,7 +242,7 @@ namespace SR_UTILS_NS {
             return nullptr;
         }
 
-        std::optional<Details::ThreadWorkerThreadsVariant> settingsVariant;
+        Optional<Details::ThreadWorkerThreadsVariant> settingsVariant;
         for (auto&& variant : pSettings->variants) {
             bool isSuitable = variant.featuresCondition.all_of([](const auto& featureCondition) {
                 return SR_UTILS_NS::Features::Instance().Enabled(featureCondition, false);

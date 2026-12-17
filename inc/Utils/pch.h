@@ -21,6 +21,7 @@
 #include <Utils/Common/Hashes.h>
 #include <Utils/Common/Singleton.h>
 
+#include <Utils/Types/Optional.h>
 #include <Utils/Types/StringAtom.h>
 #include <Utils/Types/RefObject.h>
 #include <Utils/Types/FlatHashMap.h>

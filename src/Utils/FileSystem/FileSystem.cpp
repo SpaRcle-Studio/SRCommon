@@ -62,16 +62,6 @@ namespace SR_UTILS_NS {
         return hash;
     }
 
-    SR_COMMON_DLL_API std::shared_ptr<String> FileSystem::ReadFileAsBlob(const Path& path) {
-        SR_TRACY_ZONE;
-        std::shared_ptr<String> pBuffer = std::make_shared<String>();
-        if (!FileSystem::ReadFile(path, *pBuffer)) {
-            SR_ERROR("FileSystem::ReadFileAsBlob() : failed to read file!\n\tPath: {}", path);
-            return nullptr;
-        }
-        return pBuffer;
-    }
-
     SR_COMMON_DLL_API uint64_t FileSystem::ReadHashFromFile(const Path& path) {
         SR_TRACY_ZONE;
         if (auto&& file = VFS::Instance().OpenFile(path, FileMode::Read)) {

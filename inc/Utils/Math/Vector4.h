@@ -204,7 +204,8 @@ namespace SR_MATH_NS {
         static FColor Alpha();
     };
 
-    extern std::unordered_map<SRHashType, FColor> SR_COLOR_PALETTE;
+    /// Returns nullptr if there is no CSS color with such name hash
+    SR_NODISCARD const FColor* FindNamedColor(SRHashType nameHash);
 
     typedef Vector4<Unit>     FVector4;
     typedef Vector4<int32_t>  IVector4;

@@ -52,8 +52,8 @@ namespace SR_WORLD_NS {
     class Region;
     class Chunk;
 
-    typedef std::unordered_map<TensorKey, Vector<SR_HTYPES_NS::Ref<SceneObject>>> Tensor;
-    typedef std::list<Region*> Regions;
+    typedef SR_HTYPES_NS::FlatHashMap<TensorKey, Vector<SR_HTYPES_NS::Ref<SceneObject>>> Tensor;
+    typedef Vector<Region*> Regions;
 }
 
 #endif //SR_ENGINE_TENSORKEY_H

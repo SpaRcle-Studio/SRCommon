@@ -128,7 +128,7 @@ namespace SR_UTILS_NS::StoreUtils {
         return false;
     }
 
-    Storage::Value Storage::GetImpl(StorageType storageTepe, ValueType valueType, StringAtom key, const std::optional<Value>& def)
+    Storage::Value Storage::GetImpl(StorageType storageTepe, ValueType valueType, StringAtom key, const Optional<Value>& def)
     {
         SR_TRACY_ZONE;
 

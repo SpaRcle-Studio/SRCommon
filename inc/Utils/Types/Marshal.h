@@ -41,7 +41,6 @@ namespace SR_HTYPES_NS {
         static Marshal LoadFromBase64(StringView base64);
 
         void Append(Marshal&& marshal);
-        void Append(std::unique_ptr<Marshal>&& pMarshal);
         void Append(Marshal::Ptr& pMarshal);
 
         SR_NODISCARD Marshal ReadBytes(uint64_t count) noexcept;

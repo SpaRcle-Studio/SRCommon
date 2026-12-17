@@ -8,6 +8,7 @@
 #include <Utils/Types/StringAtom.h>
 #include <Utils/Types/Function.h>
 #include <Utils/Types/Vector.h>
+#include <Utils/Types/Optional.h>
 #include <Utils/Types/FlatHashMap.h>
 #include <Utils/Common/NonCopyable.h>
 
@@ -83,11 +84,11 @@ namespace SR_UTILS_NS {
         template<typename EnumType> SR_NODISCARD static StringAtom GetName();
         template<typename EnumType> SR_NODISCARD static EnumVariant GetEnumVariant();
 
-        SR_MAYBE_UNUSED SR_NODISCARD std::optional<StringAtom> ToStringInternal(int64_t value) const;
-        SR_MAYBE_UNUSED SR_NODISCARD std::optional<int64_t> FromStringInternal(const StringAtom& name) const;
-        SR_MAYBE_UNUSED SR_NODISCARD std::optional<int64_t> FromStringLowerCaseInternal(String value) const;
-        SR_MAYBE_UNUSED SR_NODISCARD std::optional<int64_t> GetIndexInternal(int64_t value) const;
-        SR_MAYBE_UNUSED SR_NODISCARD std::optional<int64_t> AtInternal(uint64_t index) const;
+        SR_MAYBE_UNUSED SR_NODISCARD Optional<StringAtom> ToStringInternal(int64_t value) const;
+        SR_MAYBE_UNUSED SR_NODISCARD Optional<int64_t> FromStringInternal(const StringAtom& name) const;
+        SR_MAYBE_UNUSED SR_NODISCARD Optional<int64_t> FromStringLowerCaseInternal(String value) const;
+        SR_MAYBE_UNUSED SR_NODISCARD Optional<int64_t> GetIndexInternal(int64_t value) const;
+        SR_MAYBE_UNUSED SR_NODISCARD Optional<int64_t> AtInternal(uint64_t index) const;
         SR_MAYBE_UNUSED SR_NODISCARD const Vector<StringAtom>& GetNamesInternal() const;
         SR_MAYBE_UNUSED SR_NODISCARD const StringAtom& GetNameInternal() const;
         SR_MAYBE_UNUSED SR_NODISCARD uint64_t GetIntegralTypeSizeInternal() const;

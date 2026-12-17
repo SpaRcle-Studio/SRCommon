@@ -13,7 +13,7 @@
 
 namespace SR_WORLD_NS {
     ScenePrefabLogic::~ScenePrefabLogic() {
-        m_pSOCustomData.reset();
+        m_pSOCustomData.Reset();
     }
 
     bool ScenePrefabLogic::SaveSOAsPrefab(ISerializer& serializer, const SR_HTYPES_NS::Ref<SceneObject>& pSO) {

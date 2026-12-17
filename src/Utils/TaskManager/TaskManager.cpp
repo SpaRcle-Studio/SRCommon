@@ -214,7 +214,7 @@ namespace SR_UTILS_NS {
                     if (!m_waitIds.empty()) {
                         for (auto&& id : m_waitIds) {
                             if (auto&& pIt = m_tasks.find_if([id](auto&& pTask) { return pTask->GetId() == id; }); pIt != m_tasks.end()) {
-                                if ((*pIt)->IsWaiting() && !m_runningTasks.count((*pIt).get()) &&
+                                if ((*pIt)->IsWaiting() && !m_runningTasks.count((*pIt).Get()) &&
                                     (canRunDiscardable || (*pIt)->GetPriority() != TaskPriority::Discardable)) {
                                     pTaskWithHighestPriority = *pIt;
                                 }
@@ -224,31 +224,31 @@ namespace SR_UTILS_NS {
                     if (!pTaskWithHighestPriority) {
 
                         for (auto&& pTask : m_tasks) {
-                            if (pTask->IsWaiting() && pTask->GetPriority() > highestPriority && !m_delayedTasks.count(pTask.get()) &&
-                                !m_runningTasks.count(pTask.get()) && (canRunDiscardable || pTask->GetPriority() != TaskPriority::Discardable)) {
+                            if (pTask->IsWaiting() && pTask->GetPriority() > highestPriority && !m_delayedTasks.count(pTask.Get()) &&
+                                !m_runningTasks.count(pTask.Get()) && (canRunDiscardable || pTask->GetPriority() != TaskPriority::Discardable)) {
                                 highestPriority = pTask->GetPriority();
                             }
                         }
 
                         for (auto&& pTask : m_tasks) {
-                            if (highestPriority != TaskPriority::Unknown && pTask->IsWaiting() && pTask->GetPriority() == highestPriority && !m_delayedTasks.count(pTask.get()) &&
-                                !m_runningTasks.count(pTask.get()) && (canRunDiscardable || pTask->GetPriority() != TaskPriority::Discardable)) {
+                            if (highestPriority != TaskPriority::Unknown && pTask->IsWaiting() && pTask->GetPriority() == highestPriority && !m_delayedTasks.count(pTask.Get()) &&
+                                !m_runningTasks.count(pTask.Get()) && (canRunDiscardable || pTask->GetPriority() != TaskPriority::Discardable)) {
                                 pTaskWithHighestPriority = pTask;
                                 break;
                             }
                         }
                     }
                     if (pTaskWithHighestPriority) {
-                        m_runningTasks.insert(pTaskWithHighestPriority.get());
+                        m_runningTasks.insert(pTaskWithHighestPriority.Get());
                     }
                 }
 
                 if (pTaskWithHighestPriority) {
                     pTaskWithHighestPriority->Run();
                     SR_LOCK_GUARD;
-                    m_runningTasks.erase(pTaskWithHighestPriority.get());
+                    m_runningTasks.erase(pTaskWithHighestPriority.Get());
                     if (pTaskWithHighestPriority->IsCompleted()) {
-                        m_delayedTasks.erase(pTaskWithHighestPriority.get());
+                        m_delayedTasks.erase(pTaskWithHighestPriority.Get());
                         m_results.insert(SR_UTILS_NS::MakePair(pTaskWithHighestPriority->GetId(), pTaskWithHighestPriority->GetResult()));
                         m_ids.erase(pTaskWithHighestPriority->GetId());
                         auto&& pIt = m_tasks.find_if([&pTaskWithHighestPriority](auto&& pTask) { return pTask == pTaskWithHighestPriority; });
@@ -261,7 +261,7 @@ namespace SR_UTILS_NS {
                         NotifyTasksChanged();
                     }
                     else {
-                        m_delayedTasks.insert(pTaskWithHighestPriority.get());
+                        m_delayedTasks.insert(pTaskWithHighestPriority.Get());
                     }
                 }
                 else {
@@ -413,7 +413,7 @@ namespace SR_UTILS_NS {
                         return;
                     }
 
-                    if (pTask->IsWaiting() && !m_runningTasks.count(pTask.get())) {
+                    if (pTask->IsWaiting() && !m_runningTasks.count(pTask.Get())) {
                         pCriticalTask = pTask;
                         m_tasks.erase(pIt);
                         break;
@@ -479,7 +479,7 @@ namespace SR_UTILS_NS {
                 }
 
                 SR_LOG("TaskManager::RemoveDiscardable() : remove discardable task with id {}...", pTask->GetId());
-                m_delayedTasks.erase(pTask.get());
+                m_delayedTasks.erase(pTask.Get());
                 m_ids.erase(pTask->GetId());
                 pIt = m_tasks.erase(pIt);
             }
@@ -521,11 +521,11 @@ namespace SR_UTILS_NS {
                     if (pTask->GetPriority() == TaskPriority::Discardable && pTask->IsLaunched()) {
                         /// discardable task may be very long, so we need to manually execute our task
                         auto&& pIt = m_tasks.find_if([taskId](auto&& pTask) { return pTask->GetId() == taskId; });
-                        if (pIt != m_tasks.end() && (*pIt)->IsWaiting() && !m_runningTasks.count((*pIt).get()) &&
+                        if (pIt != m_tasks.end() && (*pIt)->IsWaiting() && !m_runningTasks.count((*pIt).Get()) &&
                             (*pIt)->GetPriority() != TaskPriority::Discardable) {
                             SR_LOG("TaskManager::Wait() : forced run task with id {} in main thread, because discardable task executing and locked the thread...", taskId);
                             (*pIt)->Run();
-                            m_delayedTasks.erase((*pIt).get());
+                            m_delayedTasks.erase((*pIt).Get());
                             m_results.insert(SR_UTILS_NS::MakePair((*pIt)->GetId(), (*pIt)->GetResult()));
                             m_ids.erase((*pIt)->GetId());
                             m_tasks.erase(pIt);

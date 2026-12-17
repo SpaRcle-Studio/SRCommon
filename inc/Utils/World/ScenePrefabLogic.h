@@ -29,13 +29,13 @@ namespace SR_WORLD_NS {
 
         static bool SaveSOAsPrefab(ISerializer& serializer, const SR_HTYPES_NS::Ref<SceneObject>& pSO);
 
-        void SetCustomSOData(std::unique_ptr<IDeserializer> pCustomData);
+        void SetCustomSOData(SR_UTILS_NS::RawPointerHolder<IDeserializer> pCustomData);
 
     private:
         bool LoadSOData(IDeserializer& deserializer);
 
     private:
-        std::unique_ptr<IDeserializer> m_pSOCustomData;
+        SR_UTILS_NS::RawPointerHolder<IDeserializer> m_pSOCustomData;
 
     };
 }

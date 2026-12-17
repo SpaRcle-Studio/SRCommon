@@ -83,11 +83,11 @@ namespace SR_UTILS_NS::StoreUtils {
         SR_NODISCARD bool Has(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key);
         bool Drop(StorageType storageTepe, SR_UTILS_NS::StringAtom key);
 
-        template<typename T> SR_NODISCARD T Get(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key, const std::optional<T>& def = std::nullopt);
+        template<typename T> SR_NODISCARD T Get(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key, const Optional<T>& def = NullOpt);
         template<typename T> void Set(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key, T value);
 
     private:
-        SR_NODISCARD Value GetImpl(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key, const std::optional<Value>& def);
+        SR_NODISCARD Value GetImpl(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key, const Optional<Value>& def);
         void SetImpl(StorageType storageTepe, ValueType valueType, SR_UTILS_NS::StringAtom key, Value value);
 
     private:
@@ -95,7 +95,7 @@ namespace SR_UTILS_NS::StoreUtils {
 
     };
 
-    template <typename T> T Storage::Get(const StorageType storageTepe, const ValueType valueType, const StringAtom key, const std::optional<T>& def) {
+    template <typename T> T Storage::Get(const StorageType storageTepe, const ValueType valueType, const StringAtom key, const Optional<T>& def) {
         SR_TRACY_ZONE;
         /// Строковое значение копируется из String*, которым владеет хранилище, поэтому копия тоже под блокировкой.
         SR_LOCK_GUARD;
@@ -108,14 +108,14 @@ namespace SR_UTILS_NS::StoreUtils {
                 valueDef.s = new String(def.value());
             }
 
-            const Value result = GetImpl(storageTepe, valueType, key, def ? std::optional<Value>(valueDef) : std::nullopt);
+            const Value result = GetImpl(storageTepe, valueType, key, def ? Optional<Value>(valueDef) : Optional<Value>(NullOpt));
             String value = result.s ? *result.s : String();
             delete valueDef.s;
             return value;
         }
         else {
             if (!def) {
-                Value result = GetImpl(storageTepe, valueType, key, std::nullopt);
+                Value result = GetImpl(storageTepe, valueType, key, NullOpt);
                 return VisitValue<T>(result);
             }
 
@@ -148,7 +148,7 @@ namespace SR_UTILS_NS::StoreUtils {
         /// ================= Float =================
 
         SR_NODISCARD static bool HasFloat(SR_UTILS_NS::StringAtom key) { return Has(key, Storage::ValueType::Float); }
-        SR_NODISCARD static float_t GetFloat(SR_UTILS_NS::StringAtom key, const std::optional<float_t>& def = std::nullopt) {
+        SR_NODISCARD static float_t GetFloat(SR_UTILS_NS::StringAtom key, const Optional<float_t>& def = NullOpt) {
             SR_TRACY_ZONE;
             return Storage::Instance().Get<float_t>(storeType, Storage::ValueType::Float, key, def);
         }
@@ -160,7 +160,7 @@ namespace SR_UTILS_NS::StoreUtils {
         /// ================= Bool =================
 
         SR_NODISCARD static bool HasBool(SR_UTILS_NS::StringAtom key) { return Has(key, Storage::ValueType::Bool); }
-        SR_NODISCARD static bool GetBool(SR_UTILS_NS::StringAtom key, const std::optional<bool>& def = std::nullopt) {
+        SR_NODISCARD static bool GetBool(SR_UTILS_NS::StringAtom key, const Optional<bool>& def = NullOpt) {
             SR_TRACY_ZONE;
             return Storage::Instance().Get<bool>(storeType, Storage::ValueType::Bool, key, def);
         }
@@ -171,7 +171,7 @@ namespace SR_UTILS_NS::StoreUtils {
         /// ================= Int =================
 
         SR_NODISCARD static bool HasInt(SR_UTILS_NS::StringAtom key) { return Has(key, Storage::ValueType::Int); }
-        SR_NODISCARD static int64_t GetInt(SR_UTILS_NS::StringAtom key, const std::optional<int64_t>& def = std::nullopt) {
+        SR_NODISCARD static int64_t GetInt(SR_UTILS_NS::StringAtom key, const Optional<int64_t>& def = NullOpt) {
             return Storage::Instance().Get<int64_t>(storeType, Storage::ValueType::Int, key, def);
         }
         static void SetInt(SR_UTILS_NS::StringAtom key, int64_t value) {
@@ -181,7 +181,7 @@ namespace SR_UTILS_NS::StoreUtils {
         /// ================= String =================
 
         SR_NODISCARD static bool HasString(SR_UTILS_NS::StringAtom key) { return Has(key, Storage::ValueType::String); }
-        SR_NODISCARD static String GetString(SR_UTILS_NS::StringAtom key, const std::optional<String>& def = std::nullopt) {
+        SR_NODISCARD static String GetString(SR_UTILS_NS::StringAtom key, const Optional<String>& def = NullOpt) {
             return Storage::Instance().Get<String>(storeType, Storage::ValueType::String, key, def);
         }
         static void SetString(SR_UTILS_NS::StringAtom key, const String& value) {
@@ -191,7 +191,7 @@ namespace SR_UTILS_NS::StoreUtils {
         /// ================= Pointer =================
 
         SR_NODISCARD static bool HasPointer(SR_UTILS_NS::StringAtom key) { return Has(key, Storage::ValueType::Pointer); }
-        SR_NODISCARD static void* GetPointer(SR_UTILS_NS::StringAtom key, const std::optional<void*>& def = std::nullopt) {
+        SR_NODISCARD static void* GetPointer(SR_UTILS_NS::StringAtom key, const Optional<void*>& def = NullOpt) {
             return Storage::Instance().Get<void*>(storeType, Storage::ValueType::Pointer, key, def);
         }
         static void SetPointer(SR_UTILS_NS::StringAtom key, void* value) {

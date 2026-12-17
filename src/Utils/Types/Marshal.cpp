@@ -35,12 +35,6 @@ namespace SR_HTYPES_NS {
         SR_SAFE_DELETE_PTR(pMarshal);
     }
 
-    void Marshal::Append(std::unique_ptr<Marshal>&& pMarshal) {
-        if (pMarshal && *pMarshal && pMarshal->Size() > 0) {
-            Super::Write(pMarshal->Super::View(), pMarshal->Size());
-        }
-    }
-
     bool Marshal::Save(const Path& path) const {
         SR_TRACY_ZONE;
         SR_TRACY_ZONE_TEXT(path);

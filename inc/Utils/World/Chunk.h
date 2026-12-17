@@ -81,7 +81,7 @@ namespace SR_WORLD_NS {
         SR_MATH_NS::IVector3 m_regionPosition;
         SR_MATH_NS::IVector3 m_position;
 
-        std::list<SR_HTYPES_NS::Ref<GameObject>> m_preloaded;
+        Vector<SR_HTYPES_NS::Ref<GameObject>> m_preloaded;
 
     };
 }

@@ -28,6 +28,15 @@ namespace SR_HTYPES_NS {
         using MappedType = Value;
 
     public:
+        FlatHashMap() = default;
+        FlatHashMap(std::initializer_list<ValueType> init) { /// NOLINT
+            m_map.reserve(init.size());
+            for (const ValueType& item : init) {
+                m_map.emplace(item.first, item.second);
+            }
+        }
+
+    public:
         void clear() { m_map.clear(); }
         SR_NODISCARD Iterator find(const Key& key) { return m_map.find(key); }
         SR_NODISCARD ConstIterator find(const Key& key) const { return m_map.find(key); }
@@ -131,32 +140,18 @@ namespace SR_HTYPES_NS {
         Iterator erase(ConstIterator first, ConstIterator last) { return m_map.erase(first, last); }
         void reserve(size_t new_capacity) { m_map.reserve(new_capacity); }
 
-        template<typename... Args> std::pair<Iterator, bool> emplace(Args&&... args) {
-            return m_map.emplace(std::forward<Args>(args)...);
+        template<typename... Args> Pair<Iterator, bool> emplace(Args&&... args) {
+            auto&& v = m_map.emplace(std::forward<Args>(args)...);
+            return { v.first, v.second };
         }
 
         template<typename... Args> Iterator emplace_hint(ConstIterator hint, Args&&... args) {
             return m_map.emplace_hint(hint, std::forward<Args>(args)...);
         }
 
-        template<typename... Args> std::pair<Iterator, bool> try_emplace(const Key& key, Args&&... args) {
-            return m_map.try_emplace(key, std::forward<Args>(args)...);
-        }
-
-        template<typename... Args> std::pair<Iterator, bool> try_emplace(Key&& key, Args&&... args) {
-            return m_map.try_emplace(std::move(key), std::forward<Args>(args)...);
-        }
-
-        template<typename... Args> Iterator try_emplace_hint(ConstIterator hint, const Key& key, Args&&... args) {
-            return m_map.try_emplace_hint(hint, key, std::forward<Args>(args)...);
-        }
-
-        template<typename... Args> Iterator try_emplace_hint(ConstIterator hint, Key&& key, Args&&... args) {
-            return m_map.try_emplace_hint(hint, std::move(key), std::forward<Args>(args)...);
-        }
-
-        template<typename... Args> std::pair<Iterator, bool> insert(Args&&... args) {
-            return m_map.insert(std::forward<Args>(args)...);
+        template<typename... Args> Pair<Iterator, bool> insert(Args&&... args) {
+            auto&& v = m_map.insert(std::forward<Args>(args)...);
+            return { v.first, v.second };
         }
 
         template<typename... Args> Iterator insert(ConstIterator hint, Args&&... args) {

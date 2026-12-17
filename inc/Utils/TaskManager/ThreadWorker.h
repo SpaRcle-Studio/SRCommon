@@ -5,6 +5,7 @@
 #ifndef SR_ENGINE_UTILS_THREAD_WORKER_H
 #define SR_ENGINE_UTILS_THREAD_WORKER_H
 
+#include <Utils/Types/Queue.h>
 #include <Utils/Types/RawPointerHolder.h>
 #include <Utils/Types/RefObject.h>
 #include <Utils/Serialization/Serializable.h>
@@ -124,7 +125,7 @@ namespace SR_UTILS_NS {
 
     private:
         Map<SR_UTILS_NS::StringAtom, ThreadWorkerStateBase::Ptr> m_states;
-        std::list<SR_UTILS_NS::StringAtom> m_finalize;
+        Queue<SR_UTILS_NS::StringAtom> m_finalize;
         Vector<ThreadWorker::Ptr> m_threadWorkers;
         bool m_isActive = false;
         std::atomic<bool> m_isAlive = true;

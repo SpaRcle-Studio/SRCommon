@@ -40,7 +40,7 @@ namespace SR_UTILS_NS::Web {
 
         virtual ~CSSSizeValue() = default;
 
-        static std::optional<CSSSizeValue> Parse(std::string_view value) {
+        static Optional<CSSSizeValue> Parse(std::string_view value) {
             CSSSizeValue result;
             if (value.ends_with("px")) {
                 result.SetPx(SR_UTILS_NS::LexicalCast<uint16_t>(value.substr(0, value.size() - 2)));

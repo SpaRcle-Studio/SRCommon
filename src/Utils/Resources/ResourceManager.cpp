@@ -568,7 +568,7 @@ namespace SR_UTILS_NS {
         }
 
         auto&& pResourceType = new ResourceType(typeName);
-        m_resources.emplace(std::make_pair(typeName, pResourceType));
+        m_resources.emplace(typeName, pResourceType);
 
         SR_INFO("ResourceManager::GetOrCreateResourceType() : registered new resource type \"{}\"", typeName);
 

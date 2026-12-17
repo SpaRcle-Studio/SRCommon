@@ -274,7 +274,7 @@ namespace SR_HTYPES_NS {
         return pData;
     }
 
-    std::pair<char*, uint64_t> Stream::Detach() noexcept {
+    Pair<char*, uint64_t> Stream::Detach() noexcept {
         char* pData = m_data;
         uint64_t size = m_size;
         m_data = nullptr;

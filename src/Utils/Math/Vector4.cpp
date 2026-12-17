@@ -51,7 +51,7 @@ namespace SR_MATH_NS {
         return { r + m, g + m, b + m, 1.f };
     }
 
-    std::unordered_map<SRHashType, FColor> SR_COLOR_PALETTE = {
+    static const SR_HTYPES_NS::FlatHashMap<SRHashType, FColor> SR_COLOR_PALETTE = {
         { "transparent"_atom_hash, FColor(0, 0, 0, 0) / 255.f },
         { "black"_atom_hash, FColor(0, 0, 0, 255) / 255.f },
         { "silver"_atom_hash, FColor(192, 192, 192, 255) / 255.f },
@@ -113,6 +113,11 @@ namespace SR_MATH_NS {
         { "palegoldenrod"_atom_hash, FColor(238, 232, 170, 255) / 255.f },
         { "khaki"_atom_hash, FColor(240, 230, 140, 255) / 255.f },
     };
+
+    const FColor* FindNamedColor(SRHashType nameHash) {
+        auto&& pIt = SR_COLOR_PALETTE.find(nameHash);
+        return pIt != SR_COLOR_PALETTE.end() ? &pIt->second : nullptr;
+    }
 
     FVector4 BuildPlan(const FVector3 &point, const FVector3 &normal) {
         return SR_MATH_NS::FVector4(normal, normal.Normalize().Dot(point));

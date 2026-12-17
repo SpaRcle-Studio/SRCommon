@@ -255,10 +255,10 @@ namespace SR_UTILS_NS {
         m_walker.resize(1);
     }
 
-    std::unique_ptr<IDeserializer> BinarySerializer::CreateDeserializer() const {
+    SR_UTILS_NS::RawPointerHolder<IDeserializer> BinarySerializer::CreateDeserializer() const {
         SR_TRACY_ZONE;
 
-        auto&& pDeserializer = std::make_unique<BinaryDeserializer>();
+        auto&& pDeserializer = new BinaryDeserializer();
         pDeserializer->m_root = m_root;
         pDeserializer->SetDontLoadTags(GetDontSaveTags());
 

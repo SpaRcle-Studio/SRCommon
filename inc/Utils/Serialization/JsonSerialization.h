@@ -55,7 +55,7 @@ namespace SR_UTILS_NS {
         JsonSerializer();
 
     public:
-        SR_NODISCARD std::unique_ptr<IDeserializer> CreateDeserializer() const override;
+        SR_NODISCARD SR_UTILS_NS::RawPointerHolder<IDeserializer> CreateDeserializer() const override;
 
     private:
         SR_NODISCARD bool IsAllowEmptyElementsInArrayImpl() const noexcept override { return IsAllowEmptyElementsInArray(); }

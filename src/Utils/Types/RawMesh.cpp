@@ -51,7 +51,7 @@ namespace SR_HTYPES_NS {
         if (m_syncLoadTaskId) {
             SR_LOG("RawMesh::Unload() : the model is still loading asynchronously! Waiting for the loading to finish...\n\tPath: {}", GetResourcePath());
             SR_UTILS_NS::TaskManager::Instance().Wait(*m_syncLoadTaskId);
-            m_syncLoadTaskId = std::nullopt;
+            m_syncLoadTaskId = NullOpt;
         }
 
     #ifdef SR_UTILS_ASSIMP
@@ -101,7 +101,7 @@ namespace SR_HTYPES_NS {
 
                 LoadMeshData(GetResourcePath(), m_sceneStructure, m_assimp, m_params);
                 SR_UTILS_NS::TaskManager::Instance().ExecuteNextFrame([this, pStrong = GetThis().DynamicCast<RawMesh>()]() {
-                    m_syncLoadTaskId = std::nullopt;
+                    m_syncLoadTaskId = NullOpt;
                     m_loadState = LoadState::Loaded;
                     if (!pStrong->IsDestroyed()) {
                         Broadcast(SR_UTILS_NS::IResource::RELOAD_BEGIN_EVENT);

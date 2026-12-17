@@ -7,6 +7,7 @@
 
 #include <Utils/Common/Singleton.h>
 #include <Utils/Common/NonCopyable.h>
+#include <Utils/Types/RefObject.h>
 #include <Utils/Types/Thread.h>
 #include <Utils/Types/Function.h>
 
@@ -19,9 +20,9 @@ namespace SR_UTILS_NS {
         Unknown, Waiting, Launched, Stopped, Completed, Failed
     );
 
-    class SR_COMMON_DLL_API Task : public NonCopyable {
+    class SR_COMMON_DLL_API Task : public SR_HTYPES_NS::RefObject<Task>, public NonCopyable {
     public:
-        using Ptr = std::shared_ptr<Task>;
+        using Ptr = SR_HTYPES_NS::Ref<Task>;
         using State = TaskState;
         using StatePtr = std::atomic<State>*;
         using AtomicState = std::atomic<State>;

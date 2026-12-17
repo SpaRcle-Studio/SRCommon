@@ -25,19 +25,19 @@ namespace SR_UTILS_NS {
 
         void Reset();
 
-        SR_NODISCARD uint64_t GetInt(StringAtom id, const std::optional<uint64_t>& def = std::nullopt) const;
-        SR_NODISCARD bool GetBool(StringAtom id, const std::optional<bool>& def = std::nullopt) const;
-        SR_NODISCARD String GetString(StringAtom id, const std::optional<String>& def = std::nullopt) const;
-        SR_NODISCARD StringAtom GetStringAtom(StringAtom id, const std::optional<StringAtom>& def = std::nullopt) const;
-        SR_NODISCARD SR_UTILS_NS::Path GetPath(StringAtom id, const std::optional<SR_UTILS_NS::Path>& def = std::nullopt) const;
-        SR_NODISCARD void* GetPointer(StringAtom id, const std::optional<void*>& def = std::nullopt) const;
+        SR_NODISCARD uint64_t GetInt(StringAtom id, const Optional<uint64_t>& def = NullOpt) const;
+        SR_NODISCARD bool GetBool(StringAtom id, const Optional<bool>& def = NullOpt) const;
+        SR_NODISCARD String GetString(StringAtom id, const Optional<String>& def = NullOpt) const;
+        SR_NODISCARD StringAtom GetStringAtom(StringAtom id, const Optional<StringAtom>& def = NullOpt) const;
+        SR_NODISCARD SR_UTILS_NS::Path GetPath(StringAtom id, const Optional<SR_UTILS_NS::Path>& def = NullOpt) const;
+        SR_NODISCARD void* GetPointer(StringAtom id, const Optional<void*>& def = NullOpt) const;
         SR_NODISCARD const SR_UTILS_NS::Path& GetPathRef(StringAtom id) const;
 
     private:
         static void PrintError(const char* format, StringAtom id);
 
     private:
-        template<typename T> SR_NODISCARD T& GetValueRef(const StringAtom id, const std::optional<T>& def) {
+        template<typename T> SR_NODISCARD T& GetValueRef(const StringAtom id, const Optional<T>& def) {
             auto&& pIt = std::find_if(m_data.begin(), m_data.end(), [&id](const auto& item) { return item.id == id; });
             if (pIt != m_data.end()) {
                 return pIt->template GetValueRef<T>();
@@ -50,7 +50,7 @@ namespace SR_UTILS_NS {
             return defaultValue;
         }
 
-        template<typename T> SR_NODISCARD const T& GetValueRef(const StringAtom id, const std::optional<T>& def) const {
+        template<typename T> SR_NODISCARD const T& GetValueRef(const StringAtom id, const Optional<T>& def) const {
             return const_cast<SubscriptionMessage*>(this)->GetValueRef<T>(id, def);
         }
 
@@ -86,8 +86,8 @@ namespace SR_UTILS_NS {
             bool boolValue = false;
             uint64_t intValue = 0;
             StringAtom atomValue;
-            std::optional<SR_UTILS_NS::Path> pathValue;
-            std::optional<String> strValue;
+            Optional<SR_UTILS_NS::Path> pathValue;
+            Optional<String> strValue;
 
             template<typename T> SR_NODISCARD T& GetValueRef() {
                 if constexpr (std::is_same_v<T, bool>) {

@@ -6,6 +6,7 @@
 #define SR_COMMON_SERIALIZATION_SERIALIZER_H
 
 #include <Utils/TypeTraits/TypeTraits.h>
+#include <Utils/Types/RawPointerHolder.h>
 
 namespace SR_UTILS_NS {
     class Path;
@@ -13,12 +14,12 @@ namespace SR_UTILS_NS {
 
     class SR_COMMON_DLL_API ISerializer {
     public:
-        using UniquePtr = std::unique_ptr<ISerializer>;
+        using UniquePtr = SR_UTILS_NS::RawPointerHolder<ISerializer>;
 
     public:
         virtual ~ISerializer() = default;
 
-        SR_NODISCARD virtual std::unique_ptr<IDeserializer> CreateDeserializer() const = 0;
+        SR_NODISCARD virtual SR_UTILS_NS::RawPointerHolder<IDeserializer> CreateDeserializer() const = 0;
 
         SR_NODISCARD virtual bool IsWriteDefaults() const noexcept { return m_isNeedWriteDefaults; }
         SR_NODISCARD virtual bool IsEditorAllowed() const noexcept { return m_isEditorAllowed; }

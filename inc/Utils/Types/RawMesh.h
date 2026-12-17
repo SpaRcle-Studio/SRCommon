@@ -95,7 +95,7 @@ namespace SR_HTYPES_NS {
         static bool LoadMeshData(const Path& resPath, MeshSceneStructure& sceneStructure, MeshAssimpInfo& assimp, const RawMeshParams& params);
 
     private:
-        std::optional<uint64_t> m_syncLoadTaskId;
+        Optional<uint64_t> m_syncLoadTaskId;
         RawMeshMetaInfo m_metaInfo;
         mutable MeshSceneStructure m_sceneStructure;
         RawMeshParams m_params;

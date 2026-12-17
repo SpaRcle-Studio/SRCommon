@@ -6,6 +6,7 @@
 #define SR_ENGINE_UTILS_TYPES_OPTIONAL_H
 
 #include <Utils/stdInclude.h>
+#include <Utils/Common/AssertFwd.h>
 
 namespace SR_UTILS_NS {
     struct NullOptT {

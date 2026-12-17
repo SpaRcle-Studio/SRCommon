@@ -6,6 +6,7 @@
 #define SR_ENGINE_UTILS_CMDMANAGER_H
 
 #include <Utils/CommandManager/ReversibleCommand.h>
+#include <Utils/Types/Queue.h>
 
 namespace SR_UTILS_NS {
     enum class SyncType {
@@ -56,7 +57,7 @@ namespace SR_UTILS_NS {
         bool Close();
 
     private:
-        std::queue<Cmd> m_commands;
+        Queue<Cmd> m_commands;
         Vector<ReversibleCommand*> m_history;
         uint32_t m_historyPC = UINT32_MAX;
         uint32_t m_maxHistorySize = 128;

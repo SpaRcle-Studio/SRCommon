@@ -27,7 +27,7 @@ namespace SR_UTILS_NS {
             if (m_ptr) {
                 m_deleter = [](T* p) { delete static_cast<Y*>(p); };
                 if constexpr (std::is_copy_constructible_v<Y>) {
-                    m_copier = [](const T& obj) { return new Y(static_cast<const Y&>(obj)); };
+                    m_copier = [](const T& obj) -> T* { return new Y(static_cast<const Y&>(obj)); };
                 }
                 else {
                     m_copier = nullptr;

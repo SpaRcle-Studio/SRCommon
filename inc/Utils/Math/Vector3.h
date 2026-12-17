@@ -836,18 +836,23 @@ namespace SR_MATH_NS {
         SR_FORCE_INLINE bool operator!=(const Vector3<T>& p_v) const { return !SR_EQUALS(x, p_v.x) || !SR_EQUALS(y, p_v.y) || !SR_EQUALS(z, p_v.z); }
 
         SR_FORCE_INLINE bool operator<(const Vector3<T>& p_v) const {
-            return std::tie(x, y, z) < std::tie(p_v.x, p_v.y, p_v.z);
+            if (x < p_v.x) {
+                return true;
+            }
+            if (p_v.x < x) {
+                return false;
+            }
+            if (y < p_v.y) {
+                return true;
+            }
+            if (p_v.y < y) {
+                return false;
+            }
+            return z < p_v.z;
         }
-        SR_FORCE_INLINE bool operator<=(const Vector3<T>& p_v) const {
-            return std::tie(x, y, z) <= std::tie(p_v.x, p_v.y, p_v.z);
-        }
-
-        SR_FORCE_INLINE bool operator>(const Vector3<T>& p_v) const {
-            return std::tie(x, y, z) > std::tie(p_v.x, p_v.y, p_v.z);
-        }
-        SR_FORCE_INLINE bool operator>=(const Vector3<T>& p_v) const {
-            return std::tie(x, y, z) >= std::tie(p_v.x, p_v.y, p_v.z);
-        }
+        SR_FORCE_INLINE bool operator<=(const Vector3<T>& p_v) const { return !(p_v < *this); }
+        SR_FORCE_INLINE bool operator>(const Vector3<T>& p_v) const { return p_v < *this; }
+        SR_FORCE_INLINE bool operator>=(const Vector3<T>& p_v) const { return !(*this < p_v); }
 
     public:
         static Unit Magnitude(Vector3 vec) {

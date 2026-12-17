@@ -10,6 +10,7 @@
 #include <Utils/Types/StringAtom.h>
 #include <Utils/Types/Vector.h>
 #include <Utils/Types/FlatHashMap.h>
+#include <Utils/Types/Queue.h>
 
 #include <Utils/World/SceneLogicType.h>
 #include <Utils/World/CameraData.h>
@@ -176,11 +177,11 @@ namespace SR_WORLD_NS {
         std::atomic<bool> m_isHierarchyChanged = false;
         std::atomic<uint64_t> m_hierarchyRevision = 0;
 
-        std::list<uint64_t> m_freeObjIndices;
-        std::list<SceneObjectPtr> m_newQueue;
-        std::list<SceneObjectPtr> m_deleteQueue;
+        Queue<uint64_t> m_freeObjIndices;
+        Queue<SceneObjectPtr> m_newQueue;
+        Vector<SceneObjectPtr> m_deleteQueue;
 
-        std::list<SR_HTYPES_NS::Ref<Component>> m_destroyedComponents;
+        Vector<SR_HTYPES_NS::Ref<Component>> m_destroyedComponents;
 
         Path m_path;
 

@@ -166,10 +166,6 @@ namespace SR_UTILS_NS {
         using type = T;
     };
 
-    template<typename T, typename Alloc> struct InnerType<std::vector<T, Alloc>> {
-        using type = typename InnerType<T>::type;
-    };
-
     template<typename T> struct InnerType<SR_UTILS_NS::Vector<T>> {
         using type = typename InnerType<T>::type;
     };
@@ -178,16 +174,8 @@ namespace SR_UTILS_NS {
         using type = typename InnerType<T>::type;
     };
 
-    template<typename T, typename Alloc> struct InnerType<std::list<T, Alloc>> {
-        using type = typename InnerType<T>::type;
-    };
-
     template<typename T, typename Compare> struct InnerType<Set<T, Compare>> {
         using type = typename InnerType<T>::type;
-    };
-
-    template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Alloc> struct InnerType<std::unordered_map<Key, Value, Hash, KeyEqual, Alloc>> {
-        using type = typename InnerType<Value>::type;
     };
 
     template<typename Key, typename Value, typename Compare> struct InnerType<Map<Key, Value, Compare>> {
@@ -197,7 +185,6 @@ namespace SR_UTILS_NS {
     template<typename T> using InnerTypeT = typename InnerType<RemoveQualifiersT<T>>::type;
 
     template<typename T> struct IsVector : std::false_type {};
-    template<typename T, typename Alloc> struct IsVector<std::vector<T, Alloc>> : std::true_type {};
     template<typename T> struct IsVector<SR_UTILS_NS::Vector<T>> : std::true_type {};
     template<typename T> constexpr bool IsVectorV = IsVector<RemoveQualifiersT<T>>::value;
 
@@ -392,22 +379,11 @@ namespace SR_UTILS_NS {
 	template<class X, class Y>
 	using CheckerOperatorMinus = decltype(std::declval<const X>() - std::declval<const Y>());
 
-	/*template<template<class...> class Op, class X, class Y>
-	struct CheckOperatorUsable : IsDetected<Op, X, Y>
-	{};
-
-	template<typename T>
-	struct CheckOperatorUsable<CheckerEqualityComparable, std::optional<T>, std::optional<T>> : std::false_type
-	{};*/
-
 	template <template<class...> class Op, class X, class Y, typename = void>
 	struct CheckOperatorUsable : IsDetected<Op, X, Y> {};
 
 	template <template<class...> class Op, class X, class Y>
 	struct CheckOperatorUsable<Op, X, Y, std::enable_if_t<std::is_same_v<Y, std::nullptr_t> && !SupportsNullptrComparisonV<X>>> : std::false_type {};
-
-	template <typename T>
-	struct CheckOperatorUsable<CheckerEqualityComparable, std::optional<T>, std::optional<T>> : std::false_type {};
 
 	template <template<class...> class Op, class X, class Y>
 	constexpr bool CheckOperatorUsableV = CheckOperatorUsable<Op, X, Y>::value;

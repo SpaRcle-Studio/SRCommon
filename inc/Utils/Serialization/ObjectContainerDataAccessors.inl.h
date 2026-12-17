@@ -19,24 +19,14 @@ public:
 
 		serializer.BeginArray(count, id);
 
-        if constexpr (std::is_same_v<T, std::vector<bool>>) {
-            for (uint32_t i = 0; i < value.size(); ++i) {
-                serializer.BeginItem(itemId);
-                const bool b = value[i];
-                Serialization::Save(serializer, b, dataId);
-                serializer.EndItem();
-            }
-        }
-        else {
-            for (auto &&item: value) {
-                if (!SR_UTILS_NS::Serialization::CanBeSaved(item)) {
-                    continue;
-                }
-                serializer.BeginItem(itemId);
-                Serialization::Save(serializer, item, dataId);
-                serializer.EndItem();
-            }
-        }
+		for (auto&& item : value) {
+			if (!SR_UTILS_NS::Serialization::CanBeSaved(item)) {
+				continue;
+			}
+			serializer.BeginItem(itemId);
+			Serialization::Save(serializer, item, dataId);
+			serializer.EndItem();
+		}
 
 		serializer.EndArray();
 	}
@@ -76,28 +66,13 @@ public:
 
 		while (deserializer.BeginItem(itemId, index)) {
 			if (deserializer.IsPreserveMode() && index < value.size()) {
-				if constexpr (std::is_same_v<T, std::vector<bool>>) {
-					bool item = false;
-					Serialization::Load(deserializer, item, dataId);
-					value[index] = item;
-				}
-				else {
-					Serialization::Load(deserializer, value[index], dataId);
-				}
+				Serialization::Load(deserializer, value[index], dataId);
 			}
 			else {
-				if constexpr (std::is_same_v<T, std::vector<bool>>) {
-					value.emplace_back();
-					bool item = false;
-					Serialization::Load(deserializer, item, dataId);
-					value[index] = item;
-				}
-				else {
-					auto&& item = value.emplace_back();
-					Serialization::Load(deserializer, item, dataId);
-					if (!SR_UTILS_NS::Serialization::IsValidValue(item)) {
-						value.pop_back();
-					}
+				auto&& item = value.emplace_back();
+				Serialization::Load(deserializer, item, dataId);
+				if (!SR_UTILS_NS::Serialization::IsValidValue(item)) {
+					value.pop_back();
 				}
 			}
 
@@ -259,7 +234,7 @@ template<typename MapType, typename T, typename U> struct ObjectDataAccessorMap 
                 Serialization::Load(deserializer, pair.second, secondId);
 
                 if (SR_UTILS_NS::Serialization::IsValidValue(pair.first) && SR_UTILS_NS::Serialization::IsValidValue(pair.second)) {
-                    value.insert(std::make_pair(std::move(pair.first), std::move(pair.second)));
+                    value.emplace(std::move(pair.first), std::move(pair.second));
                 }
             }
 

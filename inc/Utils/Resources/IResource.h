@@ -15,8 +15,6 @@ namespace SR_UTILS_NS {
     class ResourceType;
     class FileWatcher;
 
-    struct ResourceInfo;
-
     struct SR_COMMON_DLL_API IResourceVariant {
         virtual ~IResourceVariant() = default;
         SR_NODISCARD virtual SRHashType GetHash() const = 0;
@@ -26,7 +24,6 @@ namespace SR_UTILS_NS {
     class SR_COMMON_DLL_API IResource : public ResourceContainer, public SubscriptionHolder, public Serializable {
         SR_CLASS()
         friend class ResourceType;
-        using ResourceInfoWeakPtr = std::weak_ptr<ResourceInfo>;
     public:
         using Ptr = SR_HTYPES_NS::Ref<IResource>;
         using WeakPtr = SR_HTYPES_NS::WeakRef<IResource>;
@@ -66,7 +63,6 @@ namespace SR_UTILS_NS {
         SR_NODISCARD SR_UTILS_NS::StringAtom GetResourceType() const noexcept;
         SR_NODISCARD LoadState GetResourceLoadState() const { return m_loadState; }
         SR_NODISCARD uint64_t GetResourceHash() const noexcept { return m_resourceHash; }
-        SR_NODISCARD ResourceInfoWeakPtr GetResourceInfo() const noexcept { return m_resourceInfo; }
         SR_NODISCARD bool IsResourceFromMemory() const noexcept { return m_isFromMemory; }
 
         SR_NODISCARD const SR_UTILS_NS::Path& GetResourcePath() const;
@@ -129,8 +125,6 @@ namespace SR_UTILS_NS {
         Vector<String> m_debugUnUseStackTraces;
 
     private:
-        ResourceInfoWeakPtr m_resourceInfo;
-
         /// хещ-состояние ресурса
         uint64_t m_resourceHash = 0;
 

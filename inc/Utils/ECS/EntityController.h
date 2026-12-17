@@ -47,7 +47,7 @@ namespace SR_UTILS_NS {
 
     class SR_COMMON_DLL_API EntityIdList : public SR_UTILS_NS::NonCopyable {
     public:
-        using Optional = std::optional<EntityIdList>;
+        using Optional = SR_UTILS_NS::Optional<EntityIdList>;
 
         explicit EntityIdList(EntityController::Ptr pController)
             : m_pController(std::move(pController))

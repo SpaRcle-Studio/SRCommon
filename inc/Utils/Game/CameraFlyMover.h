@@ -25,7 +25,7 @@ namespace SR_UTILS_NS {
         SR_NODISCARD bool ExecuteInEditMode() const override { return m_executeInEditorMode; }
 
     private:
-        std::optional<CursorLock> m_lock;
+        Optional<CursorLock> m_lock;
 
     private:
         /// @property

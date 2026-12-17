@@ -55,16 +55,7 @@ template<> struct DefaultChecker<UnicodeString> {
     }
 };
 
-template<class T> struct DefaultChecker<std::optional<T>> {
-    static bool IsDefault(const std::optional<T>& value, const std::optional<T>* defaultValue) {
-        if (defaultValue) {
-            return value == *defaultValue;
-        }
-        return !value.has_value();
-    }
-};
-
-/// Specialization for types with "empty" method (std::vector, SR_UTILS_NS::String, std::array, etc...)
+/// Specialization for types with "empty" method (Vector, Map, Set, etc...)
 template<class T>
 struct DefaultChecker<T, std::enable_if_t<SerializationTraits<T>::HasEmpty && !IsTypeFromStdArrayTemplateV<T>>> {
     static bool IsDefault(const T& value, const T* defaultValue) {

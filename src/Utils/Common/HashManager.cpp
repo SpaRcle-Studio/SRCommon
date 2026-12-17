@@ -79,7 +79,7 @@ namespace SR_UTILS_NS {
         auto&& pInfo = static_cast<StringHashInfo*>(m_pInfoAllocator->Allocate(sizeof(StringHashInfo), alignof(StringHashInfo)));
         pInfo->data = StringView(pString, str.size());
         pInfo->hash = hash;
-        m_strings.insert(std::make_pair(hash, pInfo));
+        m_strings.emplace(hash, pInfo);
         return pInfo;
     }
 

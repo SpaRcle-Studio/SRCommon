@@ -142,7 +142,7 @@ namespace SR_UTILS_NS {
             m_history.clear();
         }
 
-        m_commands.push({cmd, CmdType::Store});
+        m_commands.push_back({cmd, CmdType::Store});
     }
 
     void CmdManager::Update() {
@@ -150,8 +150,10 @@ namespace SR_UTILS_NS {
         SR_LOCK_GUARD;
 
         while (!m_commands.empty()) {
-            SRVerifyFalse2(!DoCmd(m_commands.front()), "Failed to execute command!");
-            m_commands.pop();
+            /// The command may add new ones to the queue
+            const Cmd command = m_commands.front();
+            SRVerifyFalse2(!DoCmd(command), "Failed to execute command!");
+            m_commands.pop_front();
         }
     }
 
@@ -168,15 +170,16 @@ namespace SR_UTILS_NS {
 
         switch (sync) {
             case SyncType::Async: {
-                m_commands.push({cmd, CmdType::Execute});
+                m_commands.push_back({cmd, CmdType::Execute});
                 result = true;
                 break;
             }
             case SyncType::Sync: {
                 while (!m_commands.empty()) {
                     // TODO: check result
-                    DoCmd(m_commands.front());
-                    m_commands.pop();
+                    const Cmd command = m_commands.front();
+                    DoCmd(command);
+                    m_commands.pop_front();
                 }
 
                 result = DoCmd({cmd, CmdType::Execute});
@@ -200,10 +203,10 @@ namespace SR_UTILS_NS {
     void CmdManager::Clear() {
         SR_LOCK_GUARD;
 
-        while (!m_commands.empty()) {
-            m_history.emplace_back(m_commands.front().m_cmd);
-            m_commands.pop();
+        for (auto&& command : m_commands) {
+            m_history.emplace_back(command.m_cmd);
         }
+        m_commands.clear();
 
         for (auto&& pCommand : m_history) {
             SR_SAFE_DELETE_PTR(pCommand)
@@ -216,7 +219,7 @@ namespace SR_UTILS_NS {
     bool CmdManager::Redo() {
         SR_LOCK_GUARD;
 
-        m_commands.push({ nullptr, CmdType::Redo });
+        m_commands.push_back({ nullptr, CmdType::Redo });
 
         return true;
     }
@@ -224,7 +227,7 @@ namespace SR_UTILS_NS {
     bool CmdManager::Cancel() {
         SR_LOCK_GUARD;
 
-        m_commands.push({ nullptr, CmdType::Undo });
+        m_commands.push_back({ nullptr, CmdType::Undo });
 
         return true;
     }
