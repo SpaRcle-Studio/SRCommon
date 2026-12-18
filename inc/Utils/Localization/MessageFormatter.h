@@ -8,7 +8,8 @@
 #include <Utils/Localization/LocalizationCatalog.h>
 
 namespace SR_UTILS_NS::Localization {
-    /// Значение "@id" - ссылка на сообщение: подставляется его перевод
+    /// Значение "@id" - ссылка на сообщение: подставляется его перевод. "@id(name=value,other=@link)" - сообщение со своими
+    /// значениями, внешних оно не видит
     struct MessageArgument {
         StringView name;
         StringView value;
@@ -32,6 +33,8 @@ namespace SR_UTILS_NS::Localization {
         void AppendPlaceholder(StringView body, StringView number, String& result);
         void AppendMessage(StringView id, String& result);
         void AppendValue(StringView name, String& result);
+        /// form - с точкой, пусто - само сообщение. false - сообщения id нет
+        bool AppendLink(StringView id, StringView form, String& result);
         void AppendBranch(StringView value, bool isPlural, StringView branches, String& result);
 
         SR_NODISCARD bool HasArgument(StringView name) const;

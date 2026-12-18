@@ -51,6 +51,32 @@ namespace SR_UTILS_NS::Localization {
         return part;
     }
 
+    /// "name=value,other=@link(name=value)"
+    static Vector<MessageArgument> ParseLinkArguments(StringView text) {
+        Vector<MessageArgument> arguments;
+        uint32_t depth = 0;
+        SizeType begin = 0;
+        for (SizeType i = 0; i <= text.size(); ++i) {
+            if (i < text.size() && (text[i] != ',' || depth > 0)) {
+                if (text[i] == '(') {
+                    ++depth;
+                }
+                else if (text[i] == ')' && depth > 0) {
+                    --depth;
+                }
+                continue;
+            }
+
+            const StringView part = text.substr(begin, i - begin);
+            const auto equals = part.find('=');
+            if (equals != StringView::npos) {
+                arguments.push_back(MessageArgument { TrimView(part.substr(0, equals)), part.substr(equals + 1) });
+            }
+            begin = i + 1;
+        }
+        return arguments;
+    }
+
     MessageFormatter::MessageFormatter(const LocalizationCatalog& catalog, std::span<const MessageArgument> arguments)
         : m_catalog(catalog)
         , m_arguments(arguments)
@@ -183,21 +209,41 @@ namespace SR_UTILS_NS::Localization {
         }
 
         const StringView id = value.substr(1);
-        if (dot != StringView::npos) {
-            String form(id);
-            form += name.substr(dot);
-            if (auto&& pMessage = m_catalog.Find(StringAtom(form))) {
+        const StringView form = dot == StringView::npos ? StringView() : name.substr(dot);
+        const auto opening = id.find('(');
+        if (opening == StringView::npos || id[id.size() - 1] != ')') {
+            if (!AppendLink(id, form, result)) {
+                result += value;
+            }
+            return;
+        }
+
+        const Vector<MessageArgument> linkArguments = ParseLinkArguments(id.substr(opening + 1, id.size() - opening - 2));
+        const std::span<const MessageArgument> outerArguments = m_arguments;
+        m_arguments = std::span<const MessageArgument>(linkArguments.data(), linkArguments.size());
+        const bool isFound = AppendLink(id.substr(0, opening), form, result);
+        m_arguments = outerArguments;
+        if (!isFound) {
+            result += value;
+        }
+    }
+
+    bool MessageFormatter::AppendLink(StringView id, StringView form, String& result) {
+        if (!form.empty()) {
+            String formId(id);
+            formId += form;
+            if (auto&& pMessage = m_catalog.Find(StringAtom(formId))) {
                 AppendText(pMessage->ToStringView(), StringView(), result);
-                return;
+                return true;
             }
         }
 
-        if (auto&& pMessage = m_catalog.Find(StringAtom(id))) {
-            AppendText(pMessage->ToStringView(), StringView(), result);
+        auto&& pMessage = m_catalog.Find(StringAtom(id));
+        if (!pMessage) {
+            return false;
         }
-        else {
-            result += value;
-        }
+        AppendText(pMessage->ToStringView(), StringView(), result);
+        return true;
     }
 
     void MessageFormatter::AppendBranch(StringView value, bool isPlural, StringView branches, String& result) {
