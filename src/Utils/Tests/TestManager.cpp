@@ -15,13 +15,13 @@
 namespace SR_UTILS_NS {
     ITestController::ITestController() { }
 
-    TestExecutionResult TestManager::RunAll() {
+    bool TestManager::InitializeEnvironment(StringView logName, bool& embeddedResources) {
         SR_TRACY_ZONE;
 
         auto&& applicationPath = SR_PLATFORM_NS::GetApplicationPath().GetFolder();
 
         if (!SR_UTILS_NS::Debug::Instance().IsInitialized()) {
-            SR_UTILS_NS::Debug::Instance().Initialize(applicationPath.Concat("srengine-tests.log"), true, SR_UTILS_NS::Debug::Theme::Dark);
+            SR_UTILS_NS::Debug::Instance().Initialize(applicationPath.Concat(logName), true, SR_UTILS_NS::Debug::Theme::Dark);
             SR_UTILS_NS::Debug::Instance().SetLevel(SR_UTILS_NS::Debug::Level::Low);
         }
 
@@ -29,7 +29,7 @@ namespace SR_UTILS_NS {
             SR_UTILS_NS::VFS::Instance().Mount("", new SR_UTILS_NS::ReadOnlyDirectoryVFSBackend(appFolder), -50);
         }
 
-        bool embeddedResources = false;
+        embeddedResources = false;
     #if defined(SR_WIN32) || defined(SR_LINUX)
         auto* pArchive = new ArchiveVFSBackend(SR_PLATFORM_NS::GetApplicationPath().ToStringView(), ArchiveVFSBackendMode::File);
         if (pArchive->IsValid()) {
@@ -54,7 +54,18 @@ namespace SR_UTILS_NS {
         }
 
         if (!SR_UTILS_NS::ResourceManager::Instance().InitCache()) {
-            SR_ERROR("TestManager::RunAll() : failed to initialize cache!");
+            SR_ERROR("TestManager::InitializeEnvironment() : failed to initialize cache!");
+            return false;
+        }
+
+        return true;
+    }
+
+    TestExecutionResult TestManager::RunAll() {
+        SR_TRACY_ZONE;
+
+        bool embeddedResources = false;
+        if (!InitializeEnvironment("srengine-tests.log", embeddedResources)) {
             return TestExecutionResult::Fatal;
         }
 

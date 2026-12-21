@@ -69,6 +69,9 @@ namespace SR_UTILS_NS {
         SR_REGISTER_SINGLETON(TestManager)
     public:
         SR_NODISCARD TestExecutionResult RunAll();
+        /// Окружение без окна и проекта: лог в папке приложения, ресурсы движка и папка данных пользователя в VFS,
+        /// ResourceManager и кеш. В нём можно создавать объекты сцены и ресурсы, как это делают тесты
+        SR_NODISCARD bool InitializeEnvironment(StringView logName, bool& embeddedResources);
         SR_NODISCARD bool HasFatalError() const { return m_hasFatalError; }
 
         void OnTestResult(TestExecutionResult result);

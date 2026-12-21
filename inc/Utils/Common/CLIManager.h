@@ -36,7 +36,8 @@ namespace SR_UTILS_NS {
         WindowRect,
         AutomationPort,
         AutomationFile,
-        ExtraMods
+        ExtraMods,
+        ExportReference
     );
 
     class SR_COMMON_DLL_API CLIManager : public SR_UTILS_NS::Singleton<CLIManager> {
