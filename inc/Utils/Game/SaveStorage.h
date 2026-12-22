@@ -12,7 +12,8 @@ namespace SR_UTILS_NS::SaveStorage {
     bool ValidId(StringView id);
     bool Read(const Path& path, String& data, uint64_t limit = SR_UINT64_MAX);
     bool Write(const Path& path, StringView data);
-    String Digest(StringView data);
+    /// SHA-256 в шестнадцатеричном виде
+    SR_COMMON_DLL_API String Digest(StringView data);
     String UtcNow();
     String LocalTime(StringView utc);
     uint64_t GenerationId(StringView name);
