@@ -33,6 +33,8 @@ namespace SR_UTILS_NS {
         SR_NODISCARD FileSystemWatcher::Ptr GetFileSystemWatcher() const { return m_fileSystemWatcher; }
         SR_NODISCARD IResourceReloader* GetDefaultReloader() const { return m_defaultReloader.Get(); }
         SR_NODISCARD bool HasDirtyResources() const { return m_hasDirtyResources; }
+        /// ReloadAll ждёт перезагрузки и там, где перезагрузка по изменению файлов выключена: до неё GC не работает
+        SR_NODISCARD bool HasRequestedReload() const { return m_hasRequestedReload; }
 
         /// @method @evaluate
         SR_NODISCARD Path GetResPath() const;
@@ -103,6 +105,7 @@ namespace SR_UTILS_NS {
         std::atomic<bool> m_isRun = false;
         std::atomic<bool> m_force = false;
         std::atomic<bool> m_hasDirtyResources = false;
+        std::atomic<bool> m_hasRequestedReload = false;
 
         Optional<Path> m_cacheFolder;
 

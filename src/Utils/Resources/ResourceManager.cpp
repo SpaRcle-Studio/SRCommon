@@ -438,6 +438,7 @@ namespace SR_UTILS_NS {
             }
             m_hasDirtyResources = false;
         }
+        m_hasRequestedReload = false;
     }
 
     void ResourceManager::PullWatchers() {
@@ -452,6 +453,7 @@ namespace SR_UTILS_NS {
             pIt->second->ReloadAll();
         }
         m_hasDirtyResources = true;
+        m_hasRequestedReload = true;
     }
 
     void ResourceManager::ReloadResource(StringAtom id, StringAtom typeName) {
