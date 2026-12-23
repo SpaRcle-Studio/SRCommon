@@ -76,8 +76,6 @@ namespace SR_PLATFORM_NS {
         struct OutputInfo {
             wl_output* pOutput = nullptr;
             SR_MATH_NS::UVector2 resolution;
-            int32_t physicalWidth = 0;
-            int32_t physicalHeight = 0;
         };
 
         struct DisplayInfo {
@@ -85,13 +83,8 @@ namespace SR_PLATFORM_NS {
         };
 
         void OutputGeometry(
-            void* pData, wl_output*, int32_t, int32_t, int32_t physicalWidth, int32_t physicalHeight, int32_t,
-            const char*, const char*, int32_t
-        ) {
-            auto&& pOutput = static_cast<OutputInfo*>(pData);
-            pOutput->physicalWidth = physicalWidth;
-            pOutput->physicalHeight = physicalHeight;
-        }
+            void*, wl_output*, int32_t, int32_t, int32_t, int32_t, int32_t, const char*, const char*, int32_t
+        ) { }
 
         void OutputMode(void* pData, wl_output*, uint32_t flags, int32_t width, int32_t height, int32_t) {
             if ((flags & WL_OUTPUT_MODE_CURRENT) && width > 0 && height > 0) {
@@ -165,18 +158,6 @@ namespace SR_PLATFORM_NS {
                 }
             }
             return best;
-        }
-
-        double_t GetDPI(const DisplayInfo& displayInfo) {
-            for (auto&& output : displayInfo.outputs) {
-                if (output->physicalWidth <= 0 || output->physicalHeight <= 0 || output->resolution.HasZero()) {
-                    continue;
-                }
-                const double_t dpiX = output->resolution.x * 25.4 / output->physicalWidth;
-                const double_t dpiY = output->resolution.y * 25.4 / output->physicalHeight;
-                return (dpiX + dpiY) / 2.0;
-            }
-            return 96.0;
         }
     }
 #endif
@@ -938,13 +919,6 @@ namespace SR_PLATFORM_NS {
             if (callbacks.GetScreenDPI) {
                 return callbacks.GetScreenDPI(callbacks.pUserData);
             }
-
-        #ifdef SR_COMMON_USE_NATIVE_WAYLAND
-            Details::DisplayInfo displayInfo;
-            if (Details::QueryOutputs(displayInfo)) {
-                return Details::GetDPI(displayInfo);
-            }
-        #endif
             return 96.0;
         }
 

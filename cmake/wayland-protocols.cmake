@@ -57,6 +57,14 @@ gen_wayland(
     is_fractional_scale_generated
 )
 
+# viewporter
+gen_wayland(
+    "${WAYLAND_PROTOCOLS_DIR}/stable/viewporter/viewporter.xml"
+    "${SR_WAYLAND_GEN_DIR}/viewporter-client-protocol.h"
+    "${SR_WAYLAND_GEN_DIR}/viewporter-client-protocol.c"
+    is_viewporter_generated
+)
+
 # xdg-decoration
 gen_wayland(
     "${WAYLAND_PROTOCOLS_DIR}/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml"
@@ -124,6 +132,12 @@ if (is_fractional_scale_generated)
     set(SR_WAYLAND_HAS_FRACTIONAL_SCALE ON CACHE BOOL "" FORCE)
 else()
     set(SR_WAYLAND_HAS_FRACTIONAL_SCALE OFF CACHE BOOL "" FORCE)
+endif()
+
+if (is_viewporter_generated)
+    set(SR_WAYLAND_HAS_VIEWPORTER ON CACHE BOOL "" FORCE)
+else()
+    set(SR_WAYLAND_HAS_VIEWPORTER OFF CACHE BOOL "" FORCE)
 endif()
 
 if (is_xdg_decoration_generated)
