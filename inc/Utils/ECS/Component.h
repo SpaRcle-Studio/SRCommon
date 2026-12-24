@@ -98,6 +98,11 @@ namespace SR_UTILS_NS {
         /// Событие клипа Animator объекта; вызывается после обновления позы
         virtual void OnAnimationEvent(StringAtom name, StringAtom payload) { }
 
+        /// NavAgent объекта дошёл до цели
+        virtual void OnNavigationArrived() { }
+        /// NavAgent объекта не нашёл пути или дошёл до конца частичного пути
+        virtual void OnNavigationFailed() { }
+
     public:
         void CheckActivity();
 
