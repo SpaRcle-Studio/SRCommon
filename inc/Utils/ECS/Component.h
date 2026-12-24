@@ -102,6 +102,8 @@ namespace SR_UTILS_NS {
         virtual void OnNavigationArrived() { }
         /// NavAgent объекта не нашёл пути или дошёл до конца частичного пути
         virtual void OnNavigationFailed() { }
+        /// NavAgent объекта подошёл к связи и проходит её (NavAgent::IsOnLink, CompleteLink)
+        virtual void OnNavigationLinkReached() { }
 
     public:
         void CheckActivity();
