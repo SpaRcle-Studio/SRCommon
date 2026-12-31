@@ -81,8 +81,9 @@ namespace SR_WORLD_NS {
         SR_NODISCARD const SR_HTYPES_NS::Ref<SR_UTILS_NS::EntityController>& GetEntityController() const;
         SR_NODISCARD ISceneModule* GetModule(StringView name) const;
 
-        /// Запущена ли сцена
-        SR_NODISCARD virtual bool IsPlayingMode() const { return false; }
+        /// Запущена ли сцена, в том числе при видимом редакторе и на паузе
+        SR_NODISCARD virtual bool IsPlayingMode() const { return m_isPlayingMode; }
+        void SetPlayingMode(bool isPlaying) { m_isPlayingMode = isPlaying; }
         /// Пауза, включённая пользователем. В кадр покадрового шага снята
         SR_NODISCARD virtual bool IsPausedMode() const { return m_isPausedMode; }
         void SetPausedMode(bool paused) { m_isPausedMode = paused; }
@@ -169,6 +170,7 @@ namespace SR_WORLD_NS {
         float_t m_speed = 1.f;
 
         bool m_isEditorMode = false;
+        bool m_isPlayingMode = false;
         bool m_isPausedMode = false;
         bool m_isInitialized = false;
         bool m_isPreDestroyed = false;
